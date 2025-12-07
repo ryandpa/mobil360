@@ -1,12 +1,22 @@
 "use client";
 
-import { Promo } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import Input from "../ui/input";
 import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { promoSchema } from "../../lib/validation";
+
+// Local type saja, gantikan import dari @prisma/client
+type Promo = {
+  id: number;
+  salesId: number;
+  title: string;
+  description: string;
+  validUntil: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 type Props = {
   promo?: Promo;

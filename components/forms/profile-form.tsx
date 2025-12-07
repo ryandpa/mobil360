@@ -1,6 +1,5 @@
 "use client";
 
-import { Sales } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import Input from "../ui/input";
@@ -8,6 +7,19 @@ import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { profileSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
+
+// Type lokal yang match dengan model Sales di schema.prisma
+type Sales = {
+  id: number;
+  name: string;
+  phone: string;
+  whatsapp: string;
+  email: string | null;
+  city: string;
+  dealership: string | null;
+  photoUrl: string | null;
+  bio: string | null;
+};
 
 export default function ProfileForm({ sales }: { sales: Sales }) {
   const router = useRouter();
@@ -81,7 +93,9 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Email (diatur oleh admin)</label>
           <Input value={form.email} type="email" disabled readOnly />
-          <p className="text-xs text-slate-500">Hubungi admin jika perlu mengubah email. Sales hanya bisa mengganti password lewat admin.</p>
+          <p className="text-xs text-slate-500">
+            Hubungi admin jika perlu mengubah email. Sales hanya bisa mengganti password lewat admin.
+          </p>
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Dealer (opsional)</label>

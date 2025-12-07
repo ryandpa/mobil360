@@ -1,4 +1,21 @@
-import { Sales } from "@prisma/client";
+// local Sales type matching schema.prisma
+type Sales = {
+  id: number;
+  name: string;
+  phone: string;
+  whatsapp: string;
+  email: string | null;
+  city: string;
+  dealership: string | null;
+  photoUrl: string | null;
+  slug: string;
+  bio: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  plan: string;
+  planExpiresAt: Date | null;
+  paymentStatus: string;
+};
 
 export type PlanId = "growth" | "business" | "enterprise";
 
@@ -52,6 +69,7 @@ export function getEffectivePlan(sales: Sales | null | undefined): PlanId {
   const expires = sales.planExpiresAt ? new Date(sales.planExpiresAt) : null;
   const basePlan = (sales.plan as PlanId) || "growth";
   const validPlan: PlanId = ["growth", "business", "enterprise"].includes(basePlan) ? basePlan : "growth";
+
   if (expires && expires.getTime() < now.getTime()) {
     return "growth";
   }

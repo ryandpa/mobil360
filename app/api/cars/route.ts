@@ -5,6 +5,7 @@ import { prisma } from "../../../lib/prisma";
 import { carSchema } from "../../../lib/validation";
 import { getPlanConfigForSales } from "../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../lib/planImages";
+import type { Prisma } from "@prisma/client";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -14,7 +15,7 @@ export async function GET() {
 
   const cars = await prisma.car.findMany({
     where: session.user.role === "admin" ? {} : { salesId: session.user.salesId || -1 },
-    orderBy: { createdAt: "desc" }
+    orderBy: { createdAt: "asc" }
   });
 
   return NextResponse.json(cars);
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const car = await prisma.$transaction(async (tx) => {
+  const car = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const createdCar = await tx.car.create({
       data: {
         ...parsed.data,
@@ -78,7 +79,11 @@ export async function POST(req: Request) {
       });
     }
 
-    const imgs = await tx.carImage.findMany({ where: { carId: createdCar.id }, orderBy: { order: "asc" } });
+    const imgs = await tx.carImage.findMany({
+      where: { carId: createdCar.id },
+      orderBy: { order: "asc" }
+    });
+
     return { ...createdCar, images: imgs };
   });
 

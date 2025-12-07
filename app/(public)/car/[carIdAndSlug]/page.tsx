@@ -5,6 +5,8 @@ import { absoluteUrl } from "../../../../lib/seo";
 import { toSlug } from "../../../../lib/slug";
 import { CarImageSlider } from "../../../../components/sales/car-image-slider";
 import { formatCurrencyIDR } from "../../../../lib/utils";
+import { url } from "inspector";
+import { string } from "zod";
 
 export const revalidate = 60;
 
@@ -35,7 +37,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   const description = `Lihat detail ${car.brand} ${car.model} ${car.year} di ${car.sales?.city ?? "Indonesia"}. Hubungi ${car.sales?.name ?? "sales"} untuk info harga, stok, dan test drive.`;
   const rawImages = [
     ...(car.imageUrl ? [{ url: car.imageUrl }] : []),
-    ...(car.images?.map((img) => ({ url: img.url })) ?? [])
+    ...(car.images?.map((img: { url: string }) => ({ url: img.url })) ?? [])
   ];
   const sliderImages = rawImages.filter(
     (img, index, self) => self.findIndex((x) => x.url === img.url) === index
@@ -50,7 +52,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
     model: car.model,
     vehicleModelDate: car.year?.toString(),
     url: absoluteUrl(canonicalPath),
-    image: car.images?.map((img) => img.url) ?? (car.imageUrl ? [car.imageUrl] : undefined),
+    image: car.images?.map((img: { url: string }) => img.url) ?? (car.imageUrl ? [car.imageUrl] : undefined),
     offers: car.priceOtr
       ? {
           "@type": "Offer",

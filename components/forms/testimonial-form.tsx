@@ -1,6 +1,5 @@
 "use client";
 
-import { Testimonial } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import Input from "../ui/input";
@@ -8,6 +7,17 @@ import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { testimonialSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
+
+// Local type (mengganti import dari Prisma)
+type Testimonial = {
+  id: number;
+  salesId: number;
+  customerName: string;
+  message: string;
+  rating: number;
+  photoUrl: string | null;
+  createdAt: Date;
+};
 
 type Props = {
   testimonial?: Testimonial;
@@ -64,6 +74,7 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
           required
         />
       </div>
+
       <div className="space-y-2">
         <label className="text-sm font-medium text-slate-700">Pesan</label>
         <Textarea
@@ -73,6 +84,7 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
           required
         />
       </div>
+
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Rating</label>
@@ -85,6 +97,7 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
             required
           />
         </div>
+
         <ImageUpload
           label="Foto pelanggan (opsional)"
           name="testimonial-photo"
@@ -94,7 +107,9 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
           helpText="Opsional: unggah foto serah terima."
         />
       </div>
+
       {error && <p className="text-sm text-red-600">{error}</p>}
+
       <Button type="submit" disabled={loading}>
         {loading ? "Menyimpan..." : "Simpan"}
       </Button>

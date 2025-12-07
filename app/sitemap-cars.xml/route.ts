@@ -18,7 +18,7 @@ export async function GET() {
     select: { id: true, brand: true, model: true, year: true, updatedAt: true, createdAt: true }
   });
 
-  const entries: string[] = cars.map((car) => {
+  const entries: string[] = cars.map((car: any) => {
     const lastmod = (car.updatedAt || car.createdAt)?.toISOString() || new Date().toISOString();
     const slug = toSlug(`${car.brand ?? ""} ${car.model ?? ""} ${car.year ?? ""}`);
     const loc = absoluteUrl(`/car/${car.id}-${slug}`);
