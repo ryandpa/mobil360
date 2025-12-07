@@ -1,0 +1,831 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import LandingSignupForm from "../forms/landing-signup-form";
+import { formatCurrencyIDR, formatDate } from "../../lib/utils";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+
+export type SalesWithRelations = {
+  id: number;
+  name: string;
+  city: string;
+  slug: string;
+  photoUrl: string | null;
+  bio: string | null;
+  promos: { id: number; title: string; validUntil: Date | null }[];
+  cars: { id: number; name: string; brand: string; model: string; year: number; priceOtr: number }[];
+  testimonials: { id: number; message: string; customerName: string }[];
+};
+
+// Nav item untuk header
+const NAV_ITEMS = [
+  { id: "sales", label: "Sales Pilihan" },
+  { id: "keunggulan", label: "Keunggulan" },
+  { id: "daftar", label: "Daftar Sales" }
+];
+
+const PACKAGES = [
+  {
+    id: "growth",
+    planKey: "growth",
+    name: "Growth",
+    icon: "📈",
+    price: "Rp 99.000 / bulan",
+    tagline: "Paket dasar untuk personal branding sales",
+    priceNote: "Limit 10 mobil • 6 foto/mobil",
+    recommended: false,
+    features: [
+      "1 profil sales aktif",
+      "Maksimal 10 listing mobil",
+      "Maksimal 6 foto per mobil",
+      "Tanpa promo katalog",
+      "Tanpa custom subdomain",
+      "Dashboard & leads WhatsApp"
+    ]
+  },
+  {
+    id: "business",
+    planKey: "business",
+    name: "Business",
+    icon: "🏢",
+    price: "Rp 199.000 / bulan",
+    tagline: "Paket favorit untuk sales aktif & showroom kecil",
+    priceNote: "Limit 50 mobil • 10 foto/mobil",
+    recommended: true,
+    features: [
+      "Hingga 5 profil sales",
+      "Maksimal 50 listing mobil",
+      "Maksimal 10 foto per mobil",
+      "Promo katalog aktif",
+      "Custom subdomain",
+      "Prioritas tampilan katalog",
+      "Support prioritas"
+    ]
+  },
+  {
+    id: "enterprise",
+    planKey: "enterprise",
+    name: "Enterprise",
+    icon: "🏬",
+    price: "Rp 299.000 / bulan",
+    tagline: "Untuk showroom besar & multi-cabang",
+    priceNote: "Limit 300 mobil • 20 foto/mobil",
+    recommended: false,
+    features: [
+      "Profil sales & mobil unlimited (opsional)",
+      "Maksimal 300 listing mobil",
+      "Maksimal 20 foto per mobil",
+      "Promo katalog aktif",
+      "Custom subdomain & branding",
+      "Multi-sales & multi-cabang",
+      "Integrasi API • Account manager"
+    ]
+  }
+];
+
+type PlanKey = "growth" | "business" | "enterprise";
+
+export default function HomeContent({ salesList }: { salesList: SalesWithRelations[] }) {
+  const searchParams = useSearchParams();
+  const initialPlanFromUrl = (searchParams.get("plan") as PlanKey | null) || "growth";
+  const [selectedPlan, setSelectedPlan] = useState<PlanKey>(initialPlanFromUrl);
+
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeId, setActiveId] = useState<string>("");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const [isManualScroll, setIsManualScroll] = useState(false);
+
+   const scrollToSection = (id: string) => {
+    const section = document.getElementById(id);
+    if (!section) return;
+
+    setIsManualScroll(true);
+    setActiveId(id); // langsung set aktif
+
+    const headerOffset = 80; // kira2 tinggi navbar
+    const elementPosition = section.getBoundingClientRect().top + window.scrollY;
+    const offsetPosition = elementPosition - headerOffset;
+
+    window.scrollTo({
+        top: offsetPosition,
+        behavior: "smooth"
+    });
+
+    // Lepas lock setelah animasi scroll selesai
+    window.setTimeout(() => {
+        setIsManualScroll(false);
+    }, 900); // 0.9s cukup aman untuk smooth scroll
+    };
+
+  const handleSelectPlan = (plan: PlanKey) => {
+  setSelectedPlan(plan);
+
+  if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("plan", plan);
+      // update URL + hash #daftar tanpa reload
+      window.history.replaceState(
+        {},
+        "",
+        `${url.pathname}?${url.searchParams.toString()}#daftar`
+      );
+
+      const section = document.getElementById("daftar");
+      if (section) {
+        section.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 10);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (isManualScroll) return; // lagi scroll manual, jangan ubah activeId
+
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+      if (visible?.target?.id) {
+        setActiveId(visible.target.id);
+      }
+    },
+    {
+      rootMargin: "-45% 0px -45% 0px",
+      threshold: [0.1, 0.3, 0.6]
+    }
+  );
+
+  NAV_ITEMS.forEach((item) => {
+    const el = document.getElementById(item.id);
+    if (el) observer.observe(el);
+  });
+
+  return () => observer.disconnect();
+}, [isManualScroll]);
+
+  const fadeIn = {
+    initial: { opacity: 0, y: 20 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.6, ease: "easeOut" }
+  };
+
+  const sectionFade = {
+    initial: { opacity: 0, y: 30 },
+    whileInView: { opacity: 1, y: 0 },
+    transition: { duration: 0.5 },
+    viewport: { once: true, amount: 0.3 }
+  };
+
+    const stepVariant = {
+    hidden: { opacity: 0, x: 80 },
+    visible: {
+        opacity: 1,
+        x: 0,
+        transition: {
+        type: "spring",
+        stiffness: 160,
+        damping: 20,
+        bounce: 0.35,
+        },
+    },
+    };
+
+  const steps = [
+    {
+      number: "1",
+      title: "Input detail mobil",
+      desc: "(nama, merk, model, tahun, harga OTR, transmisi, warna)."
+    },
+    {
+      number: "2",
+      title: "Tambahkan promo & testimoni",
+      desc: "untuk meningkatkan kepercayaan calon pembeli."
+    },
+    {
+      number: "3",
+      title: "Bagikan tautan profil sales",
+      desc: "leads masuk lewat form atau WhatsApp."
+    }
+  ];
+
+  return (
+    <div className="bg-[var(--m360-bg)] text-[var(--m360-deep-black)]">
+      {/* HEADER */}
+      <motion.header
+        initial={{ y: -10, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className={`
+            sticky top-0 z-30 backdrop-blur-xl border-b border-white/10
+            transition-all duration-300 relative overflow-hidden
+            ${isScrolled ? "shadow-lg" : "shadow-sm"}
+        `}
+        >
+        {/* Background gradient ungu */}
+        <div
+            className={`
+            pointer-events-none absolute inset-0 -z-10
+            bg-gradient-to-r
+            from-[var(--m360-dark-purple)]
+            via-[var(--m360-royal-purple)]
+            to-[var(--m360-electric-violet)]
+            ${isScrolled ? "opacity-95" : "opacity-85"}
+            transition-opacity duration-300
+            `}
+        />
+
+        {/* Animated gradient border bawah header */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden">
+            <div
+            className="h-full w-[200%] bg-gradient-to-r from-[#7c3aed] via-[#ec4899] via-[#f97316] to-[#22d3ee]
+                        animate-[m360GradientBorder_6s_linear_infinite]"
+            />
+        </div>
+
+        <div
+            className={`
+            container flex items-center justify-between
+            transition-all duration-300
+            ${isScrolled ? "py-2.5" : "py-4"}
+            `}
+        >
+            {/* Logo */}
+          <Link href="/" className="hover:opacity-90 transition flex items-center">
+            <Image
+                src="/img/mobil360.png"
+                alt="Mobil360 Logo"
+                width={100}       // sesuaikan
+                height={12}       // sesuaikan
+                priority
+            />
+            </Link>
+
+            {/* Desktop nav */}
+            <nav className="hidden items-center gap-6 text-sm font-medium sm:flex">
+            {NAV_ITEMS.map((item) => {
+                const isActive = activeId === item.id;
+                return (
+                <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => {
+                    e.preventDefault();
+                    setActiveId(item.id);
+                    scrollToSection(item.id);
+                    }}
+                    className={`
+                    relative transition-colors
+                    text-white
+                    ${isActive ? "opacity-100 text-[var(--m360-electric-violet)]" : "opacity-80 hover:opacity-100"}
+                    after:absolute after:left-0 after:-bottom-1 after:h-[2px]
+                    after:w-0 after:bg-[var(--m360-electric-violet)]
+                    after:transition-all after:duration-300
+                    hover:after:w-full
+                    ${isActive ? "after:w-full" : ""}
+                    `}
+                >
+                    {item.label}
+                </a>
+                );
+            })}
+            </nav>
+
+            {/* CTA desktop */}
+            <button
+            type="button"
+            onClick={() => handleSelectPlan(selectedPlan)}
+            className="hidden sm:inline-flex items-center justify-center rounded-full
+                        bg-[var(--m360-electric-violet)] px-5 py-2 text-xs font-semibold text-white shadow-sm
+                        hover:bg-[var(--m360-royal-purple)] hover:shadow-[0_4px_14px_rgba(140,80,255,0.4)]
+                        transition-all"
+            >
+            Daftar sekarang
+            </button>
+
+            {/* Hamburger mobile */}
+            <button
+            type="button"
+            className="sm:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white/90 hover:bg-white/10 transition"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Toggle menu"
+            >
+            <span className="relative flex h-3.5 w-4 flex-col justify-between">
+                <span
+                className={`
+                    h-[2px] w-full rounded-full bg-white transition-transform duration-200
+                    ${menuOpen ? "translate-y-[5px] rotate-45" : ""}
+                `}
+                />
+                <span
+                className={`
+                    h-[2px] w-full rounded-full bg-white transition-opacity duration-150
+                    ${menuOpen ? "opacity-0" : "opacity-80"}
+                `}
+                />
+                <span
+                className={`
+                    h-[2px] w-full rounded-full bg-white transition-transform duration-200
+                    ${menuOpen ? "-translate-y-[5px] -rotate-45" : ""}
+                `}
+                />
+            </span>
+            </button>
+        </div>
+
+        {/* Mobile menu */}
+        {menuOpen && (
+            <div className="sm:hidden border-t border-white/10 bg-[var(--m360-dark-purple)]/95">
+            <div className="container flex flex-col gap-2 py-3">
+                {NAV_ITEMS.map((item) => {
+                const isActive = activeId === item.id;
+                return (
+                    <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        setMenuOpen(false);
+                        setActiveId(item.id);
+                        scrollToSection(item.id);
+                    }}
+                    className={`
+                        text-sm py-1.5
+                        text-white
+                        ${isActive ? "opacity-100 text-[var(--m360-electric-violet)]" : "opacity-80 hover:opacity-100"}
+                    `}
+                    >
+                    {item.label}
+                    </a>
+                );
+                })}
+
+                <button
+                type="button"
+                onClick={() => {
+                    setMenuOpen(false);
+                    handleSelectPlan(selectedPlan);
+                }}
+                className="mt-2 inline-flex items-center justify-center rounded-full
+                            bg-[var(--m360-electric-violet)] px-4 py-2 text-xs font-semibold text-white
+                            hover:bg-[var(--m360-royal-purple)] transition"
+                >
+                Daftar sekarang
+                </button>
+            </div>
+            </div>
+        )}
+        </motion.header>
+
+
+      {/* MAIN */}
+      <main>
+        {/* Hero */}
+        <section className="section bg-gradient-to-b from-[var(--m360-lavender-grey)]/80 to-[var(--m360-bg)]">
+        <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
+            <motion.div {...fadeIn} className="space-y-4">
+              <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold leading-tight text-[var(--m360-deep-black)]">
+                Tingkatkan <span className="text-[var(--m360-royal-purple)]">peluang closing</span> dengan profil penjualan yang <span className="text-[var(--m360-royal-purple)]">rapi & profesional.</span>
+              </h1>
+              <p className="text-base text-[var(--m360-cool-grey)]">
+                Mobil360 membantu sales mobil di Indonesia membangun branding personal, menampilkan stok mobil, promo, dan menerima
+                leads via form atau WhatsApp. Fokus jualan, bukan urus teknis.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                type="button"
+                onClick={() => handleSelectPlan(selectedPlan)}
+                className="rounded-lg bg-[var(--m360-electric-violet)] px-5 py-3 text-sm font-semibold text-white shadow hover:bg-[var(--m360-royal-purple)] transition"
+                >
+                Daftar Sekarang
+                </button>
+                <a
+                  href="#sales"
+                  className="rounded-lg border border-[var(--m360-royal-purple)] px-5 py-3 text-sm font-semibold text-[var(--m360-royal-purple)] hover:bg-[var(--m360-lavender-grey)] transition"
+                >
+                  Lihat Contoh Profil
+                </a>
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm text-[var(--m360-cool-grey)] sm:grid-cols-4">
+                {[
+                  { title: "Fast", desc: "Optimasi mobile." },
+                  { title: "Secure", desc: "Login terproteksi." },
+                  { title: "Leads", desc: "Form & WhatsApp." }
+                ].map((item) => (
+                  <div key={item.title}>
+                    <p className="text-2xl font-bold text-[var(--m360-deep-black)]">{item.title}</p>
+                    <p>{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+        {/* Kanan hero: step tanpa card, animasi dari kanan */}
+        <motion.div
+          className="relative z-10 w-full max-w-md ml-auto"
+          initial="hidden"
+          animate="visible"
+          variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }}
+        >
+          {/* Glow lembut di belakang area step */}
+          <div className="pointer-events-none absolute inset-0 rounded-[40px] bg-[var(--m360-electric-violet)]/14 blur-3xl" />
+
+          <div className="relative z-10 space-y-4 rounded-[32px] px-6 py-5">
+            <p className="text-sm font-semibold text-[var(--m360-royal-purple)] mb-0.5">
+                Dashboard Mobil360
+            </p>
+            <h3 className="text-xl font-bold text-[var(--m360-royal-purple)]">
+              Pantau stok &amp; leads real-time
+            </h3>
+
+            <div className="space-y-3 pt-2">
+              {steps.map((step) => (
+                <motion.div
+                    key={step.number}
+                    variants={stepVariant}
+                    whileHover={{
+                        scale: 1.02,
+                        y: -2,
+                        transition: { type: "spring", stiffness: 260, damping: 18 },
+                    }}
+                    className="flex items-start gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-sm
+                                hover:shadow-[0_8px_22px_-6px_rgba(120,60,200,0.25)]
+                                hover:bg-white/95
+                                transition-all duration-300"
+                    >
+                  <div className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--m360-royal-purple)] text-xs font-semibold text-white">
+                    {step.number}
+                  </div>
+                  <div className="text-sm">
+                    <p className="font-semibold text-[var(--m360-deep-black)]">
+                      {step.title}
+                    </p>
+                    <p className="text-[13px] text-[var(--m360-cool-grey)]">
+                      {step.desc}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+
+          </div>
+        </section>
+
+        {/* Sales list */}
+        <motion.section id="sales" className="section" {...sectionFade}>
+        <div className="container space-y-8">
+            {/* Heading */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">
+                Sales pilihan
+                </p>
+                <h2 className="mt-1 text-2xl font-bold text-[var(--m360-deep-black)]">
+                Contoh profil Mobil360
+                </h2>
+                <p className="mt-1 text-sm text-[var(--m360-cool-grey)]">
+                Tampilkan branding personal lengkap dengan katalog dan promo terbaik Anda.
+                </p>
+            </div>
+            <button
+            type="button"
+            onClick={() => handleSelectPlan(selectedPlan)}
+            className="text-sm font-semibold text-[var(--m360-electric-violet)] hover:text-[var(--m360-royal-purple)]"
+            >
+            Buat profil Anda
+            </button>
+            </div>
+
+            {/* Cards */}
+            <div className="grid gap-6 md:grid-cols-3">
+            {salesList.map((sales, idx) => (
+                <motion.div
+                key={sales.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.4, delay: idx * 0.05 }}
+                whileHover={{ y: -6 }}
+                className="group flex h-full flex-col rounded-3xl border border-[var(--m360-soft-silver)] bg-white/80 p-5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_45px_-24px_rgba(55,18,90,0.6)]"
+                >
+                <Link href={`/${sales.slug}`} className="flex h-full flex-col gap-4">
+                    {/* Header sales */}
+                    <div className="flex items-center gap-3">
+                    <div className="relative">
+                        <img
+                        src={sales.photoUrl || "https://placehold.co/80x80?text=Sales"}
+                        alt={sales.name}
+                        className="h-14 w-14 rounded-full object-cover ring-2 ring-[var(--m360-lavender-grey)]"
+                        />
+                        <span className="absolute -bottom-1 -right-1 rounded-full bg-[var(--m360-electric-violet)] px-2 py-[2px] text-[10px] font-semibold text-white shadow-sm">
+                        Sales
+                        </span>
+                    </div>
+                    <div>
+                        <p className="text-base font-semibold text-[var(--m360-deep-black)]">
+                        {sales.name}
+                        </p>
+                        <p className="text-xs text-[var(--m360-cool-grey)]">{sales.city}</p>
+                    </div>
+                    </div>
+
+                    {/* Bio */}
+                    <p className="text-sm text-[var(--m360-cool-grey)]">
+                    {sales.bio || "Sales terpercaya siap membantu Anda menemukan mobil terbaik."}
+                    </p>
+
+                    {/* Promo */}
+                    {sales.promos[0] && (
+                    <div className="inline-flex items-center gap-2 rounded-full bg-[var(--m360-lavender-grey)]/30 px-3 py-1 text-[11px] font-medium text-[var(--m360-royal-purple)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--m360-electric-violet)]" />
+                        <span>
+                        Promo: {sales.promos[0].title}{" "}
+                        {sales.promos[0].validUntil ? `(s.d ${formatDate(sales.promos[0].validUntil)})` : ""}
+                        </span>
+                    </div>
+                    )}
+
+                    {/* Cars */}
+                    <div className="space-y-2 pt-1">
+                    {sales.cars.map((car) => (
+                        <div
+                            key={car.id}
+                            className="
+                                rounded-2xl
+                                bg-[#EFE9FB] 
+                                border border-[rgba(120,70,170,0.20)]
+                                px-4 py-3 text-sm
+                                transition-all duration-300
+                                hover:bg-[#E9E2F9]
+                                hover:border-[rgba(120,70,170,0.35)]
+                                hover:shadow-[0_6px_18px_-8px_rgba(120,70,170,0.25)]
+                            "
+                            >
+                        <p className="font-semibold text-[var(--m360-deep-black)]">{car.name}</p>
+                        <p className="text-[11px] text-[var(--m360-cool-grey)]">
+                            {car.brand} • {car.year}
+                        </p>
+                        <p className="text-sm font-semibold text-[var(--m360-electric-violet)]">
+                            {formatCurrencyIDR(car.priceOtr)}
+                        </p>
+                        </div>
+                    ))}
+                    </div>
+
+                    {/* Testimonial */}
+                    {sales.testimonials[0] && (
+                    <div className="mt-3 border-t border-[var(--m360-soft-silver)] pt-3 text-xs text-[var(--m360-cool-grey)]">
+                        <p className="italic">
+                        “{sales.testimonials[0].message}”
+                        </p>
+                        <p className="mt-1 font-semibold text-[var(--m360-deep-black)]">
+                        {sales.testimonials[0].customerName}
+                        </p>
+                    </div>
+                    )}
+                </Link>
+                </motion.div>
+            ))}
+            </div>
+        </div>
+        </motion.section>
+
+
+        {/* Feature highlights */}
+        <motion.section id="keunggulan" className="section bg-[var(--m360-bg)]" {...sectionFade}>
+          <div className="container space-y-6">
+            <div className="text-center space-y-2">
+              <p className="text-sm font-semibold uppercase tracking-wide text-[var(--m360-royal-purple)]">Keunggulan</p>
+              <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">Kenapa pilih Mobil360?</h2>
+              <p className="text-sm text-[var(--m360-cool-grey)]">
+                Branding personal, katalog rapi, dan leads yang mudah di-follow up.
+              </p>
+            </div>
+            <div className="grid gap-6 md:grid-cols-3">
+              {[
+                { title: "Katalog rapi", desc: "Foto, spesifikasi, status ketersediaan, dan harga OTR.", icon: "☑" },
+                { title: "Leads cepat", desc: "Form ke dashboard + tombol WhatsApp instan untuk follow-up.", icon: "⚡" },
+                { title: "Branding personal", desc: "Bio, foto, testimoni, dan promo agar pelanggan yakin memilih Anda.", icon: "★" }
+              ].map((item, idx) => (
+                <motion.div
+                  key={item.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.4, delay: idx * 0.05 }}
+                  whileHover={{ y: -4 }}
+                  className="card space-y-3 border-[var(--m360-lavender-grey)] p-5"
+                >
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--m360-lavender-grey)] text-[var(--m360-royal-purple)]">
+                    {item.icon}
+                  </div>
+                  <h3 className="text-lg font-semibold text-[var(--m360-deep-black)]">{item.title}</h3>
+                  <p className="text-sm text-[var(--m360-cool-grey)]">{item.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Packages / Pricing */}
+        <motion.section
+        id="paket"
+        className="section bg-[var(--m360-bg)]"
+        {...sectionFade}
+        >
+        <div className="container max-w-6xl mx-auto space-y-10">
+
+            {/* Heading */}
+            <div className="text-center space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">
+                Paket berlangganan
+            </p>
+            <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">
+                Pilih paket sesuai kebutuhan penjualan Anda.
+            </h2>
+            <p className="text-sm text-[var(--m360-cool-grey)] max-w-2xl mx-auto">
+                Semua paket sudah termasuk profil sales, katalog mobil, promo, dan leads WhatsApp.
+            </p>
+            </div>
+
+            {/* Cards */}
+            <div className="grid gap-6 md:grid-cols-3 md:items-end">
+            {PACKAGES.map((pkg, idx) => {
+                const isPopular = pkg.recommended;
+
+                return (
+                <motion.div
+                    key={pkg.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={{ duration: 0.4, delay: idx * 0.05 }}
+                    className={`
+                    relative flex h-full flex-col rounded-3xl border bg-white/80 p-6 backdrop-blur-md
+                    transition-all duration-300
+                    ${isPopular
+                        ? "scale-[1.05] border-[var(--m360-electric-violet)] shadow-[0_20px_45px_-20px_rgba(88,28,135,0.55)] z-10"
+                        : "border-[var(--m360-soft-silver)] hover:shadow-[0_18px_40px_-22px_rgba(55,18,90,0.35)]"}
+                    `}
+                >
+                    {/* Popular Badge */}
+                    {isPopular && (
+                    <div className="absolute -top-3 right-4 rounded-full bg-[var(--m360-electric-violet)] px-3 py-1 text-[10px] font-semibold text-white shadow-lg">
+                        ⭐ Paling Populer
+                    </div>
+                    )}
+
+                    {/* Modern Icon */}
+                    <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--m360-lavender-grey)]/50">
+                    {pkg.id === "growth" && (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-[var(--m360-electric-violet)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeWidth="2" d="M3 17l6-6 4 4 8-8" />
+                        </svg>
+                    )}
+                    {pkg.id === "business" && (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-[var(--m360-electric-violet)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeWidth="2" d="M3 21V8a2 2 0 012-2h3V3h8v3h3a2 2 0 012 2v13" />
+                        </svg>
+                    )}
+                    {pkg.id === "enterprise" && (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-[var(--m360-electric-violet)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeWidth="2" d="M3 19h18M4 19V9a1 1 0 011-1h3v11m5 0V4h3v15m5 0V12h-3v7" />
+                        </svg>
+                    )}
+                    </div>
+
+                    {/* Title */}
+                    <h3 className="text-lg font-semibold text-[var(--m360-deep-black)]">{pkg.name}</h3>
+                    <p className="text-xs text-[var(--m360-cool-grey)]">{pkg.tagline}</p>
+
+                    {/* Price */}
+                    <p className="mt-4 text-base font-semibold text-[var(--m360-electric-violet)]">
+                    {pkg.price}
+                    </p>
+                    <p className="text-xs text-[var(--m360-cool-grey)]">{pkg.priceNote}</p>
+
+                    {/* Features */}
+                    <ul className="mt-4 flex-1 space-y-2 text-sm text-[var(--m360-cool-grey)]">
+                    {pkg.features.map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                        <span className="mt-[6px] h-1.5 w-1.5 rounded-full bg-[var(--m360-electric-violet)]" />
+                        <span>{f}</span>
+                        </li>
+                    ))}
+                    </ul>
+
+                    {/* CTA */}
+                    <button
+                    type="button"
+                    onClick={() => handleSelectPlan(pkg.planKey as PlanKey)}
+                    className={`
+                        mt-6 inline-flex items-center justify-center rounded-full px-4 py-2 text-xs font-semibold transition-all
+                        ${isPopular
+                        ? "bg-[var(--m360-electric-violet)] text-white hover:bg-[var(--m360-royal-purple)] shadow-lg"
+                        : "border border-[var(--m360-soft-silver)] text-[var(--m360-royal-purple)] hover:border-[var(--m360-electric-violet)] hover:text-[var(--m360-electric-violet)]"}
+                    `}
+                    >
+                    Pilih paket {pkg.name}
+                    </button>
+                </motion.div>
+                );
+            })}
+            </div>
+
+        </div>
+        </motion.section>
+
+        {/* Signup */}
+        <motion.section
+          id="daftar"
+          className="section text-white relative overflow-hidden bg-gradient-to-br from-[var(--m360-dark-purple)] via-[var(--m360-royal-purple)] to-[var(--m360-electric-violet)]"
+          initial={{ opacity: 0.85, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.45 }}
+              className="space-y-4"
+            >
+              <p className="text-sm uppercase tracking-wide text-white/80">Daftar sales</p>
+              <h3 className="text-2xl font-bold">Mulai profil Anda, pembayaran menyusul.</h3>
+              <p className="text-sm text-white/85">
+                Isi data singkat, pilih paket. Akun akan aktif setelah pembayaran dikonfirmasi admin.
+              </p>
+              <div className="grid gap-3 text-sm text-white/85 sm:grid-cols-2">
+                <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
+                  <p className="font-semibold text-white">5K+ Leads/bln</p>
+                  <p>Saluran masuk siap follow-up.</p>
+                </div>
+                <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
+                  <p className="font-semibold text-white">Katalog premium</p>
+                  <p>Tampilan rapi untuk stok Anda.</p>
+                </div>
+                <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
+                  <p className="font-semibold text-white">Promo & Testimoni</p>
+                  <p>Bangun kepercayaan cepat.</p>
+                </div>
+                <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
+                  <p className="font-semibold text-white">Support cepat</p>
+                  <p>Tim kami bantu setup awal.</p>
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.45 }}
+              className="rounded-2xl bg-[var(--m360-bg)] p-6 text-[var(--m360-grey-900)] shadow-lg ring-1 ring-[var(--m360-grey-300)]"
+            >
+              <LandingSignupForm />
+            </motion.div>
+          </div>
+        </motion.section>
+      </main>
+
+      <footer className="bg-[var(--m360-dark-purple)] py-8 text-white">
+        <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-white/85">
+          <div>
+            <p className="text-lg font-semibold text-white">Mobil360</p>
+            <p className="text-sm">Platform profil sales mobil dengan katalog, promo, dan leads terintegrasi.</p>
+          </div>
+          <div className="flex gap-4 text-sm">
+            <a href="#sales" className="hover:text-[var(--m360-electric-violet)]">
+              Contoh Profil
+            </a>
+            <a href="#keunggulan" className="hover:text-[var(--m360-electric-violet)]">
+              Keunggulan
+            </a>
+            <a href="#daftar" className="hover:text-[var(--m360-electric-violet)]">
+              Daftar
+            </a>
+            <Link href="/dashboard/login" className="hover:text-[var(--m360-electric-violet)]">
+              Login
+            </Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

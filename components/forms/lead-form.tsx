@@ -1,0 +1,162 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import Input from "../ui/input";
+import Textarea from "../ui/textarea";
+import Button from "../ui/button";
+import { leadSchema } from "../../lib/validation";
+
+export default function LeadForm({ salesId, source }: { salesId: number; source: string }) {
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    city: "",
+    carInterest: "",
+    message: ""
+  });
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [csrfToken, setCsrfToken] = useState<string>("");
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+
+    // CSRF belum siap → jangan kirim dulu
+    if (!csrfToken) {
+      setError("Form sedang menyiapkan keamanan. Coba lagi dalam 1–2 detik.");
+      return;
+    }
+
+    const payload = {
+      ...form,
+      salesId,
+      source,
+      hp: "",
+      csrfToken,
+      email: form.email || null,
+      city: form.city || null,
+      carInterest: form.carInterest || null,
+      message: form.message || null
+    };
+
+    // Hanya untuk validasi di client, tapi yang dikirim tetap payload (supaya csrfToken ikut)
+    const parsed = leadSchema.safeParse(payload);
+    if (!parsed.success) {
+      setError("Periksa kembali data yang diisi.");
+      return;
+    }
+
+    setStatus("loading");
+    setError(null);
+
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // PENTING: kirim payload, BUKAN parsed.data (supaya csrfToken & hp tidak hilang)
+        body: JSON.stringify(payload)
+      });
+
+      const json = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(json?.error || "Gagal mengirim pesan");
+      }
+
+      setStatus("success");
+      setForm({
+        name: "",
+        phone: "",
+        email: "",
+        city: "",
+        carInterest: "",
+        message: ""
+      });
+    } catch (err: any) {
+      setError(err.message || "Terjadi kesalahan");
+      setStatus("error");
+    }
+  };
+
+  // Fetch CSRF token on mount
+  useEffect(() => {
+    const loadCsrf = async () => {
+      try {
+        const res = await fetch("/api/csrf");
+        const json = await res.json();
+        if (json?.token) setCsrfToken(json.token);
+      } catch {
+        // ignore
+      }
+    };
+    loadCsrf();
+  }, []);
+
+  return (
+    <form className="space-y-3" onSubmit={handleSubmit}>
+      {/* honeypot */}
+      <input
+        type="text"
+        name="hp"
+        value=""
+        onChange={() => {}}
+        className="hidden"
+        aria-hidden="true"
+      />
+      <input type="hidden" name="csrfToken" value={csrfToken} />
+
+      <Input
+        placeholder="Nama lengkap"
+        value={form.name}
+        onChange={(e) => setForm({ ...form, name: e.target.value })}
+        required
+      />
+      <Input
+        placeholder="Nomor telepon"
+        value={form.phone}
+        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+        required
+      />
+      <Input
+        placeholder="Email (opsional)"
+        value={form.email}
+        onChange={(e) => setForm({ ...form, email: e.target.value })}
+        type="email"
+      />
+      <Input
+        placeholder="Kota (opsional)"
+        value={form.city}
+        onChange={(e) => setForm({ ...form, city: e.target.value })}
+      />
+      <Input
+        placeholder="Minat mobil"
+        value={form.carInterest}
+        onChange={(e) => setForm({ ...form, carInterest: e.target.value })}
+      />
+      <Textarea
+        placeholder="Pesan singkat"
+        rows={3}
+        value={form.message}
+        onChange={(e) => setForm({ ...form, message: e.target.value })}
+      />
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {status === "success" && (
+        <p className="text-sm text-emerald-600">
+          Terima kasih! Kami akan menghubungi Anda.
+        </p>
+      )}
+
+      {!csrfToken && (
+        <p className="text-[11px] text-slate-500">
+          Menyiapkan keamanan form...
+        </p>
+      )}
+
+      <Button type="submit" className="w-full" disabled={status === "loading" || !csrfToken}>
+        {status === "loading" ? "Mengirim..." : "Kirim"}
+      </Button>
+    </form>
+  );
+}

@@ -1,0 +1,50 @@
+{
+  "name": "mobil360",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "seed": "tsx prisma/seed.ts",
+    "postinstall": "prisma generate",
+    "test": "echo \"No tests configured\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@next/swc-win32-x64-msvc": "^16.1.0-canary.15",
+    "@prisma/client": "^5.22.0",
+    "@supabase/supabase-js": "^2.86.2",
+    "@tailwindcss/postcss": "^4.0.0",
+    "autoprefixer": "^10.4.22",
+    "bcrypt": "^6.0.0",
+    "classnames": "^2.5.1",
+    "framer-motion": "^11.18.2",
+    "lightningcss": "1.26.0",
+    "next": "^16.1.0-canary.15",
+    "next-auth": "^4.24.13",
+    "postcss": "^8.5.6",
+    "prisma": "^5.22.0",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "sharp": "^0.34.5",
+    "tailwindcss": "^4.0.0",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Sales {
+  id           Int           @id @default(autoincrement())
+  name         String
+  phone        String
+  whatsapp     String
+  email        String?
+  city         String
+  dealership   String?
+  photoUrl     String?
+  slug         String        @unique
+  bio          String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  cars         Car[]
+  promos       Promo[]
+  testimonials Testimonial[]
+  user         User?
+  leads        Lead[]
+  plan          String      @default("growth")
+  planExpiresAt DateTime?
+  paymentStatus String      @default("unpaid")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  role      String
+  salesId   Int?     @unique
+  sales     Sales?   @relation(fields: [salesId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Car {
+  id           Int       @id @default(autoincrement())
+  salesId      Int
+  sales        Sales     @relation(fields: [salesId], references: [id])
+  name         String
+  brand        String
+  model        String
+  year         Int
+  priceOtr     Int
+  transmission String
+  color        String?
+  description  String?
+  imageUrl     String?
+  images       CarImage[]
+  isAvailable  Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model CarImage {
+  id        Int      @id @default(autoincrement())
+  carId     Int
+  car       Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  url       String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Promo {
+  id          Int      @id @default(autoincrement())
+  salesId     Int
+  sales       Sales    @relation(fields: [salesId], references: [id])
+  title       String
+  description String
+  validUntil  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Testimonial {
+  id           Int      @id @default(autoincrement())
+  salesId      Int
+  sales        Sales    @relation(fields: [salesId], references: [id])
+  customerName String
+  message      String
+  rating       Int
+  photoUrl     String?
+  createdAt    DateTime @default(now())
+}
+
+model Lead {
+  id          Int      @id @default(autoincrement())
+  salesId     Int
+  sales       Sales    @relation(fields: [salesId], references: [id])
+  name        String
+  phone       String
+  email       String?
+  city        String?
+  carInterest String?
+  message     String?
+  source      String
+  createdAt   DateTime @default(now())
+}

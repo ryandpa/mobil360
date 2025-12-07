@@ -1,0 +1,26 @@
+import { prisma } from "../lib/prisma";
+import SEOHead from "../components/seo/seo-head";
+import HomeContent, { SalesWithRelations } from "../components/home/home-content";
+
+export default async function HomePage() {
+  const salesList: SalesWithRelations[] = await prisma.sales.findMany({
+    take: 3,
+    include: {
+      cars: { take: 2, orderBy: { createdAt: "desc" } },
+      promos: { take: 1, orderBy: { createdAt: "desc" } },
+      testimonials: { take: 1, orderBy: { createdAt: "desc" } }
+    }
+  });
+
+  return (
+    <>
+      <SEOHead
+        title="Platform Profil Sales Mobil & Katalog"
+        description="Temukan sales mobil terpercaya dan katalog mobil terkini. Profil lengkap dengan promo, testimoni, dan kontak WhatsApp."
+        canonicalPath="/"
+        ogImage="/images/og-default.jpg"
+      />
+      <HomeContent salesList={salesList} />
+    </>
+  );
+}

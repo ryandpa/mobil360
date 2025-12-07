@@ -1,0 +1,83 @@
+"use client";
+
+import { Promo } from "@prisma/client";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
+import Input from "../ui/input";
+import Textarea from "../ui/textarea";
+import Button from "../ui/button";
+import { promoSchema } from "../../lib/validation";
+
+type Props = {
+  promo?: Promo;
+  submitUrl: string;
+  method?: "POST" | "PATCH";
+};
+
+export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) {
+  const router = useRouter();
+  const [form, setForm] = useState({
+    title: promo?.title || "",
+    description: promo?.description || "",
+    validUntil: promo?.validUntil ? new Date(promo.validUntil).toISOString().slice(0, 10) : ""
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = promoSchema.safeParse({
+      ...form,
+      validUntil: form.validUntil || null
+    });
+    if (!parsed.success) {
+      setError("Periksa kembali data promo.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(submitUrl, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data)
+      });
+      if (!res.ok) throw new Error("Gagal menyimpan promo");
+      router.push("/dashboard/promos");
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Terjadi kesalahan");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form className="space-y-4" onSubmit={handleSubmit}>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-slate-700">Judul</label>
+        <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-slate-700">Deskripsi</label>
+        <Textarea
+          rows={3}
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-slate-700">Berlaku sampai (opsional)</label>
+        <Input
+          type="date"
+          value={form.validUntil}
+          onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
+        />
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <Button type="submit" disabled={loading}>
+        {loading ? "Menyimpan..." : "Simpan"}
+      </Button>
+    </form>
+  );
+}

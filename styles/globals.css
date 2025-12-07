@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+    /* Mobil360 Purple Theme */
+    --m360-dark-purple: #2d0a4e;
+    --m360-royal-purple: #5a1e7a;
+    --m360-electric-violet: #7a1ff2;
+    --m360-white: #ffffff;
+    --m360-lavender-grey: #e7e2ee;
+    --m360-soft-silver: #d7dae0;
+    --m360-deep-black: #0d0d0d;
+    --m360-cool-grey: #6d6f7a;
+    --m360-magenta-glow: #f03ee3;
+
+    /* Backward compatible aliases */
+    --m360-primary: var(--m360-electric-violet);
+    --m360-primary-dark: var(--m360-royal-purple);
+    --m360-black: var(--m360-deep-black);
+    --m360-bg: var(--m360-white);
+    --m360-bg-soft: var(--m360-lavender-grey);
+    --m360-silver: var(--m360-soft-silver);
+    --m360-grey-900: var(--m360-deep-black);
+    --m360-grey-700: var(--m360-cool-grey);
+    --m360-grey-500: #9e9e9e;
+    --m360-grey-300: var(--m360-soft-silver);
+    --m360-grey-100: var(--m360-lavender-grey);
+    
+  }
+
+  body {
+    @apply min-h-screen;
+    background: var(--m360-bg);
+    color: var(--m360-grey-900);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  a {
+    color: var(--m360-primary);
+  }
+
+  a:hover {
+    color: var(--m360-primary-dark);
+  }
+}
+
+@layer components {
+  .container {
+    @apply mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .card {
+    @apply rounded-xl shadow-sm;
+    background: var(--m360-bg);
+    border: 1px solid var(--m360-grey-300);
+  }
+
+  .section {
+    @apply py-16 px-4 sm:px-6 lg:px-12;
+  }
+}
+
+@keyframes m360GradientBorder {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+

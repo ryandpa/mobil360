@@ -1,0 +1,67 @@
+"use client";
+
+import Head from "next/head";
+import { absoluteUrl, siteConfig } from "../../lib/seo";
+
+export interface SEOHeadProps {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  jsonLd?: object | object[];
+  noIndex?: boolean;
+}
+
+export default function SEOHead({
+  title,
+  description,
+  canonicalPath,
+  canonicalUrl,
+  ogImage,
+  jsonLd,
+  noIndex
+}: SEOHeadProps) {
+  const finalTitle = title ? `${title} | ${siteConfig.name}` : siteConfig.defaultTitle;
+  const finalDescription = description || siteConfig.defaultDescription;
+  const finalCanonical = canonicalUrl
+    ? canonicalUrl
+    : canonicalPath
+    ? absoluteUrl(canonicalPath)
+    : siteConfig.baseUrl;
+
+  let finalOgImage = ogImage || siteConfig.defaultOgImage;
+  if (finalOgImage && !finalOgImage.startsWith("http")) {
+    finalOgImage = absoluteUrl(finalOgImage);
+  }
+
+  const jsonLdContent = jsonLd ? JSON.stringify(jsonLd) : null;
+
+  return (
+    <Head>
+      <title>{finalTitle}</title>
+      <meta name="description" content={finalDescription} />
+      <link rel="canonical" href={finalCanonical} />
+
+      <meta property="og:title" content={finalTitle} />
+      <meta property="og:description" content={finalDescription} />
+      <meta property="og:url" content={finalCanonical} />
+      <meta property="og:site_name" content={siteConfig.name} />
+      <meta property="og:type" content="website" />
+      <meta property="og:image" content={finalOgImage} />
+
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={finalTitle} />
+      <meta name="twitter:description" content={finalDescription} />
+      <meta name="twitter:image" content={finalOgImage} />
+
+      {noIndex && <meta name="robots" content="noindex, nofollow" />}
+      {jsonLdContent && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdContent }}
+        />
+      )}
+    </Head>
+  );
+}

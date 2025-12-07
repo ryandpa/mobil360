@@ -1,0 +1,116 @@
+"use client";
+
+import { Sales } from "@prisma/client";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
+import Input from "../ui/input";
+import Textarea from "../ui/textarea";
+import Button from "../ui/button";
+import { profileSchema } from "../../lib/validation";
+import ImageUpload from "./image-upload";
+
+export default function ProfileForm({ sales }: { sales: Sales }) {
+  const router = useRouter();
+  const [form, setForm] = useState({
+    name: sales.name,
+    phone: sales.phone,
+    whatsapp: sales.whatsapp,
+    email: sales.email || "",
+    city: sales.city,
+    dealership: sales.dealership || "",
+    photoUrl: sales.photoUrl || "",
+    bio: sales.bio || ""
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = profileSchema.safeParse({
+      ...form,
+      dealership: form.dealership || null,
+      photoUrl: form.photoUrl || null,
+      bio: form.bio || null
+    });
+    if (!parsed.success) {
+      setError("Periksa data profil.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/sales/${sales.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...parsed.data,
+          email: undefined // email tidak boleh diubah oleh sales
+        })
+      });
+      if (!res.ok) throw new Error("Gagal memperbarui profil");
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Terjadi kesalahan");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form className="space-y-4" onSubmit={handleSubmit}>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Nama</label>
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Kota</label>
+          <Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required />
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Telepon</label>
+          <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">WhatsApp</label>
+          <Input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} required />
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Email (diatur oleh admin)</label>
+          <Input value={form.email} type="email" disabled readOnly />
+          <p className="text-xs text-slate-500">Hubungi admin jika perlu mengubah email. Sales hanya bisa mengganti password lewat admin.</p>
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Dealer (opsional)</label>
+          <Input value={form.dealership} onChange={(e) => setForm({ ...form, dealership: e.target.value })} />
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <ImageUpload
+          label="Foto Profil"
+          name="sales-photo"
+          value={form.photoUrl}
+          folderType="sales"
+          onChange={(url) => setForm({ ...form, photoUrl: url })}
+          helpText="Unggah foto profil sales (otomatis di-kompres)."
+        />
+        <div className="space-y-2 md:col-span-1 col-span-1">
+          <label className="text-sm font-medium text-slate-700">Bio</label>
+          <Textarea
+            rows={3}
+            value={form.bio}
+            onChange={(e) => setForm({ ...form, bio: e.target.value })}
+            placeholder="Ceritakan pengalaman dan layanan Anda."
+          />
+        </div>
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <Button type="submit" disabled={loading}>
+        {loading ? "Menyimpan..." : "Simpan Profil"}
+      </Button>
+    </form>
+  );
+}

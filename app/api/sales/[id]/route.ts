@@ -1,0 +1,73 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { z } from "zod";
+import { authOptions } from "../../../../lib/auth";
+import { prisma } from "../../../../lib/prisma";
+import { profileSchema } from "../../../../lib/validation";
+
+const updateSalesSchema = profileSchema
+  .partial()
+  .extend({
+    slug: z.string().min(2).optional(),
+    email: z.string().email().optional(),
+    plan: z.enum(["growth", "business", "enterprise"]).optional(),
+    planExpiresAt: z.string().optional().nullable()
+  });
+
+export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession(authOptions);
+  const { id: idParam } = await context.params;
+  const id = Number(idParam);
+  const sessionSalesId = session?.user?.salesId ? Number(session.user.salesId) : undefined;
+  if (!session?.user || (session.user.role !== "admin" && sessionSalesId !== id)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const sales = await prisma.sales.findUnique({ where: { id } });
+  if (!sales) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json(sales);
+}
+
+export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession(authOptions);
+  const { id: idParam } = await context.params;
+  const id = Number(idParam);
+  const sessionSalesId = session?.user?.salesId ? Number(session.user.salesId) : undefined;
+  const isAdmin = session?.user?.role === "admin" || session?.user?.role === "owner";
+  if (!session?.user || (!isAdmin && sessionSalesId !== id)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await req.json();
+  const parsed = updateSalesSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+
+  const { slug, email, plan, planExpiresAt, ...rest } = parsed.data;
+  const data: Record<string, unknown> = { ...rest };
+  // Hanya admin/owner yang boleh ubah email/slug/plan
+  if (isAdmin) {
+    if (slug) data.slug = slug;
+    if (email !== undefined) data.email = email;
+    if (plan) data.plan = plan;
+    if (planExpiresAt !== undefined) {
+      data.planExpiresAt = planExpiresAt ? new Date(planExpiresAt) : null;
+    }
+  }
+
+  const sales = await prisma.sales.update({
+    where: { id },
+    data
+  });
+  return NextResponse.json(sales);
+}
+
+export async function DELETE(_: Request, context: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession(authOptions);
+  const { id: idParam } = await context.params;
+  if (!session?.user || session.user.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  await prisma.sales.delete({ where: { id: Number(idParam) } });
+  return NextResponse.json({ success: true });
+}
