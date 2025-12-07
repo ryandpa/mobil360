@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma";
 import SEOHead from "../components/seo/seo-head";
+import { Suspense } from "react";
 import HomeContent, { SalesWithRelations } from "../components/home/home-content";
 
 export default async function HomePage() {
@@ -20,7 +21,9 @@ export default async function HomePage() {
         canonicalPath="/"
         ogImage="/images/og-default.jpg"
       />
+      <Suspense fallback={null}>
       <HomeContent salesList={salesList} />
+      </Suspense>
     </>
   );
 }

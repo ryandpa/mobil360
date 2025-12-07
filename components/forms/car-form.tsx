@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { Car } from "@prisma/client";
 import Input from "../ui/input";
 import Textarea from "../ui/textarea";
 import Button from "../ui/button";
@@ -12,8 +11,29 @@ import { transmissionOptions } from "../../lib/constants";
 import CarImagesUpload from "./car-images-upload";
 import { getMaxCarImagesForPlan } from "../../lib/planImages";
 
+type CarImageItem = {
+  id?: number;
+  url: string;
+  order: number;
+};
+
+type CarWithImages = {
+  id: number;
+  name: string;
+  brand: string;
+  model: string;
+  year: number;
+  priceOtr: number;
+  transmission: string;
+  color: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  isAvailable: boolean;
+  images?: CarImageItem[];
+};
+
 type Props = {
-  car?: Car;
+  car?: CarWithImages;
   submitUrl: string;
   method?: "POST" | "PATCH";
   plan?: string;
@@ -21,13 +41,31 @@ type Props = {
 
 export default function CarForm({ car, submitUrl, method = "POST", plan }: Props) {
   const router = useRouter();
-  const initialImages =
+
+  const initialImages: CarImageItem[] =
     car?.images && car.images.length > 0
-      ? car.images.map((img) => ({ id: img.id, url: img.url, order: img.order }))
+      ? car.images.map((img: CarImageItem) => ({
+          id: img.id,
+          url: img.url,
+          order: img.order
+        }))
       : car?.imageUrl
       ? [{ id: undefined, url: car.imageUrl, order: 0 }]
       : [];
-  const [form, setForm] = useState({
+
+  const [form, setForm] = useState<{
+    name: string;
+    brand: string;
+    model: string;
+    year: string;
+    priceOtr: string;
+    transmission: string;
+    color: string;
+    description: string;
+    imageUrl: string;
+    isAvailable: boolean;
+    images: CarImageItem[];
+  }>({
     name: car?.name || "",
     brand: car?.brand || "",
     model: car?.model || "",
@@ -40,6 +78,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     isAvailable: car?.isAvailable ?? true,
     images: initialImages
   });
+
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -81,17 +120,29 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Nama</label>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <Input
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            required
+          />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Brand</label>
-          <Input value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} required />
+          <Input
+            value={form.brand}
+            onChange={(e) => setForm({ ...form, brand: e.target.value })}
+            required
+          />
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Model</label>
-          <Input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} required />
+          <Input
+            value={form.model}
+            onChange={(e) => setForm({ ...form, model: e.target.value })}
+            required
+          />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Tahun</label>
@@ -132,7 +183,10 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Warna (opsional)</label>
-          <Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+          <Input
+            value={form.color}
+            onChange={(e) => setForm({ ...form, color: e.target.value })}
+          />
         </div>
       </div>
       <div className="space-y-2">
@@ -147,7 +201,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       <CarImagesUpload
         initialImages={form.images}
         maxImages={maxImages}
-        onChange={(imgs) =>
+        onChange={(imgs: CarImageItem[]) =>
           setForm({
             ...form,
             images: imgs,
@@ -160,7 +214,9 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
           id="isAvailable"
           type="checkbox"
           checked={form.isAvailable}
-          onChange={(e) => setForm({ ...form, isAvailable: e.target.checked })}
+          onChange={(e) =>
+            setForm({ ...form, isAvailable: e.target.checked })
+          }
           className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
         />
         <label htmlFor="isAvailable" className="text-sm text-slate-700">

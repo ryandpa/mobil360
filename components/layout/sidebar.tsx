@@ -24,7 +24,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
           {filteredNav.map((item) => (
             <Link
               key={item.href}
-              href={item.href}
+              href={item.href as any}
               className={cn(
                 "shrink-0 inline-flex items-center rounded-full px-3 py-1.5 font-medium transition",
                 isActive(item.href)
@@ -53,7 +53,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={item.href as any}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
                     active

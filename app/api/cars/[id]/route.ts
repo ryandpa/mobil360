@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
 import { prisma } from "../../../../lib/prisma";
 import { carSchema } from "../../../../lib/validation";
 import { getPlanConfigForSales } from "../../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../../lib/planImages";
+import { Prisma } from "@prisma/client";
 
 async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: boolean) {
   if (isAdmin) return true;
@@ -13,17 +14,20 @@ async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: bo
   return car?.salesId === salesId;
 }
 
-export async function GET(_: Request, { params }: { params: { id: string } }) {
-  const id = Number(params.id);
+export async function GET(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const { id: idParam } = await context.params;
+  const id = Number(idParam);
+
   const car = await prisma.car.findUnique({
     where: { id },
     include: { images: { orderBy: { order: "asc" } }, sales: true }
   });
+
   if (!car) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(car);
 }
 
-export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
+export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
@@ -53,7 +57,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     );
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
+    const updated = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const updatedCar = await tx.car.update({
       where: { id },
       data: parsed.data
@@ -83,7 +87,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   return NextResponse.json(updated);
 }
 
-export async function DELETE(_: Request, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
