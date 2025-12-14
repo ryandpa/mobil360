@@ -439,7 +439,6 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
                 Mobil360 membantu sales mobil di Indonesia membangun branding personal, menampilkan stok mobil, promo, dan menerima
                 leads via form atau WhatsApp. Fokus jualan, bukan urus teknis.
               </p>
-              <p className="text-sm font-semibold text-[var(--m360-royal-purple)]">Kapanpun dan Dimanapun</p>
               <div className="flex flex-wrap gap-3">
                 <button
                 type="button"

@@ -97,7 +97,6 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - Instruction: send payment proof to admin
     - Custom domain note: “additional + Rp xxxx”
 - [ ] Clarify custom domain pricing (“additional + Rp xxxx”)
-- [x] Add branding tagline: **“Kapanpun dan Dimanapun”**
 - [x] Re-theme Mobil360 to MobilHub-style (navy/blue + red CTA) across Home + Public Sales + Dashboard + add modern icon
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
 
