@@ -14,7 +14,7 @@ export default function Stat({
 }) {
   return (
     <div className={cn("card flex items-center gap-3 p-4", className)}>
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--m360-bg-soft)] text-[var(--m360-primary)]">
         {icon ?? "•"}
       </div>
       <div>

@@ -9,8 +9,8 @@ export default function Topbar({ user }: { user?: { email?: string | null; role?
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
       <div className="flex items-center justify-between px-4 py-3 lg:px-8">
         <div className="lg:hidden">
-          <Link href="/dashboard" className="text-lg font-semibold text-slate-900">
-            Mobil360
+          <Link href="/dashboard" className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900">
+            <img src="/img/logo-redblue.png" alt="Mobil360" className="h-6 w-auto" />
           </Link>
         </div>
         <div className="flex items-center gap-4 text-sm text-slate-600">

@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </>
         )}
       </head>
-      <body className="bg-slate-50">
+      <body>
         {children}
         <Analytics />
         <SpeedInsights />

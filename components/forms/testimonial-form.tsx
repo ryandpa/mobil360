@@ -9,19 +9,18 @@ import { testimonialSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
 import { useCsrfToken } from "../lib/use-csrf-token";
 
-// Local type (mengganti import dari Prisma)
-type Testimonial = {
+type TestimonialDto = {
   id: number;
   salesId: number;
   customerName: string;
   message: string;
   rating: number;
   photoUrl: string | null;
-  createdAt: Date;
+  createdAt: Date | string;
 };
 
 type Props = {
-  testimonial?: Testimonial;
+  testimonial?: TestimonialDto;
   submitUrl: string;
   method?: "POST" | "PATCH";
 };

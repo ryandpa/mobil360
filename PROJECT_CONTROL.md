@@ -69,37 +69,79 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
   - rate-limit behavior across instances
 - [ ] Add post-deploy checklist + rollback plan
 - [ ] Fix any remaining garbled/encoding UI strings if still present
-
+- [x] Fix bug: Lead status update throws `Failed to execute 'json' on 'Response':     
+      Unexpected end of JSON input`
+  - Root cause: FE calls `res.json()` but API sometimes returns empty/non-JSON body (204/HTML/error without JSON)
+  - Fix (FE hardening): implement `safeJson()` (read `res.text()` first, parse only if non-empty) and improve error handling
+  - Fix (API hardening): ensure status update route always returns JSON on both success and error (no 204)
+  - Paths (expected):
+    - `app/api/leads/[id]/status/route.ts` (or equivalent lead-status route)
+    - Lead status UI fetch caller in `components/leads/*` and/or `app/dashboard/*`
+  - Verification steps:
+    - Change lead status in UI (NEW → CONTACTED → FOLLOW_UP → DEAL → LOST) and confirm no console error
+    - DevTools → Network: PATCH returns `200` with JSON body `{ ok: true, lead: ... }`
+    - Simulate failure (invalid status / missing CSRF): response still JSON `{ error: ... }`, UI shows message, no `res.json()` crash
+    - `npm run typecheck` and `npm run build` pass
 ---
 
 ### P3 — Product Improvements (UX / Clarity / Workflow)
 
 #### Home / Landing
-- [ ] Add explanation of package name (e.g. “Growth”) on Home
+- [x] Add explanation of package name (e.g. “Growth”) on Home
 - [ ] Leads from direct WhatsApp should be recorded into dashboard
-- [ ] Add payment info: minimum payment + 1x24h verification after “Daftar Sekarang”
-- [ ] Add instruction: send payment proof to admin after registration
+- [x] Sales signup flow (Home):
+  - Show popup after successful signup submission
+  - Popup content:
+    - Minimum payment information
+    - Verification time: max 1x24h after clicking “Daftar Sekarang”
+    - Instruction: send payment proof to admin
+    - Custom domain note: “additional + Rp xxxx”
 - [ ] Clarify custom domain pricing (“additional + Rp xxxx”)
-- [ ] Add branding tagline: **“Kapanpun dan Dimanapun”**
+- [x] Add branding tagline: **“Kapanpun dan Dimanapun”**
+- [x] Re-theme Mobil360 to MobilHub-style (navy/blue + red CTA) across Home + Public Sales + Dashboard + add modern icon
+- [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
 
 #### Admin Dashboard
-- [ ] Fix bug: sales not activated by admin but still accessible via public domain
+- [x] Fix bug: sales not activated by admin but still accessible via public domain
+- [x] Fix bug: error when admin adds new sales
 - [ ] Show package period information in Admin → Sales Management
+- [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-redblue.png
 
 #### Sales Dashboard
-- [ ] Replace infinity icon with text “Unlimited”
+- [x] Replace infinity icon with text “Unlimited”
 - [ ] Allow subdomain format: `namasales.mobil360` (Growth plan)
 - [ ] Clarify Growth plan URL format: `mobil360/nama-sales`
 - [ ] Highlight active package: bold period date + active status icon
 - [ ] Car form: limit transmission options to 2 values
-- [ ] Car price (OTR): format with thousand separators
+- [x] Car price (OTR): format with thousand separators
 - [ ] Gallery: add cover photo selection
 - [ ] Add car condition variation (Baru / Bekas)
 - [ ] Overview section links to car list
+- [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-redblue.png
+
+#### Leads (Sales Follow-up) — Phase 1 (Basic)
+- [x] Add Lead Status field + UI:
+  - Status: NEW, CONTACTED, FOLLOW_UP, DEAL, LOST
+  - Default: NEW
+  - Editable from leads list/detail (sales dashboard)
+- [x] Add WhatsApp “Contact” button on each lead:
+  - Opens WA with prefilled template message (name + context)
+  - After click, auto-update status to CONTACTED and set lastContactedAt = now
+- [x] Add “Last contacted” timestamp:
+  - Store lastContactedAt
+  - Show in leads list (e.g., “Last contacted: 2h ago”)
+- [x] Add basic filters for sales:
+  - Filter by status (NEW/CONTACTED/FOLLOW_UP/DEAL/LOST)
+  - Sort by newest and by oldest (createdAt)
+Notes:
+- Phase 1 is intentionally simple (no reminders, no scoring, no automation).
+- Must follow existing security rules (auth + CSRF on all write actions).
 
 #### Public Sales Page
-- [ ] Fix unit status not syncing with backend on sales card/profile
-- [ ] Improve CTA text: “Hubungi langsung, silakan hubungi nomor di bawah”
+- [x] Fix unit status not syncing with backend on sales card/profile
+- [x] Improve CTA text: “Hubungi langsung, silakan hubungi nomor di bawah”
+- [x] Change color text menu name like (Profil dll) to white and hover red (red like existing theme)
+- [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
 
 ---
 
@@ -123,3 +165,9 @@ A task is DONE only if:
 - 2025-12-14: Completed P0 Security baseline (invite, CSRF global, shared rate-limit, env validation, CSP)
 - 2025-12-14: Added P3 Product Improvements from founder notes (Home/Admin/Sales/Public)
 - 2025-12-14: P1.1 monitoring added (API `x-request-id` + `server-timing`, Vercel Analytics + Speed Insights)
+- 2025-12-14: P3 quick fixes (Home package explanation + signup popup + tagline, admin add-sales error, unpaid sales hidden on public page, dashboard “Unlimited”, public CTA copy)
+- 2025-12-14: Leads follow-up Phase 1 (lead status + lastContactedAt, WhatsApp contact action, filters/sort)
+- 2025-12-14: Fixed public unit availability sync (show only isAvailable cars on home/profile + revalidate paths on car mutations)
+- 2025-12-14: Formatted OTR price input with thousand separators (dashboard car form)
+- 2025-12-14: Re-themed site to MobilHub-style navy/blue + red CTA (home/public/dashboard)
+- 2025-12-14: Updated public sales menu colors (white + red hover) and switched logos to new assets

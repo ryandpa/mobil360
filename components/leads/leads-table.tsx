@@ -1,0 +1,205 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Button from "../ui/button";
+import Select from "../ui/select";
+import { useCsrfToken } from "../lib/use-csrf-token";
+import type { LeadStatus } from "@prisma/client";
+
+export type LeadRow = {
+  id: number;
+  name: string;
+  phone: string;
+  email: string | null;
+  city: string | null;
+  carInterest: string | null;
+  message: string | null;
+  source: string;
+  status: LeadStatus;
+  createdAt: string;
+  lastContactedAt: string | null;
+};
+
+function normalizeWaPhone(phone: string) {
+  const digits = phone.replace(/[^\d]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  if (digits.startsWith("62")) return digits;
+  if (digits.startsWith("8")) return `62${digits}`;
+  return digits;
+}
+
+function timeAgo(dateIso: string) {
+  const ms = Date.now() - new Date(dateIso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return "-";
+  const sec = Math.floor(ms / 1000);
+  const min = Math.floor(sec / 60);
+  const hr = Math.floor(min / 60);
+  const day = Math.floor(hr / 24);
+  if (day > 0) return `${day}h lalu`;
+  if (hr > 0) return `${hr}j lalu`;
+  if (min > 0) return `${min}m lalu`;
+  return `${sec}d lalu`;
+}
+
+const STATUS_OPTIONS = ["NEW", "CONTACTED", "FOLLOW_UP", "DEAL", "LOST"] as const satisfies ReadonlyArray<LeadStatus>;
+
+export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
+  const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
+  const [leads, setLeads] = useState<LeadRow[]>(initialLeads);
+  const [statusFilter, setStatusFilter] = useState<LeadStatus | "">("");
+  const [sort, setSort] = useState<"newest" | "oldest">("newest");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const queryString = useMemo(() => {
+    const qs = new URLSearchParams();
+    if (statusFilter) qs.set("status", statusFilter);
+    qs.set("sort", sort);
+    const s = qs.toString();
+    return s ? `?${s}` : "";
+  }, [statusFilter, sort]);
+
+  const reload = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/leads${queryString}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Gagal memuat leads");
+      setLeads(json);
+    } catch (e: any) {
+      setError(e?.message || "Terjadi kesalahan");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const patchLead = async (payload: { id: number; status?: LeadStatus; setLastContactedAt?: boolean }) => {
+    setError(null);
+    try {
+      const doRequest = async (token: string) =>
+        fetch("/api/leads", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", "x-csrf-token": token },
+          body: JSON.stringify({ ...payload, csrfToken: token })
+        });
+
+      let token = csrfToken || (await refreshCsrf());
+      let res = await doRequest(token);
+      let text = await res.text();
+      let data = text ? (JSON.parse(text) as { ok?: boolean; lead?: LeadRow; error?: string }) : null;
+
+      if (!res.ok && (data?.error === "Invalid CSRF token" || text.includes("Invalid CSRF token"))) {
+        token = await refreshCsrf();
+        res = await doRequest(token);
+        text = await res.text();
+        data = text ? (JSON.parse(text) as { ok?: boolean; lead?: LeadRow; error?: string }) : null;
+      }
+
+      if (!res.ok) throw new Error(data?.error || text || res.statusText);
+      if (!data?.lead) throw new Error("Server response invalid");
+      setLeads((prev) => prev.map((l) => (l.id === data.lead!.id ? data.lead! : l)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Terjadi kesalahan");
+    }
+  };
+
+  const contactViaWhatsApp = async (lead: LeadRow) => {
+    const waPhone = normalizeWaPhone(lead.phone);
+    const text = `Halo ${lead.name}, terima kasih sudah menghubungi via Mobil360. Saya ingin follow up ${
+      lead.carInterest ? `terkait ${lead.carInterest}` : "kebutuhan mobil Anda"
+    }.`;
+    const url = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}` : "";
+    if (url) window.open(url, "_blank", "noreferrer");
+    await patchLead({ id: lead.id, status: "CONTACTED", setLastContactedAt: true });
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-600">Filter status</label>
+            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as LeadStatus | "")}>
+              <option value="">Semua</option>
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-600">Urutkan</label>
+            <Select value={sort} onChange={(e) => setSort(e.target.value as "newest" | "oldest")}>
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+            </Select>
+          </div>
+        </div>
+        <Button type="button" variant="secondary" onClick={reload} disabled={loading}>
+          {loading ? "Memuat..." : "Terapkan"}
+        </Button>
+      </div>
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {leads.length === 0 ? (
+        <p className="text-sm text-slate-600">Belum ada leads masuk.</p>
+      ) : (
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="text-left text-slate-600">
+              <th className="px-3 py-2">Nama</th>
+              <th className="px-3 py-2">Kontak</th>
+              <th className="px-3 py-2">Minat</th>
+              <th className="px-3 py-2">Sumber</th>
+              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">Last contacted</th>
+              <th className="px-3 py-2">Masuk</th>
+              <th className="px-3 py-2">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {leads.map((lead) => (
+              <tr key={lead.id} className="border-t border-slate-100">
+                <td className="px-3 py-2 font-medium text-slate-900">{lead.name}</td>
+                <td className="px-3 py-2 text-slate-700">
+                  {lead.phone}
+                  {lead.email ? ` / ${lead.email}` : ""}
+                  {lead.city ? <div className="text-xs text-slate-500">{lead.city}</div> : null}
+                </td>
+                <td className="px-3 py-2 text-slate-700">{lead.carInterest || "-"}</td>
+                <td className="px-3 py-2 text-slate-700">{lead.source}</td>
+                <td className="px-3 py-2">
+                  <Select
+                    value={lead.status}
+                    onChange={(e) => patchLead({ id: lead.id, status: e.target.value as LeadStatus })}
+                  >
+                    {STATUS_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </Select>
+                </td>
+                <td className="px-3 py-2 text-slate-700">
+                  {lead.lastContactedAt ? timeAgo(lead.lastContactedAt) : "-"}
+                </td>
+                <td className="px-3 py-2 text-slate-700">
+                  {new Date(lead.createdAt).toLocaleString("id-ID")}
+                </td>
+                <td className="px-3 py-2">
+                  <Button type="button" className="px-3 py-1 text-xs" onClick={() => contactViaWhatsApp(lead)}>
+                    WhatsApp
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

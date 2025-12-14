@@ -7,7 +7,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const session = await requireAuth();
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[var(--m360-bg-soft)]">
       <Topbar user={session.user} />
       <div className="mx-auto flex max-w-7xl flex-col md:flex-row">
         <Sidebar role={session.user.role} />

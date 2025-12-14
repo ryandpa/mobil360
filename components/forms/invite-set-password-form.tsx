@@ -6,9 +6,20 @@ import Button from "../ui/button";
 import Input from "../ui/input";
 import { useCsrfToken } from "../lib/use-csrf-token";
 
+async function safeJson(res: Response) {
+  const text = await res.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
 export default function InviteSetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const { csrfToken, loading: csrfLoading, refresh } = useCsrfToken();
+
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -20,33 +31,44 @@ export default function InviteSetPasswordForm({ token }: { token: string }) {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 8) {
-      setError("Password minimal 8 karakter.");
-      return;
-    }
-    if (password !== confirm) {
-      setError("Konfirmasi password tidak sama.");
-      return;
-    }
-    if (!csrfToken) {
-      await refresh();
-    }
+    if (password.length < 8) return setError("Password minimal 8 karakter.");
+    if (password !== confirm) return setError("Konfirmasi password tidak sama.");
 
     setStatus("loading");
     try {
+      // IMPORTANT: kalau csrfToken belum ada, refresh dan STOP.
+      // User tinggal klik submit lagi setelah token ready (atau kita auto-retry sekali).
+      let tokenToSend = csrfToken;
+
+      if (!tokenToSend) {
+        await refresh();
+        // state update async -> jangan lanjut pakai token lama
+        throw new Error("CSRF token belum siap. Silakan coba klik 'Simpan Password' sekali lagi.");
+      }
+
       const res = await fetch("/api/invites/accept", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ token, password, csrfToken })
+        headers: {
+          "Content-Type": "application/json",
+          "x-csrf-token": tokenToSend
+        },
+        body: JSON.stringify({ token, password })
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || "Gagal menyimpan password");
+
+      const data = await safeJson(res);
+
+      if (!res.ok) {
+        const msg =
+          data && typeof data === "object" && "error" in data ? (data as any).error : null;
+        throw new Error(msg || (typeof data === "string" ? data : "") || "Gagal menyimpan password");
+      }
+
       setStatus("success");
       router.push("/dashboard/login");
       router.refresh();
     } catch (err: any) {
       setStatus("error");
-      setError(err.message || "Terjadi kesalahan");
+      setError(err?.message || "Terjadi kesalahan");
     }
   };
 
@@ -57,15 +79,17 @@ export default function InviteSetPasswordForm({ token }: { token: string }) {
         <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <p className="text-xs text-slate-500">Minimal 8 karakter.</p>
       </div>
+
       <div className="space-y-2">
         <label className="text-sm font-medium text-slate-700">Konfirmasi password</label>
         <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
       </div>
+
       {error && <p className="text-sm text-red-600">{error}</p>}
+
       <Button type="submit" disabled={status === "loading" || !isReady}>
         {status === "loading" ? "Menyimpan..." : "Simpan Password"}
       </Button>
     </form>
   );
 }
-

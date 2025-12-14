@@ -1,17 +1,18 @@
-import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../lib/auth";
 import { prisma } from "../../../lib/prisma";
 import { carSchema } from "../../../lib/validation";
 import { getPlanConfigForSales } from "../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../lib/planImages";
-import type { Prisma } from "@prisma/client";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
+import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 
 export async function GET(req: Request) {
   const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
+
   if (!session?.user) {
     return api.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -27,20 +28,27 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
+
   if (!session?.user?.salesId && session?.user?.role !== "admin") {
     return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const body = await req.json();
+
   if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
     return api.json({ error: "Invalid CSRF token" }, { status: 400 });
   }
+
   const parsed = carSchema.safeParse(body);
   if (!parsed.success) {
     return api.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const salesId = session.user.role === "admin" && body.salesId ? Number(body.salesId) : session.user.salesId!;
+  const salesId =
+    session.user.role === "admin" && body.salesId
+      ? Number(body.salesId)
+      : session.user.salesId!;
+
   if (!salesId) {
     return api.json({ error: "salesId is required" }, { status: 400 });
   }
@@ -51,19 +59,23 @@ export async function POST(req: Request) {
   }
 
   const planConfig = getPlanConfigForSales(sales);
-  const activeCars = await prisma.car.count({ where: { salesId, isAvailable: true } });
+  const activeCars = await prisma.car.count({
+    where: { salesId, isAvailable: true }
+  });
+
   if (activeCars >= planConfig.maxCars) {
     return api.json(
-      { error: "Car limit reached for your plan. Please upgrade your plan to add more cars." },
+      { error: "Car limit reached for your plan. Please upgrade your plan." },
       { status: 403 }
     );
   }
 
-  const images: { id?: number; url: string; order?: number }[] = body.images || [];
+  const images: { url: string }[] = body.images || [];
   const maxImages = getMaxCarImagesForSales(sales);
+
   if (images.length > maxImages) {
     return api.json(
-      { error: `You reached the image limit for your plan (${maxImages} images).` },
+      { error: `You reached the image limit (${maxImages}) for your plan.` },
       { status: 400 }
     );
   }
@@ -93,6 +105,9 @@ export async function POST(req: Request) {
 
     return { ...createdCar, images: imgs };
   });
+
+  revalidatePath("/");
+  revalidatePath(`/${sales.slug}`);
 
   return api.json(car, { status: 201 });
 }

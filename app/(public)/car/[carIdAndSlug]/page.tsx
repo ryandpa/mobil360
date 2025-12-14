@@ -82,7 +82,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   return (
     <>
       <SEOHead title={title} description={description} canonicalPath={canonicalPath} ogImage={ogImage} jsonLd={jsonLd} />
-      <div className="bg-slate-50">
+      <div className="bg-[var(--m360-bg-soft)]">
         <section className="py-10">
           <div className="container grid gap-8 lg:grid-cols-2">
             <div className="space-y-4">
@@ -124,7 +124,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 </div>
               )}
 
-              <div className="space-y-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-100">
+              <div className="space-y-3 rounded-xl bg-[var(--m360-bg-soft)] p-4 ring-1 ring-slate-100">
                 <div className="flex items-center gap-3">
                   <img
                     src={car.sales?.photoUrl || "https://placehold.co/64x64?text=Sales"}

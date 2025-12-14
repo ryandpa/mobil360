@@ -1,13 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
 import { prisma } from "../../../../lib/prisma";
 import { carSchema } from "../../../../lib/validation";
 import { getPlanConfigForSales } from "../../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../../lib/planImages";
-import { Prisma } from "@prisma/client";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
+import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 
 async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: boolean) {
   if (isAdmin) return true;
@@ -45,6 +46,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
     return api.json({ error: "Invalid CSRF token" }, { status: 400 });
   }
+
   const parsed = carSchema.safeParse(body);
   if (!parsed.success) {
     return api.json({ error: parsed.error.flatten() }, { status: 400 });
@@ -54,8 +56,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   if (!car) return api.json({ error: "Not found" }, { status: 404 });
 
   // plan limit for images
-  const planConfig = getPlanConfigForSales(car.sales);
+  const _planConfig = getPlanConfigForSales(car.sales); // kept (even if unused) for future checks
   const maxImages = getMaxCarImagesForSales(car.sales);
+
   const incomingImages: { id?: number; url: string; order?: number }[] = body.images || [];
   if (incomingImages.length > maxImages) {
     return api.json(
@@ -64,7 +67,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     );
   }
 
-    const updated = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  const updated = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const updatedCar = await tx.car.update({
       where: { id },
       data: parsed.data
@@ -72,6 +75,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
     if (body.images) {
       const idsToKeep = incomingImages.filter((img) => img.id).map((img) => Number(img.id));
+
       await tx.carImage.deleteMany({
         where: { carId: id, NOT: { id: { in: idsToKeep.length ? idsToKeep : [0] } } }
       });
@@ -87,9 +91,16 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       );
     }
 
-    const images = await tx.carImage.findMany({ where: { carId: id }, orderBy: { order: "asc" } });
+    const images = await tx.carImage.findMany({
+      where: { carId: id },
+      orderBy: { order: "asc" }
+    });
+
     return { ...updatedCar, images };
   });
+
+  revalidatePath("/");
+  revalidatePath(`/${car.sales.slug}`);
 
   return api.json(updated);
 }
@@ -108,6 +119,13 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
   const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin");
   if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
 
+  const existing = await prisma.car.findUnique({ where: { id }, include: { sales: true } });
+  if (!existing) return api.json({ error: "Not found" }, { status: 404 });
+
   await prisma.car.delete({ where: { id } });
+
+  revalidatePath("/");
+  revalidatePath(`/${existing.sales.slug}`);
+
   return api.json({ success: true });
 }

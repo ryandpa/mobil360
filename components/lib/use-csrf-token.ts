@@ -6,12 +6,14 @@ export function useCsrfToken() {
   const [csrfToken, setCsrfToken] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<string> => {
     setLoading(true);
     try {
       const res = await fetch("/api/csrf");
       const json = await res.json();
-      if (json?.token) setCsrfToken(json.token);
+      const token = typeof json?.token === "string" ? json.token : "";
+      if (token) setCsrfToken(token);
+      return token;
     } finally {
       setLoading(false);
     }
@@ -23,4 +25,3 @@ export function useCsrfToken() {
 
   return { csrfToken, loading, refresh };
 }
-

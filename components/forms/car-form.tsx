@@ -40,6 +40,16 @@ type Props = {
   plan?: string;
 };
 
+function digitsOnly(value: string) {
+  return value.replace(/[^\d]/g, "");
+}
+
+function formatIdThousands(value: string) {
+  const digits = digitsOnly(value);
+  if (!digits) return "";
+  return new Intl.NumberFormat("id-ID").format(Number(digits));
+}
+
 export default function CarForm({ car, submitUrl, method = "POST", plan }: Props) {
   const router = useRouter();
   const { csrfToken, refresh } = useCsrfToken();
@@ -72,7 +82,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     brand: car?.brand || "",
     model: car?.model || "",
     year: car?.year?.toString() || "",
-    priceOtr: car?.priceOtr?.toString() || "",
+    priceOtr: car?.priceOtr ? formatIdThousands(String(car.priceOtr)) : "",
     transmission: car?.transmission || "Automatic",
     color: car?.color || "",
     description: car?.description || "",
@@ -88,10 +98,11 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const rawPriceOtr = digitsOnly(form.priceOtr);
     const parsed = carSchema.safeParse({
       ...form,
       year: Number(form.year),
-      priceOtr: Number(form.priceOtr),
+      priceOtr: Number(rawPriceOtr),
       isAvailable: Boolean(form.isAvailable),
       color: form.color || null,
       description: form.description || null,
@@ -162,11 +173,12 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Harga OTR (cash)</label>
           <Input
-            type="number"
+            type="text"
+            inputMode="numeric"
             value={form.priceOtr}
-            onChange={(e) => setForm({ ...form, priceOtr: e.target.value })}
+            onChange={(e) => setForm({ ...form, priceOtr: formatIdThousands(e.target.value) })}
             required
-            min={0}
+            placeholder="150.000.000"
           />
         </div>
         <div className="space-y-2">
@@ -220,7 +232,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
           onChange={(e) =>
             setForm({ ...form, isAvailable: e.target.checked })
           }
-          className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          className="h-4 w-4 rounded border-slate-300 text-[var(--m360-primary)] focus:ring-[color:var(--m360-primary)]"
         />
         <label htmlFor="isAvailable" className="text-sm text-slate-700">
           Unit tersedia

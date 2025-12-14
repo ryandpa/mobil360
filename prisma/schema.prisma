@@ -114,14 +114,24 @@ model Lead {
   carInterest String?
   message     String?
   source      String
+  status      LeadStatus @default(NEW)
+  lastContactedAt DateTime?
   createdAt   DateTime @default(now())
 
   @@index([salesId, createdAt])
   @@index([createdAt])
 }
 
+enum LeadStatus {
+  NEW
+  CONTACTED
+  FOLLOW_UP
+  DEAL
+  LOST
+}
+
 model InviteToken {
-  id        Int      @id @default(autoincrement())
+  id        String   @id @default(uuid())
   tokenHash String   @unique
   salesId   Int
   sales     Sales    @relation(fields: [salesId], references: [id], onDelete: Cascade)

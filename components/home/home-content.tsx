@@ -96,6 +96,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showPackageInfo, setShowPackageInfo] = useState(false);
 
   const [isManualScroll, setIsManualScroll] = useState(false);
 
@@ -224,6 +225,30 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
 
   return (
     <div className="bg-[var(--m360-bg)] text-[var(--m360-deep-black)]">
+      {showPackageInfo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-slate-900">Arti nama paket</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              Nama paket adalah penanda tingkat fitur. Anda bisa mulai dari Growth, lalu upgrade kapan saja.
+            </p>
+            <div className="mt-4 space-y-2 text-sm text-slate-700">
+              <p><span className="font-semibold">Growth</span>: paket dasar untuk personal branding dan katalog.</p>
+              <p><span className="font-semibold">Business</span>: cocok untuk sales aktif &amp; kebutuhan promo/subdomain.</p>
+              <p><span className="font-semibold">Enterprise</span>: untuk showroom besar dengan kapasitas lebih tinggi.</p>
+            </div>
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200"
+                onClick={() => setShowPackageInfo(false)}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* HEADER */}
       <motion.header
         initial={{ y: -10, opacity: 0 }}
@@ -251,7 +276,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
         {/* Animated gradient border bawah header */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden">
             <div
-            className="h-full w-[200%] bg-gradient-to-r from-[#7c3aed] via-[#ec4899] via-[#f97316] to-[#22d3ee]
+            className="h-full w-[200%] bg-gradient-to-r from-[#0b2a4a] via-[#123a63] via-[#e84b5f] to-[#3bb0ff]
                         animate-[m360GradientBorder_6s_linear_infinite]"
             />
         </div>
@@ -266,7 +291,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
             {/* Logo */}
           <Link href="/" className="hover:opacity-90 transition flex items-center">
             <Image
-                src="/img/mobil360.png"
+                src="/img/logo-white.png"
                 alt="Mobil360 Logo"
                 width={100}       // sesuaikan
                 height={12}       // sesuaikan
@@ -404,6 +429,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
                 Mobil360 membantu sales mobil di Indonesia membangun branding personal, menampilkan stok mobil, promo, dan menerima
                 leads via form atau WhatsApp. Fokus jualan, bukan urus teknis.
               </p>
+              <p className="text-sm font-semibold text-[var(--m360-royal-purple)]">Kapanpun dan Dimanapun</p>
               <div className="flex flex-wrap gap-3">
                 <button
                 type="button"
@@ -660,6 +686,13 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
             <p className="text-sm text-[var(--m360-cool-grey)] max-w-2xl mx-auto">
                 Semua paket sudah termasuk profil sales, katalog mobil, promo, dan leads WhatsApp.
             </p>
+            <button
+              type="button"
+              onClick={() => setShowPackageInfo(true)}
+              className="text-xs font-semibold text-[var(--m360-royal-purple)] underline underline-offset-4 hover:text-[var(--m360-electric-violet)]"
+            >
+              Apa arti nama paket (Growth/Business/Enterprise)?
+            </button>
             </div>
 
             {/* Cards */}

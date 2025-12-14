@@ -8,19 +8,18 @@ import Button from "../ui/button";
 import { promoSchema } from "../../lib/validation";
 import { useCsrfToken } from "../lib/use-csrf-token";
 
-// Local type saja, gantikan import dari @prisma/client
-type Promo = {
+type PromoDto = {
   id: number;
   salesId: number;
   title: string;
   description: string;
-  validUntil: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
+  validUntil: Date | string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 };
 
 type Props = {
-  promo?: Promo;
+  promo?: PromoDto;
   submitUrl: string;
   method?: "POST" | "PATCH";
 };

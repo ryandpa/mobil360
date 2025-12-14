@@ -28,7 +28,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
               className={cn(
                 "shrink-0 inline-flex items-center rounded-full px-3 py-1.5 font-medium transition",
                 isActive(item.href)
-                  ? "bg-blue-600 text-white shadow-sm"
+                  ? "bg-[var(--m360-primary)] text-white shadow-sm"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               )}
             >
@@ -42,8 +42,8 @@ export default function Sidebar({ role }: { role?: string | null }) {
       <aside className="hidden w-64 flex-shrink-0 border-r border-slate-200 bg-white lg:block">
         <div className="px-4 py-6">
           <div className="mb-6">
-            <Link href="/dashboard" className="text-xl font-semibold text-slate-900">
-              Mobil360
+            <Link href="/dashboard" className="inline-flex items-center gap-2 text-xl font-semibold text-slate-900">
+              <img src="/img/logo-redblue.png" alt="Mobil360" className="h-6 w-auto" />
             </Link>
             <p className="text-sm text-slate-500">Dashboard sales</p>
           </div>
@@ -57,7 +57,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
                     active
-                      ? "bg-blue-50 text-blue-700"
+                      ? "bg-[var(--m360-bg-soft)] text-[var(--m360-primary)]"
                       : "text-slate-700 hover:bg-slate-100"
                   )}
                 >

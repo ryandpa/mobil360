@@ -57,7 +57,9 @@ export default async function DashboardPage() {
             </div>
             <div className="grid grid-cols-2 gap-3 text-sm text-slate-700">
               <div>Mobil: {cars} / {planConfig.maxCars}</div>
-              <div>Testimoni: {testimonials} / {planConfig.maxTestimonials ?? "∞"}</div>
+              <div>
+                Testimoni: {testimonials} / {planConfig.maxTestimonials === null ? "Unlimited" : planConfig.maxTestimonials}
+              </div>
               <div>Promo: {planConfig.canUsePromos ? "Aktif" : "Terkunci"}</div>
               <div>Subdomain: {planConfig.canUseCustomSubdomain ? "Boleh" : "Tidak tersedia"}</div>
             </div>

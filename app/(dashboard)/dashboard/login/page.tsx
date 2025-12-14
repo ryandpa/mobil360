@@ -7,7 +7,7 @@ export default async function LoginPage() {
   if (session) redirect("/dashboard");
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--m360-bg-soft)] px-4">
       <div className="w-full max-w-md space-y-6 rounded-2xl bg-white p-8 shadow-lg">
         <div className="space-y-2 text-center">
           <h1 className="text-2xl font-semibold text-slate-900">Masuk Dashboard</h1>

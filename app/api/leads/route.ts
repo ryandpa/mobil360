@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../lib/auth";
 import { prisma } from "../../../lib/prisma";
@@ -7,6 +6,36 @@ import { stripTags } from "../../../lib/sanitize";
 import { checkRateLimit, getClientIp } from "../../../lib/rate-limit";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
+import { z } from "zod";
+import { LeadStatus, Prisma } from "@prisma/client";
+
+function toLeadDto(lead: {
+  id: number;
+  name: string;
+  phone: string;
+  email: string | null;
+  city: string | null;
+  carInterest: string | null;
+  message: string | null;
+  source: string;
+  status: LeadStatus;
+  createdAt: Date;
+  lastContactedAt: Date | null;
+}) {
+  return {
+    id: lead.id,
+    name: lead.name,
+    phone: lead.phone,
+    email: lead.email,
+    city: lead.city,
+    carInterest: lead.carInterest,
+    message: lead.message,
+    source: lead.source,
+    status: lead.status,
+    createdAt: lead.createdAt.toISOString(),
+    lastContactedAt: lead.lastContactedAt ? lead.lastContactedAt.toISOString() : null
+  };
+}
 
 export async function GET(req: Request) {
   const api = createApiResponder(req);
@@ -15,12 +44,25 @@ export async function GET(req: Request) {
     return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const url = new URL(req.url);
+  const statusParam = url.searchParams.get("status");
+  const sortParam = url.searchParams.get("sort") || "newest";
+
+  const status: LeadStatus | null =
+    statusParam && Object.values(LeadStatus).includes(statusParam as LeadStatus) ? (statusParam as LeadStatus) : null;
+
+  const orderBy = sortParam === "oldest" ? { createdAt: "asc" as const } : { createdAt: "desc" as const };
+
+  const where: Prisma.LeadWhereInput = {};
+  if (session.user.role !== "admin") where.salesId = session.user.salesId || -1;
+  if (status) where.status = status;
+
   const leads = await prisma.lead.findMany({
-    where: session.user.role === "admin" ? {} : { salesId: session.user.salesId || -1 },
-    orderBy: { createdAt: "desc" }
+    where,
+    orderBy
   });
 
-  return api.json(leads);
+  return api.json(leads.map((l) => toLeadDto(l)));
 }
 
 export async function POST(req: Request) {
@@ -66,6 +108,52 @@ export async function POST(req: Request) {
       { status: 201 }
     );
   } catch (e) {
+    return api.json({ error: "Server error" }, { status: 500 });
+  }
+}
+
+const updateSchema = z.object({
+  id: z.coerce.number().int(),
+  status: z.nativeEnum(LeadStatus).optional(),
+  setLastContactedAt: z.coerce.boolean().optional(),
+  csrfToken: z.string().optional().nullable()
+});
+
+export async function PATCH(req: Request) {
+  const api = createApiResponder(req);
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.salesId && session?.user?.role !== "admin") {
+      return api.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
+      return api.json({ error: "Invalid CSRF token" }, { status: 400 });
+    }
+
+    const parsed = updateSchema.safeParse(body);
+    if (!parsed.success) return api.json({ error: parsed.error.flatten() }, { status: 400 });
+
+    const lead = await prisma.lead.findUnique({ where: { id: parsed.data.id } });
+    if (!lead) return api.json({ error: "Not found" }, { status: 404 });
+
+    const isAdmin = session.user.role === "admin";
+    if (!isAdmin && lead.salesId !== session.user.salesId) {
+      return api.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const data: Prisma.LeadUpdateInput = {};
+    if (parsed.data.status) data.status = parsed.data.status;
+    if (parsed.data.setLastContactedAt) data.lastContactedAt = new Date();
+
+    const updated = await prisma.lead.update({
+      where: { id: parsed.data.id },
+      data
+    });
+
+    return api.json({ ok: true, lead: toLeadDto(updated) }, { status: 200 });
+  } catch {
     return api.json({ error: "Server error" }, { status: 500 });
   }
 }

@@ -5,6 +5,7 @@ import { prisma } from "../../../../lib/prisma";
 import { hashInviteToken } from "../../../../lib/invites";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
+import type { Prisma } from "@prisma/client";
 
 const acceptSchema = z.object({
   token: z.string().min(20),
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
 
     const hashed = await bcrypt.hash(parsed.data.password, 10);
 
-    await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const existingUser = await tx.user.findUnique({ where: { email: sales.email! } });
       if (existingUser && existingUser.salesId && existingUser.salesId !== sales.id) {
         throw new Error("User email already linked to another sales");

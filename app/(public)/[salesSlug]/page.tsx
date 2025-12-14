@@ -13,10 +13,11 @@ export const revalidate = 30;
 export default async function SalesProfilePage({ params }: { params: Promise<{ salesSlug: string }> }) {
   const { salesSlug } = await params;
 
-  const sales = await prisma.sales.findUnique({
-    where: { slug: salesSlug },
+  const sales = await prisma.sales.findFirst({
+    where: { slug: salesSlug, paymentStatus: "paid" },
     include: {
       cars: {
+        where: { isAvailable: true },
         orderBy: { createdAt: "desc" },
         include: { images: { orderBy: { order: "asc" } } }
       },
@@ -77,11 +78,8 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
         <header className="border-b border-white/10 bg-[var(--m360-dark-purple)] text-white sticky top-0 z-30 backdrop-blur">
           <div className="container flex items-center justify-between gap-4 py-3">
             <div className="flex items-center gap-3">
-              <a
-                href="/"
-                className="text-sm sm:text-base font-semibold tracking-tight hover:opacity-90 transition"
-              >
-                Mobil360
+              <a href="/" className="hover:opacity-90 transition">
+                <img src="/img/logo-white.png" alt="Mobil360" className="h-5 w-auto" />
               </a>
               <span className="hidden h-6 w-px bg-white/20 sm:inline-block" />
               <span className="hidden text-[11px] text-white/70 sm:inline">
@@ -89,17 +87,20 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               </span>
             </div>
 
-            <nav className="hidden items-center gap-4 text-[11px] font-medium text-white/80 sm:flex">
-              <a href="#profil" className="hover:text-white transition">
+            <nav className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex">
+              <a href="#profil" className="text-white hover:text-[var(--m360-primary)] transition">
                 Profil
               </a>
-              <a href="#katalog" className="hover:text-white transition">
+              <a href="#katalog" className="text-white hover:text-[var(--m360-primary)] transition">
                 Katalog Mobil
               </a>
-              <a href="#promo-testimoni" className="hover:text-white transition">
+              <a
+                href="#promo-testimoni"
+                className="text-white hover:text-[var(--m360-primary)] transition"
+              >
                 Promo &amp; Testimoni
               </a>
-              <a href="#kontak" className="hover:text-white transition">
+              <a href="#kontak" className="text-white hover:text-[var(--m360-primary)] transition">
                 Kontak
               </a>
             </nav>
@@ -389,7 +390,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
                   Hubungi langsung
                 </h3>
                 <p className="text-sm text-[var(--m360-cool-grey)]">
-                  Silakan hubungi saya jika ada pertanyaan atau ingin melihat unit.
+                  Hubungi langsung, silakan hubungi nomor di bawah.
                 </p>
                 <div className="mt-4 space-y-2 text-sm text-[var(--m360-cool-grey)]">
                   {sales.phone && <p>Telepon: {sales.phone}</p>}

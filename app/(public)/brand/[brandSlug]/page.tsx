@@ -69,7 +69,7 @@ export default async function BrandPage({ params }: { params: Promise<{ brandSlu
   return (
     <>
       <SEOHead title={title} description={description} canonicalPath={canonicalPath} ogImage={ogImage} jsonLd={jsonLd} />
-      <div className="bg-slate-50">
+      <div className="bg-[var(--m360-bg-soft)]">
         <section className="section bg-gradient-to-b from-blue-50 to-slate-50">
           <div className="container space-y-4">
             <h1 className="text-3xl font-bold text-slate-900">Mobil {brandName}</h1>

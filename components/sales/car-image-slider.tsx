@@ -66,7 +66,7 @@ export function CarImageSlider({ images, alt }: Props) {
               type="button"
               onClick={() => setIndex(i)}
               aria-label={`Go to slide ${i + 1}`}
-              className={`h-2 w-2 rounded-full ${i === index ? "bg-blue-600" : "bg-slate-300"}`}
+              className={`h-2 w-2 rounded-full ${i === index ? "bg-[var(--m360-primary)]" : "bg-slate-300"}`}
             />
           ))}
         </div>

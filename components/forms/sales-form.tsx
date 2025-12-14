@@ -49,17 +49,18 @@ export default function SalesForm() {
     setStatus("loading");
     setError(null);
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
       const res = await fetch("/api/sales", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ ...parsed.data, csrfToken })
+        headers: { "Content-Type": "application/json", "x-csrf-token": token },
+        body: JSON.stringify({ ...parsed.data, csrfToken: token })
       });
-      if (!res.ok) throw new Error("Gagal membuat sales baru");
-      const json = await res.json();
+      const text = await res.text();
+      const json = text ? (JSON.parse(text) as { inviteUrl?: string; expiresAt?: string; error?: string }) : null;
+      if (!res.ok) throw new Error(json?.error || text || res.statusText || "Gagal membuat sales baru");
       setCreatedEmail(parsed.data.email);
-      setInviteUrl(json.inviteUrl);
-      setExpiresAt(json.expiresAt || null);
+      setInviteUrl(json?.inviteUrl ?? null);
+      setExpiresAt(json?.expiresAt || null);
       setStatus("success");
       setForm({
         name: "",
