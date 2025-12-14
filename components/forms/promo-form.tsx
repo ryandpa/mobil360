@@ -6,6 +6,7 @@ import Input from "../ui/input";
 import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { promoSchema } from "../../lib/validation";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 // Local type saja, gantikan import dari @prisma/client
 type Promo = {
@@ -26,6 +27,7 @@ type Props = {
 
 export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) {
   const router = useRouter();
+  const { csrfToken, refresh } = useCsrfToken();
   const [form, setForm] = useState({
     title: promo?.title || "",
     description: promo?.description || "",
@@ -46,10 +48,11 @@ export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) 
     }
     setLoading(true);
     try {
+      if (!csrfToken) await refresh();
       const res = await fetch(submitUrl, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data)
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ ...parsed.data, csrfToken })
       });
       if (!res.ok) throw new Error("Gagal menyimpan promo");
       router.push("/dashboard/promos");

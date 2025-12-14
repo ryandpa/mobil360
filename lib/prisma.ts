@@ -1,7 +1,8 @@
 import { PrismaClient } from "@prisma/client";
+import { getServerEnv } from "./env";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
-const databaseUrl = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/mobil360";
+const databaseUrl = getServerEnv().DATABASE_URL;
 
 const prisma =
   globalForPrisma.prisma ??

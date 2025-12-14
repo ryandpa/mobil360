@@ -5,12 +5,14 @@ import { prisma } from "../../../lib/prisma";
 import { leadSchema } from "../../../lib/validation";
 import { stripTags } from "../../../lib/sanitize";
 import { checkRateLimit, getClientIp } from "../../../lib/rate-limit";
-import { verifyCsrfToken } from "../../../lib/csrf";
+import { requireCsrfFromRequest } from "../../../lib/csrf";
+import { createApiResponder } from "../../../lib/observability";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
   if (!session?.user?.salesId && session?.user?.role !== "admin") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const leads = await prisma.lead.findMany({
@@ -18,27 +20,28 @@ export async function GET() {
     orderBy: { createdAt: "desc" }
   });
 
-  return NextResponse.json(leads);
+  return api.json(leads);
 }
 
 export async function POST(req: Request) {
+  const api = createApiResponder(req);
   try {
     const ip = getClientIp(req);
-    if (!checkRateLimit(`lead:${ip}`, 10, 60_000)) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    if (!(await checkRateLimit(`lead:${ip}`, 10, 60_000))) {
+      return api.json({ error: "Too many requests" }, { status: 429 });
     }
 
     const body = await req.json();
     if (body?.hp) {
-      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+      return api.json({ error: "Invalid request" }, { status: 400 });
     }
-    if (!(await verifyCsrfToken(body?.csrfToken))) {
-      return NextResponse.json({ error: "Invalid CSRF token" }, { status: 400 });
+    if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
+      return api.json({ error: "Invalid CSRF token" }, { status: 400 });
     }
 
     const parsed = leadSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Data tidak valid" }, { status: 400 });
+      return api.json({ error: "Data tidak valid" }, { status: 400 });
     }
 
     const lead = await prisma.lead.create({
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
       }
     });
 
-    return NextResponse.json(
+    return api.json(
       {
         id: lead.id,
         name: lead.name,
@@ -63,6 +66,6 @@ export async function POST(req: Request) {
       { status: 201 }
     );
   } catch (e) {
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+    return api.json({ error: "Server error" }, { status: 500 });
   }
 }

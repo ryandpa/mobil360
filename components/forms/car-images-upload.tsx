@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Button from "../ui/button";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 type CarImageItem = { id?: number; url: string; order: number };
 
@@ -15,6 +16,7 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
   const [images, setImages] = useState<CarImageItem[]>([...initialImages].sort((a, b) => a.order - b.order));
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { csrfToken, refresh } = useCsrfToken();
 
   const updateImages = (next: CarImageItem[]) => {
     setImages(next);
@@ -38,10 +40,12 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
     setUploading(true);
     setError(null);
     try {
+      if (!csrfToken) await refresh();
       const form = new FormData();
       form.append("file", file);
       form.append("imageType", "car");
-      const res = await fetch("/api/upload-image", { method: "POST", body: form });
+      form.append("csrfToken", csrfToken);
+      const res = await fetch("/api/upload-image", { method: "POST", headers: { "x-csrf-token": csrfToken }, body: form });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal mengunggah gambar");
       const next = [

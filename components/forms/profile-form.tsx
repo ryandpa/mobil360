@@ -7,6 +7,7 @@ import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { profileSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 // Type lokal yang match dengan model Sales di schema.prisma
 type Sales = {
@@ -23,6 +24,7 @@ type Sales = {
 
 export default function ProfileForm({ sales }: { sales: Sales }) {
   const router = useRouter();
+  const { csrfToken, refresh } = useCsrfToken();
   const [form, setForm] = useState({
     name: sales.name,
     phone: sales.phone,
@@ -50,12 +52,14 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
     }
     setLoading(true);
     try {
+      if (!csrfToken) await refresh();
       const res = await fetch(`/api/sales/${sales.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
         body: JSON.stringify({
           ...parsed.data,
-          email: undefined // email tidak boleh diubah oleh sales
+          email: undefined, // email tidak boleh diubah oleh sales
+          csrfToken
         })
       });
       if (!res.ok) throw new Error("Gagal memperbarui profil");

@@ -7,6 +7,7 @@ import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { testimonialSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 // Local type (mengganti import dari Prisma)
 type Testimonial = {
@@ -27,6 +28,7 @@ type Props = {
 
 export default function TestimonialForm({ testimonial, submitUrl, method = "POST" }: Props) {
   const router = useRouter();
+  const { csrfToken, refresh } = useCsrfToken();
   const [form, setForm] = useState({
     customerName: testimonial?.customerName || "",
     message: testimonial?.message || "",
@@ -49,10 +51,11 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
     }
     setLoading(true);
     try {
+      if (!csrfToken) await refresh();
       const res = await fetch(submitUrl, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data)
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ ...parsed.data, csrfToken })
       });
       if (!res.ok) throw new Error("Gagal menyimpan testimoni");
       router.push("/dashboard/testimonials");

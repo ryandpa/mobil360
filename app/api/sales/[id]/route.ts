@@ -4,6 +4,8 @@ import { z } from "zod";
 import { authOptions } from "../../../../lib/auth";
 import { prisma } from "../../../../lib/prisma";
 import { profileSchema } from "../../../../lib/validation";
+import { requireCsrfFromRequest } from "../../../../lib/csrf";
+import { createApiResponder } from "../../../../lib/observability";
 
 const updateSalesSchema = profileSchema
   .partial()
@@ -15,32 +17,37 @@ const updateSalesSchema = profileSchema
   });
 
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
+  const api = createApiResponder(_);
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
   const sessionSalesId = session?.user?.salesId ? Number(session.user.salesId) : undefined;
   if (!session?.user || (session.user.role !== "admin" && sessionSalesId !== id)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const sales = await prisma.sales.findUnique({ where: { id } });
-  if (!sales) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(sales);
+  if (!sales) return api.json({ error: "Not found" }, { status: 404 });
+  return api.json(sales);
 }
 
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
+  const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
   const sessionSalesId = session?.user?.salesId ? Number(session.user.salesId) : undefined;
   const isAdmin = session?.user?.role === "admin" || session?.user?.role === "owner";
   if (!session?.user || (!isAdmin && sessionSalesId !== id)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const body = await req.json();
+  if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
+    return api.json({ error: "Invalid CSRF token" }, { status: 400 });
+  }
   const parsed = updateSalesSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  if (!parsed.success) return api.json({ error: parsed.error.flatten() }, { status: 400 });
 
   const { slug, email, plan, planExpiresAt, ...rest } = parsed.data;
   const data: Record<string, unknown> = { ...rest };
@@ -58,16 +65,20 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     where: { id },
     data
   });
-  return NextResponse.json(sales);
+  return api.json(sales);
 }
 
 export async function DELETE(_: Request, context: { params: Promise<{ id: string }> }) {
+  const api = createApiResponder(_);
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   if (!session?.user || session.user.role !== "admin") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return api.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!(await requireCsrfFromRequest(_))) {
+    return api.json({ error: "Invalid CSRF token" }, { status: 400 });
   }
 
   await prisma.sales.delete({ where: { id: Number(idParam) } });
-  return NextResponse.json({ success: true });
+  return api.json({ success: true });
 }

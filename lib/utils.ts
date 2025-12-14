@@ -1,7 +1,7 @@
 import classNames from "classnames";
 
 export function cn(...inputs: classNames.ArgumentArray) {
-  return classNames(inputs);
+  return classNames(...inputs);
 }
 
 export function formatCurrencyIDR(value: number) {

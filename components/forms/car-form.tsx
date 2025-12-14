@@ -10,6 +10,7 @@ import { carSchema } from "../../lib/validation";
 import { transmissionOptions } from "../../lib/constants";
 import CarImagesUpload from "./car-images-upload";
 import { getMaxCarImagesForPlan } from "../../lib/planImages";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 type CarImageItem = {
   id?: number;
@@ -41,6 +42,7 @@ type Props = {
 
 export default function CarForm({ car, submitUrl, method = "POST", plan }: Props) {
   const router = useRouter();
+  const { csrfToken, refresh } = useCsrfToken();
 
   const initialImages: CarImageItem[] =
     car?.images && car.images.length > 0
@@ -101,10 +103,11 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     }
     setStatus("loading");
     try {
+      if (!csrfToken) await refresh();
       const res = await fetch(submitUrl, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...parsed.data, images: form.images })
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ ...parsed.data, images: form.images, csrfToken })
       });
       if (!res.ok) throw new Error("Gagal menyimpan data");
       router.push("/dashboard/cars");

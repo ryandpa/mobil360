@@ -3,15 +3,22 @@ import SEOHead from "../components/seo/seo-head";
 import { Suspense } from "react";
 import HomeContent, { SalesWithRelations } from "../components/home/home-content";
 
+export const revalidate = 60;
+
 export default async function HomePage() {
-  const salesList: SalesWithRelations[] = await prisma.sales.findMany({
-    take: 3,
-    include: {
-      cars: { take: 2, orderBy: { createdAt: "desc" } },
-      promos: { take: 1, orderBy: { createdAt: "desc" } },
-      testimonials: { take: 1, orderBy: { createdAt: "desc" } }
-    }
-  });
+  let salesList: SalesWithRelations[] = [];
+  try {
+    salesList = await prisma.sales.findMany({
+      take: 3,
+      include: {
+        cars: { take: 2, orderBy: { createdAt: "desc" } },
+        promos: { take: 1, orderBy: { createdAt: "desc" } },
+        testimonials: { take: 1, orderBy: { createdAt: "desc" } }
+      }
+    });
+  } catch {
+    salesList = [];
+  }
 
   return (
     <>

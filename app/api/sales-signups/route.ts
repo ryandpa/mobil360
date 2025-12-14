@@ -4,7 +4,8 @@ import { prisma } from "../../../lib/prisma";
 import { toSlug } from "../../../lib/slug";
 import { stripTags } from "../../../lib/sanitize";
 import { checkRateLimit, getClientIp } from "../../../lib/rate-limit";
-import { verifyCsrfToken } from "../../../lib/csrf";
+import { requireCsrfFromRequest } from "../../../lib/csrf";
+import { createApiResponder } from "../../../lib/observability";
 
 const signupSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -38,24 +39,25 @@ async function generateUniqueSlug(base: string) {
 }
 
 export async function POST(req: Request) {
+  const api = createApiResponder(req);
   try {
     const ip = getClientIp(req);
-    if (!checkRateLimit(`signup:${ip}`, 10, 60_000)) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    if (!(await checkRateLimit(`signup:${ip}`, 10, 60_000))) {
+      return api.json({ error: "Too many requests" }, { status: 429 });
     }
 
     const body = await req.json();
     if (body?.hp) {
-      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+      return api.json({ error: "Invalid request" }, { status: 400 });
     }
 
-    if (!(await verifyCsrfToken(body?.csrfToken))) {
-      return NextResponse.json({ error: "Invalid CSRF token" }, { status: 400 });
+    if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
+      return api.json({ error: "Invalid CSRF token" }, { status: 400 });
     }
 
     const parsed = signupSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Data tidak valid" }, { status: 400 });
+      return api.json({ error: "Data tidak valid" }, { status: 400 });
     }
 
     const data = parsed.data;
@@ -78,7 +80,7 @@ export async function POST(req: Request) {
       }
     });
 
-    return NextResponse.json(
+    return api.json(
       {
         id: signup.id,
         email: signup.email,
@@ -88,6 +90,6 @@ export async function POST(req: Request) {
       { status: 201 }
     );
   } catch (e) {
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+    return api.json({ error: "Server error" }, { status: 500 });
   }
 }

@@ -31,6 +31,11 @@ export async function verifyCsrfToken(bodyToken?: string): Promise<boolean> {
   return crypto.timingSafeEqual(Buffer.from(cookieToken), Buffer.from(bodyToken));
 }
 
+export async function requireCsrfFromRequest(req: Request, bodyToken?: string | null): Promise<boolean> {
+  const headerToken = req.headers.get("x-csrf-token") || req.headers.get("x-csrf");
+  return verifyCsrfToken(headerToken || bodyToken || undefined);
+}
+
 export async function clearCsrfCookie() {
   const store = await cookies();
   store.delete(CSRF_COOKIE);

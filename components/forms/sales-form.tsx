@@ -7,6 +7,7 @@ import Button from "../ui/button";
 import { profileSchema } from "../../lib/validation";
 import { z } from "zod";
 import ImageUpload from "./image-upload";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 const salesCreateSchema = profileSchema.extend({
   email: z.string().email(),
@@ -15,6 +16,7 @@ const salesCreateSchema = profileSchema.extend({
 });
 
 export default function SalesForm() {
+  const { csrfToken, refresh } = useCsrfToken();
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -28,7 +30,8 @@ export default function SalesForm() {
   });
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [createdEmail, setCreatedEmail] = useState<string | null>(null);
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -46,15 +49,17 @@ export default function SalesForm() {
     setStatus("loading");
     setError(null);
     try {
+      if (!csrfToken) await refresh();
       const res = await fetch("/api/sales", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data)
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ ...parsed.data, csrfToken })
       });
       if (!res.ok) throw new Error("Gagal membuat sales baru");
       const json = await res.json();
       setCreatedEmail(parsed.data.email);
-      setGeneratedPassword(json.password);
+      setInviteUrl(json.inviteUrl);
+      setExpiresAt(json.expiresAt || null);
       setStatus("success");
       setForm({
         name: "",
@@ -123,11 +128,17 @@ export default function SalesForm() {
       {status === "success" && (
         <div className="md:col-span-2 space-y-1 text-sm text-emerald-700">
           <p>Sales baru berhasil dibuat.</p>
-          {generatedPassword && (
-            <p className="font-medium">
-              Kredensial: {createdEmail ?? "email tidak terbaca"} /{" "}
-              <span className="font-semibold text-emerald-800">{generatedPassword}</span> (salin sebelum tutup halaman)
-            </p>
+          {inviteUrl && (
+            <div className="space-y-1">
+              <p className="font-medium">Email login: {createdEmail ?? "email tidak terbaca"}</p>
+              <p className="font-medium">
+                Tautan set password:{" "}
+                <a className="font-semibold underline" href={inviteUrl} target="_blank" rel="noreferrer">
+                  {inviteUrl}
+                </a>
+              </p>
+              {expiresAt && <p className="text-xs text-slate-600">Berlaku sampai: {new Date(expiresAt).toLocaleString("id-ID")}</p>}
+            </div>
           )}
           <p className="text-slate-600">Tabel akan terbarui setelah Anda refresh halaman.</p>
         </div>

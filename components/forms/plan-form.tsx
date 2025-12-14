@@ -5,6 +5,7 @@ import Button from "../ui/button";
 import Input from "../ui/input";
 import Select from "../ui/select";
 import { PlanId, PLAN_CONFIGS } from "../../lib/planConfig";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 type Props = {
   salesId: number;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export default function PlanForm({ salesId, plan, planExpiresAt }: Props) {
+  const { csrfToken, refresh } = useCsrfToken();
   const [form, setForm] = useState({
     plan,
     planExpiresAt: planExpiresAt ? planExpiresAt.slice(0, 10) : ""
@@ -25,12 +27,14 @@ export default function PlanForm({ salesId, plan, planExpiresAt }: Props) {
     setStatus("loading");
     setError(null);
     try {
+      if (!csrfToken) await refresh();
       const res = await fetch(`/api/sales/${salesId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
         body: JSON.stringify({
           plan: form.plan,
-          planExpiresAt: form.planExpiresAt || null
+          planExpiresAt: form.planExpiresAt || null,
+          csrfToken
         })
       });
       if (!res.ok) throw new Error("Gagal memperbarui paket");

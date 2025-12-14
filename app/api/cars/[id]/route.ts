@@ -6,6 +6,8 @@ import { carSchema } from "../../../../lib/validation";
 import { getPlanConfigForSales } from "../../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../../lib/planImages";
 import { Prisma } from "@prisma/client";
+import { requireCsrfFromRequest } from "../../../../lib/csrf";
+import { createApiResponder } from "../../../../lib/observability";
 
 async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: boolean) {
   if (isAdmin) return true;
@@ -14,7 +16,8 @@ async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: bo
   return car?.salesId === salesId;
 }
 
-export async function GET(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const api = createApiResponder(req);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
 
@@ -23,35 +26,39 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ id: st
     include: { images: { orderBy: { order: "asc" } }, sales: true }
   });
 
-  if (!car) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(car);
+  if (!car) return api.json({ error: "Not found" }, { status: 404 });
+  return api.json(car);
 }
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
 
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
 
   const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin");
-  if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await req.json();
+  if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
+    return api.json({ error: "Invalid CSRF token" }, { status: 400 });
+  }
   const parsed = carSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+    return api.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
   const car = await prisma.car.findUnique({ where: { id }, include: { sales: true, images: true } });
-  if (!car) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!car) return api.json({ error: "Not found" }, { status: 404 });
 
   // plan limit for images
   const planConfig = getPlanConfigForSales(car.sales);
   const maxImages = getMaxCarImagesForSales(car.sales);
   const incomingImages: { id?: number; url: string; order?: number }[] = body.images || [];
   if (incomingImages.length > maxImages) {
-    return NextResponse.json(
+    return api.json(
       { error: `You reached the image limit for your plan (${maxImages} images).` },
       { status: 400 }
     );
@@ -84,19 +91,23 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     return { ...updatedCar, images };
   });
 
-  return NextResponse.json(updated);
+  return api.json(updated);
 }
 
-export async function DELETE(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
 
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await requireCsrfFromRequest(req))) {
+    return api.json({ error: "Invalid CSRF token" }, { status: 400 });
+  }
 
   const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin");
-  if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
 
   await prisma.car.delete({ where: { id } });
-  return NextResponse.json({ success: true });
+  return api.json({ success: true });
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Button from "../ui/button";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 export default function DeleteButton({
   url,
@@ -13,11 +14,13 @@ export default function DeleteButton({
   confirmMessage?: string;
 }) {
   const router = useRouter();
+  const { csrfToken, refresh } = useCsrfToken();
 
   const handleDelete = async () => {
     const ok = window.confirm(confirmMessage);
     if (!ok) return;
-    const res = await fetch(url, { method: "DELETE" });
+    if (!csrfToken) await refresh();
+    const res = await fetch(url, { method: "DELETE", headers: { "x-csrf-token": csrfToken } });
     if (res.ok) {
       router.refresh();
     } else {

@@ -25,6 +25,7 @@ model Sales {
   testimonials Testimonial[]
   user         User?
   leads        Lead[]
+  invites      InviteToken[]
   plan          String      @default("growth")
   planExpiresAt DateTime?
   paymentStatus String      @default("unpaid")
@@ -39,6 +40,8 @@ model User {
   sales     Sales?   @relation(fields: [salesId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([salesId])
 }
 
 model Car {
@@ -58,6 +61,9 @@ model Car {
   isAvailable  Boolean   @default(true)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  @@index([salesId, createdAt])
+  @@index([isAvailable])
 }
 
 model CarImage {
@@ -67,6 +73,8 @@ model CarImage {
   url       String
   order     Int      @default(0)
   createdAt DateTime @default(now())
+
+  @@index([carId, order])
 }
 
 model Promo {
@@ -78,6 +86,8 @@ model Promo {
   validUntil  DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([salesId, createdAt])
 }
 
 model Testimonial {
@@ -89,6 +99,8 @@ model Testimonial {
   rating       Int
   photoUrl     String?
   createdAt    DateTime @default(now())
+
+  @@index([salesId, createdAt])
 }
 
 model Lead {
@@ -103,4 +115,30 @@ model Lead {
   message     String?
   source      String
   createdAt   DateTime @default(now())
+
+  @@index([salesId, createdAt])
+  @@index([createdAt])
+}
+
+model InviteToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  salesId   Int
+  sales     Sales    @relation(fields: [salesId], references: [id], onDelete: Cascade)
+  email     String
+  purpose   String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([salesId, createdAt])
+  @@index([expiresAt])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }

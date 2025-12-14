@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Button from "../ui/button";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 type Props = {
   label: string;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export default function ImageUpload({ label, name, value, onChange, folderType, helpText, required }: Props) {
+  const { csrfToken, refresh } = useCsrfToken();
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -29,12 +31,15 @@ export default function ImageUpload({ label, name, value, onChange, folderType, 
 
     setUploading(true);
     try {
+      if (!csrfToken) await refresh();
       const form = new FormData();
       form.append("file", file);
       form.append("imageType", folderType);
+      form.append("csrfToken", csrfToken);
 
       const res = await fetch("/api/upload-image", {
         method: "POST",
+        headers: { "x-csrf-token": csrfToken },
         body: form
       });
       const json = await res.json();

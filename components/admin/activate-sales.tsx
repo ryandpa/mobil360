@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "../ui/button";
 import Input from "../ui/input";
+import { useCsrfToken } from "../lib/use-csrf-token";
 
 type Props = {
   salesId: number;
@@ -11,26 +12,31 @@ type Props = {
 };
 
 export default function ActivateSales({ salesId, email, defaultPlan }: Props) {
+  const { csrfToken, refresh } = useCsrfToken();
   const [plan, setPlan] = useState<"growth" | "business" | "enterprise">(defaultPlan);
   const [planExpiresAt, setPlanExpiresAt] = useState<string>("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [tempPassword, setTempPassword] = useState<string | null>(null);
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus("loading");
     setError(null);
-    setTempPassword(null);
+    setInviteUrl(null);
+    setExpiresAt(null);
     try {
+      if (!csrfToken) await refresh();
       const res = await fetch(`/api/sales/${salesId}/activate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, planExpiresAt: planExpiresAt || null })
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ plan, planExpiresAt: planExpiresAt || null, csrfToken })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error || "Gagal mengaktivasi");
-      setTempPassword(json.password);
+      setInviteUrl(json.inviteUrl);
+      setExpiresAt(json.expiresAt || null);
       setStatus("success");
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
@@ -58,11 +64,17 @@ export default function ActivateSales({ salesId, email, defaultPlan }: Props) {
         <p className="text-xs text-slate-500">Opsional, kosongkan jika belum ditentukan.</p>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {tempPassword && (
+      {inviteUrl && (
         <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          Akun diaktifkan. Berikan kredensial berikut: <br />
-          <span className="font-semibold">{email}</span> /{" "}
-          <span className="font-semibold">{tempPassword}</span>
+          <p className="font-semibold">Akun diaktifkan.</p>
+          <p className="mt-1">
+            Kirim tautan ini ke sales untuk membuat password:{" "}
+            <a className="font-semibold underline" href={inviteUrl} target="_blank" rel="noreferrer">
+              {inviteUrl}
+            </a>
+          </p>
+          {expiresAt && <p className="mt-1 text-xs text-emerald-700">Berlaku sampai: {new Date(expiresAt).toLocaleString("id-ID")}</p>}
+          <p className="mt-1 text-xs text-emerald-700">Email login: {email}</p>
         </div>
       )}
       <Button type="submit" disabled={status === "loading"}>

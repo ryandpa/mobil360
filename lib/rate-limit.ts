@@ -1,20 +1,28 @@
-type Bucket = {
-  count: number;
-  expiresAt: number;
-};
+import { prisma } from "./prisma";
 
-const buckets = new Map<string, Bucket>();
+export async function checkRateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  const now = new Date();
+  const expiresAt = new Date(Date.now() + windowMs);
 
-export function checkRateLimit(key: string, limit: number, windowMs: number): boolean {
-  const now = Date.now();
-  const bucket = buckets.get(key);
-  if (bucket && bucket.expiresAt > now) {
-    if (bucket.count >= limit) return false;
-    bucket.count += 1;
-    return true;
-  }
-  buckets.set(key, { count: 1, expiresAt: now + windowMs });
-  return true;
+  const rows = await prisma.$queryRaw<{ count: number; expiresAt: Date }[]>`
+    INSERT INTO "RateLimitBucket" ("key", "count", "expiresAt")
+    VALUES (${key}, 1, ${expiresAt})
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE
+        WHEN "RateLimitBucket"."expiresAt" < ${now} THEN 1
+        WHEN "RateLimitBucket"."count" >= ${limit} THEN "RateLimitBucket"."count"
+        ELSE "RateLimitBucket"."count" + 1
+      END,
+      "expiresAt" = CASE
+        WHEN "RateLimitBucket"."expiresAt" < ${now} THEN ${expiresAt}
+        ELSE "RateLimitBucket"."expiresAt"
+      END
+    RETURNING "count", "expiresAt";
+  `;
+
+  const row = rows[0];
+  if (!row) return true;
+  return row.count <= limit;
 }
 
 export function getClientIp(req: Request): string {
