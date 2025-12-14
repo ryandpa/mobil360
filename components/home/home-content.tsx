@@ -38,12 +38,15 @@ const PACKAGES = [
     priceNote: "Limit 10 mobil • 6 foto/mobil",
     recommended: false,
     features: [
-      "1 profil sales aktif",
+      "1 website sales aktif",
       "Maksimal 10 listing mobil",
       "Maksimal 6 foto per mobil",
+      "Dashboard Leads",
+      "Terima & kelola leads dari form dan WhatsApp",
+      "Update status lead (New, Contacted, Follow Up, Deal, Lost)",
+      "Tampilan katalog standar",
       "Tanpa promo katalog",
-      "Tanpa custom subdomain",
-      "Dashboard & leads WhatsApp"
+      "Tanpa custom subdomain"
     ]
   },
   {
@@ -52,17 +55,20 @@ const PACKAGES = [
     name: "Business",
     icon: "🏢",
     price: "Rp 199.000 / bulan",
-    tagline: "Paket favorit untuk sales aktif & showroom kecil",
+    tagline: "Paket favorit untuk sales aktif",
     priceNote: "Limit 50 mobil • 10 foto/mobil",
     recommended: true,
     features: [
-      "Hingga 5 profil sales",
+      "1 website sales aktif",
       "Maksimal 50 listing mobil",
       "Maksimal 10 foto per mobil",
       "Promo katalog aktif",
-      "Custom subdomain",
+      "Custom subdomain (namasales.mobil360)",
       "Prioritas tampilan katalog",
-      "Support prioritas"
+      "Dashboard Leads lengkap",
+      "Follow-up lead langsung dari dashboard",
+      "Update status & catatan aktivitas lead",
+      "Filter & sortir leads"
     ]
   },
   {
@@ -71,20 +77,24 @@ const PACKAGES = [
     name: "Enterprise",
     icon: "🏬",
     price: "Rp 299.000 / bulan",
-    tagline: "Untuk showroom besar & multi-cabang",
+    tagline: "Untuk sales dengan volume listing tinggi",
     priceNote: "Limit 300 mobil • 20 foto/mobil",
     recommended: false,
     features: [
-      "Profil sales & mobil unlimited (opsional)",
+      "1 website sales aktif",
       "Maksimal 300 listing mobil",
       "Maksimal 20 foto per mobil",
       "Promo katalog aktif",
-      "Custom subdomain & branding",
-      "Multi-sales & multi-cabang",
-      "Integrasi API • Account manager"
+      "Custom subdomain",
+      "Prioritas tampilan katalog maksimal",
+      "Dashboard Leads lengkap",
+      "Follow-up & update status lead secara detail",
+      "Riwayat aktivitas lead lebih panjang",
+      "Cocok untuk traffic & stok tinggi"
     ]
   }
 ];
+
 
 type PlanKey = "growth" | "business" | "enterprise";
 
