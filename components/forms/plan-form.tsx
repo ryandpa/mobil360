@@ -27,14 +27,15 @@ export default function PlanForm({ salesId, plan, planExpiresAt }: Props) {
     setStatus("loading");
     setError(null);
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
+      if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
       const res = await fetch(`/api/sales/${salesId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        headers: { "Content-Type": "application/json", "x-csrf-token": token },
         body: JSON.stringify({
           plan: form.plan,
           planExpiresAt: form.planExpiresAt || null,
-          csrfToken
+          csrfToken: token
         })
       });
       if (!res.ok) throw new Error("Gagal memperbarui paket");

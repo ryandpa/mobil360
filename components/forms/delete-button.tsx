@@ -19,8 +19,12 @@ export default function DeleteButton({
   const handleDelete = async () => {
     const ok = window.confirm(confirmMessage);
     if (!ok) return;
-    if (!csrfToken) await refresh();
-    const res = await fetch(url, { method: "DELETE", headers: { "x-csrf-token": csrfToken } });
+    const token = csrfToken || (await refresh());
+    if (!token) {
+      alert("CSRF token belum siap. Silakan coba lagi.");
+      return;
+    }
+    const res = await fetch(url, { method: "DELETE", headers: { "x-csrf-token": token } });
     if (res.ok) {
       router.refresh();
     } else {

@@ -9,8 +9,9 @@ export function useCsrfToken() {
   const refresh = useCallback(async (): Promise<string> => {
     setLoading(true);
     try {
-      const res = await fetch("/api/csrf");
-      const json = await res.json();
+      const res = await fetch("/api/csrf", { cache: "no-store" });
+      if (!res.ok) return "";
+      const json = await res.json().catch(() => ({}));
       const token = typeof json?.token === "string" ? json.token : "";
       if (token) setCsrfToken(token);
       return token;

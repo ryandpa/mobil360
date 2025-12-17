@@ -22,8 +22,9 @@ export type SalesWithRelations = {
 
 // Nav item untuk header
 const NAV_ITEMS = [
-  { id: "sales", label: "Sales Pilihan" },
   { id: "keunggulan", label: "Keunggulan" },
+  { id: "harga", label: "Harga" },
+  { id: "sales", label: "Sales Pilihan" },
   { id: "daftar", label: "Daftar Sales" }
 ];
 
@@ -427,9 +428,9 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
 
 
       {/* MAIN */}
-      <main>
+      <main className="flex flex-col">
         {/* Hero */}
-        <section className="section bg-gradient-to-b from-[var(--m360-lavender-grey)]/80 to-[var(--m360-bg)]">
+        <section className="section order-1 bg-gradient-to-b from-[var(--m360-lavender-grey)]/80 to-[var(--m360-bg)]">
         <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
             <motion.div {...fadeIn} className="space-y-4">
               <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold leading-tight text-[var(--m360-deep-black)]">
@@ -521,7 +522,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
         </section>
 
         {/* Sales list */}
-        <motion.section id="sales" className="section" {...sectionFade}>
+        <motion.section id="sales" className="section order-4" {...sectionFade}>
         <div className="container space-y-8">
             {/* Heading */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -641,7 +642,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
 
 
         {/* Feature highlights */}
-        <motion.section id="keunggulan" className="section bg-[var(--m360-bg)]" {...sectionFade}>
+        <motion.section id="keunggulan" className="section order-2 bg-[var(--m360-bg)]" {...sectionFade}>
           <div className="container space-y-6">
             <div className="text-center space-y-2">
               <p className="text-sm font-semibold uppercase tracking-wide text-[var(--m360-royal-purple)]">Keunggulan</p>
@@ -676,10 +677,10 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
           </div>
         </motion.section>
 
-        {/* Packages / Pricing */}
+        {/* Harga */}
         <motion.section
-        id="paket"
-        className="section bg-[var(--m360-bg)]"
+        id="harga"
+        className="section order-3 bg-[var(--m360-bg)]"
         {...sectionFade}
         >
         <div className="container max-w-6xl mx-auto space-y-10">
@@ -794,7 +795,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
         {/* Signup */}
         <motion.section
           id="daftar"
-          className="section text-white relative overflow-hidden bg-gradient-to-br from-[var(--m360-dark-purple)] via-[var(--m360-royal-purple)] to-[var(--m360-electric-violet)]"
+          className="section order-5 text-white relative overflow-hidden bg-gradient-to-br from-[var(--m360-dark-purple)] via-[var(--m360-royal-purple)] to-[var(--m360-electric-violet)]"
           initial={{ opacity: 0.85, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
@@ -853,11 +854,14 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
             <p className="text-sm">Platform profil sales mobil dengan katalog, promo, dan leads terintegrasi.</p>
           </div>
           <div className="flex gap-4 text-sm">
-            <a href="#sales" className="hover:text-[var(--m360-electric-violet)]">
-              Contoh Profil
-            </a>
             <a href="#keunggulan" className="hover:text-[var(--m360-electric-violet)]">
               Keunggulan
+            </a>
+            <a href="#harga" className="hover:text-[var(--m360-electric-violet)]">
+              Harga
+            </a>
+            <a href="#sales" className="hover:text-[var(--m360-electric-violet)]">
+              Contoh Profil
             </a>
             <a href="#daftar" className="hover:text-[var(--m360-electric-violet)]">
               Daftar

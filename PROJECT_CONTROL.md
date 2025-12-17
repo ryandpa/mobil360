@@ -99,6 +99,8 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 - [ ] Clarify custom domain pricing (“additional + Rp xxxx”)
 - [x] Re-theme Mobil360 to MobilHub-style (navy/blue + red CTA) across Home + Public Sales + Dashboard + add modern icon
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
+- [] add new menu 'Harga', diklik ke section harga
+- [ ] switch section jadi, Header > Hero > Keunggulan > Harga > Sales Pilihan > Daftar Sales > Footer
 
 #### Admin Dashboard
 - [x] Fix bug: sales not activated by admin but still accessible via public domain
@@ -117,6 +119,32 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 - [ ] Add car condition variation (Baru / Bekas)
 - [ ] Overview section links to car list
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-redblue.png
+- [x] Fix Invalid CSRF token when upload images car
+  - Root cause: UI `await refresh()` tapi request masih pakai `csrfToken` state lama (kadang kosong) => server balas `Invalid CSRF token`.
+  - Root cause tambahan (intermittent): banyak komponen memanggil `/api/csrf` saat mount sehingga token cookie berotasi (token A terkirim, tapi cookie sudah token B).
+  - Fix:
+    - gunakan token yang direturn dari `refresh()` untuk header `x-csrf-token` + payload/body.
+    - buat `/api/csrf` idempotent (return token cookie yang sudah ada, tidak rotate) + `no-store`.
+  - Paths:
+    - `components/forms/car-images-upload.tsx`
+    - `components/forms/car-form.tsx`
+    - `components/forms/image-upload.tsx`
+    - `components/forms/delete-button.tsx`
+    - `components/forms/testimonial-form.tsx`
+    - `components/forms/profile-form.tsx`
+    - `components/forms/plan-form.tsx`
+    - `components/forms/promo-form.tsx`
+    - `components/admin/activate-sales.tsx`
+    - `app/api/csrf/route.ts`
+    - `lib/csrf.ts`
+    - `components/lib/use-csrf-token.ts`
+  - Verification steps:
+    - Buka `/dashboard/cars/new` lalu klik upload galeri secepat mungkin: upload sukses, tidak ada error `Invalid CSRF token`.
+    - Coba upload foto di form lain (promo/testimonial/profile): tetap sukses walau token belum sempat ke-load.
+    - `npm run typecheck` dan `npm test`.
+  - [x] http://localhost:3000/dashboard/cars/new, Tambah Galeri foto ada error Invalid CSRF token
+  - [x] http://localhost:3000/dashboard/cars/15, Edit image, lalu simpan ada error Gagal menyimpan data
+
 
 #### Leads (Sales Follow-up) — Phase 1 (Basic)
 - [x] Add Lead Status field + UI:
@@ -170,3 +198,4 @@ A task is DONE only if:
 - 2025-12-14: Formatted OTR price input with thousand separators (dashboard car form)
 - 2025-12-14: Re-themed site to MobilHub-style navy/blue + red CTA (home/public/dashboard)
 - 2025-12-14: Updated public sales menu colors (white + red hover) and switched logos to new assets
+- 2025-12-17: Fixed intermittent `Invalid CSRF token` on image uploads by ensuring requests use the freshly fetched CSRF token (not stale state)

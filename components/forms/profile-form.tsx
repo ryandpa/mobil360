@@ -52,14 +52,15 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
     }
     setLoading(true);
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
+      if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
       const res = await fetch(`/api/sales/${sales.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        headers: { "Content-Type": "application/json", "x-csrf-token": token },
         body: JSON.stringify({
           ...parsed.data,
           email: undefined, // email tidak boleh diubah oleh sales
-          csrfToken
+          csrfToken: token
         })
       });
       if (!res.ok) throw new Error("Gagal memperbarui profil");

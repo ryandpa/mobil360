@@ -67,6 +67,21 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     );
   }
 
+  if (body.images) {
+    const incomingIds = Array.from(
+      new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : [])))
+    );
+
+    if (incomingIds.length) {
+      const ownedCount = await prisma.carImage.count({
+        where: { carId: id, id: { in: incomingIds } }
+      });
+      if (ownedCount !== incomingIds.length) {
+        return api.json({ error: "Invalid car image id" }, { status: 400 });
+      }
+    }
+  }
+
   const updated = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const updatedCar = await tx.car.update({
       where: { id },
@@ -74,21 +89,27 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     });
 
     if (body.images) {
-      const idsToKeep = incomingImages.filter((img) => img.id).map((img) => Number(img.id));
+      const idsToKeep = Array.from(
+        new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : [])))
+      );
 
       await tx.carImage.deleteMany({
         where: { carId: id, NOT: { id: { in: idsToKeep.length ? idsToKeep : [0] } } }
       });
 
-      await Promise.all(
-        incomingImages.map((img, idx) =>
-          tx.carImage.upsert({
-            where: { id: img.id ?? 0 },
-            update: { url: img.url, order: idx },
-            create: { carId: id, url: img.url, order: idx }
-          })
-        )
-      );
+      for (const [idx, img] of incomingImages.entries()) {
+        if (img.id) {
+          await tx.carImage.update({
+            where: { id: Number(img.id) },
+            data: { url: img.url, order: idx }
+          });
+          continue;
+        }
+
+        await tx.carImage.create({
+          data: { carId: id, url: img.url, order: idx }
+        });
+      }
     }
 
     const images = await tx.carImage.findMany({

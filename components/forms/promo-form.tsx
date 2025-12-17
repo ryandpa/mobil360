@@ -47,11 +47,12 @@ export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) 
     }
     setLoading(true);
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
+      if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
       const res = await fetch(submitUrl, {
         method,
-        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ ...parsed.data, csrfToken })
+        headers: { "Content-Type": "application/json", "x-csrf-token": token },
+        body: JSON.stringify({ ...parsed.data, csrfToken: token })
       });
       if (!res.ok) throw new Error("Gagal menyimpan promo");
       router.push("/dashboard/promos");

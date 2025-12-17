@@ -114,13 +114,23 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     }
     setStatus("loading");
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
+      if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
       const res = await fetch(submitUrl, {
         method,
-        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ ...parsed.data, images: form.images, csrfToken })
+        headers: { "Content-Type": "application/json", "x-csrf-token": token },
+        body: JSON.stringify({ ...parsed.data, images: form.images, csrfToken: token })
       });
-      if (!res.ok) throw new Error("Gagal menyimpan data");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const serverError =
+          typeof json?.error === "string"
+            ? json.error
+            : typeof json?.error?.message === "string"
+            ? json.error.message
+            : null;
+        throw new Error(serverError || "Gagal menyimpan data");
+      }
       router.push("/dashboard/cars");
       router.refresh();
     } catch (err: any) {

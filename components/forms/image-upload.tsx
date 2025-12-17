@@ -31,15 +31,16 @@ export default function ImageUpload({ label, name, value, onChange, folderType, 
 
     setUploading(true);
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
+      if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
       const form = new FormData();
       form.append("file", file);
       form.append("imageType", folderType);
-      form.append("csrfToken", csrfToken);
+      form.append("csrfToken", token);
 
       const res = await fetch("/api/upload-image", {
         method: "POST",
-        headers: { "x-csrf-token": csrfToken },
+        headers: { "x-csrf-token": token },
         body: form
       });
       const json = await res.json();

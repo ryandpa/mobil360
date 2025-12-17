@@ -7,6 +7,18 @@ export function createCsrfToken(): string {
   return crypto.randomBytes(16).toString("hex");
 }
 
+export async function getOrCreateCsrfToken(): Promise<string> {
+  const existing = await getCsrfFromCookie();
+  if (existing) {
+    // Refresh cookie lifetime without rotating token (prevents mismatch across components).
+    await setCsrfCookie(existing);
+    return existing;
+  }
+  const token = createCsrfToken();
+  await setCsrfCookie(token);
+  return token;
+}
+
 export async function setCsrfCookie(token: string) {
   const store = await cookies();
   store.set(CSRF_COOKIE, token, {

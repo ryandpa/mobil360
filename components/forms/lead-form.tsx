@@ -83,8 +83,9 @@ export default function LeadForm({ salesId, source }: { salesId: number; source:
   useEffect(() => {
     const loadCsrf = async () => {
       try {
-        const res = await fetch("/api/csrf");
-        const json = await res.json();
+        const res = await fetch("/api/csrf", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json().catch(() => ({}));
         if (json?.token) setCsrfToken(json.token);
       } catch {
         // ignore

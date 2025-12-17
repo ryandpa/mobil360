@@ -27,11 +27,12 @@ export default function ActivateSales({ salesId, email, defaultPlan }: Props) {
     setInviteUrl(null);
     setExpiresAt(null);
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
+      if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
       const res = await fetch(`/api/sales/${salesId}/activate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ plan, planExpiresAt: planExpiresAt || null, csrfToken })
+        headers: { "Content-Type": "application/json", "x-csrf-token": token },
+        body: JSON.stringify({ plan, planExpiresAt: planExpiresAt || null, csrfToken: token })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error || "Gagal mengaktivasi");

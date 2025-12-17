@@ -40,12 +40,13 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
     setUploading(true);
     setError(null);
     try {
-      if (!csrfToken) await refresh();
+      const token = csrfToken || (await refresh());
+      if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
       const form = new FormData();
       form.append("file", file);
       form.append("imageType", "car");
-      form.append("csrfToken", csrfToken);
-      const res = await fetch("/api/upload-image", { method: "POST", headers: { "x-csrf-token": csrfToken }, body: form });
+      form.append("csrfToken", token);
+      const res = await fetch("/api/upload-image", { method: "POST", headers: { "x-csrf-token": token }, body: form });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal mengunggah gambar");
       const next = [
