@@ -143,7 +143,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                       href={`https://wa.me/${car.sales.whatsapp}?text=Halo%20${encodeURIComponent(
                         car.sales.name || ""
                       )}%2C%20saya%20tertarik%20dengan%20${encodeURIComponent(`${car.brand} ${car.model} ${car.year}`)}`}
-                      className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-center text-sm font-semibold text-white shadow hover:bg-green-700"
+                      className="flex-1 rounded-lg bg-[#25D366] px-4 py-2 text-center text-sm font-semibold text-white shadow hover:bg-[#1EBE5D]"
                     >
                       Chat WhatsApp
                     </a>

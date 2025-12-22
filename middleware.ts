@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? "mobil360.web.id";
+const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? "mobilhub.id";
 const LOCALHOSTS = new Set(["localhost", "127.0.0.1"]);
 
 export function middleware(req: NextRequest) {

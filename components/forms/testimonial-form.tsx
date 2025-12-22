@@ -37,6 +37,16 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  async function safeJson(res: Response) {
+    const text = await res.text();
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const parsed = testimonialSchema.safeParse({
@@ -45,7 +55,15 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
       photoUrl: form.photoUrl || null
     });
     if (!parsed.success) {
-      setError("Periksa data testimoni.");
+      const fieldErrors = parsed.error.flatten().fieldErrors;
+      const first =
+        fieldErrors.customerName?.[0] ||
+        fieldErrors.message?.[0] ||
+        fieldErrors.rating?.[0] ||
+        fieldErrors.photoUrl?.[0] ||
+        parsed.error.issues?.[0]?.message ||
+        "Periksa data testimoni.";
+      setError(first);
       return;
     }
     setLoading(true);
@@ -57,7 +75,12 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
         headers: { "Content-Type": "application/json", "x-csrf-token": token },
         body: JSON.stringify({ ...parsed.data, csrfToken: token })
       });
-      if (!res.ok) throw new Error("Gagal menyimpan testimoni");
+      const data = await safeJson(res);
+      if (!res.ok) {
+        const msg =
+          data && typeof data === "object" && "error" in data ? (data as any).error : null;
+        throw new Error(msg || (typeof data === "string" ? data : "") || "Gagal menyimpan testimoni");
+      }
       router.push("/dashboard/testimonials");
       router.refresh();
     } catch (err: any) {

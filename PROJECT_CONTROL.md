@@ -50,6 +50,126 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 - [x] Add env validation + fail-fast startup + .env.example + ensure .env ignored
 - [x] Enable CSP safely (report-only dev, enforced prod) + HSTS only prod
 
+### P0 — Stability (Must)
+- [x] Fix SSR Prisma crash on dynamic routes
+  - Validate dynamic route params (Number.isInteger)
+  - Enforce Prisma singleton usage in App Router SSR
+  - Wrap Prisma queries with try/catch → notFound()
+  - Use explicit `select` to avoid overfetch
+  - Target: app/(dashboard)/dashboard/(protected)/promos/[id]/page.tsx
+  - Verification steps:
+    - Open `/dashboard/promos/invalid` -> Not Found (no server crash).
+    - Open `/dashboard/promos/1` (existing promo) -> page loads normally.
+    - `npm run typecheck` and `npm test`.
+- [x] Fix Turbopack invalid sourcemap error in dev (Next.js 16)
+  - Fix: run Turbopack dev with `--disable-source-maps` (invalid sourcemap warning goes away)
+  - Scripts:
+    - `npm run dev` (Turbopack + disable sourcemaps)
+    - `npm run dev:webpack` (fallback)
+  - Verification steps:
+    - Run `npm run dev`, open the app, confirm no `Turbopack invalid sourcemap` warning in console.
+    - `npm run typecheck` and `npm test`.
+- [x] Fix Prisma validation error on testimonials/[id] route (missing id param)
+  - Root cause: handler memanggil Prisma dengan `id = NaN/invalid` saat route dipanggil tanpa param valid (e.g. `/api/testimonials/undefined`).
+  - Fix: validasi `id` harus integer > 0 sebelum query/update/delete.
+  - Path: `app/api/testimonials/[id]/route.ts`
+  - Verification steps:
+    - Call `/api/testimonials/undefined` -> `400 { error: "Invalid id" }` (no Prisma crash).
+    - Edit/delete testimonial valid tetap berfungsi.
+    - `npm run typecheck` dan `npm test`.
+- [x] Fix PrismaClientValidationError: testimonial.findUnique() "Argument `id` is missing" in EditTestimonialPage.
+  - Root cause: page membaca `params.id` langsung (di Next 16 bisa berupa Promise) sehingga `id` invalid -> Prisma error.
+  - Fix: `await params`, validasi `id` integer > 0, guard Prisma query dengan try/catch + `notFound()`.
+  - Path: `app/(dashboard)/dashboard/(protected)/testimonials/[id]/page.tsx`
+  - Verification steps:
+    - Buka `/dashboard/testimonials` lalu klik Edit -> halaman edit tampil (tidak error/404).
+    - Buka `/dashboard/testimonials/invalid` -> Not Found (tanpa crash Prisma).
+    - `npm run typecheck` dan `npm test`.
+- [x] Add testimoni > Periksa data testimoni.
+  - Root cause: validasi FE menampilkan pesan generik sehingga user tidak tahu field mana yang invalid; juga error API tidak dibaca.
+  - Fix:
+    - testimonial schema: trim + pesan error spesifik per field.
+    - testimonial form: tampilkan field error pertama + parse error JSON dari API.
+  - Paths:
+    - `lib/validation.ts`
+    - `components/forms/testimonial-form.tsx`
+  - Verification steps:
+    - Buka `/dashboard/testimonials/new`, isi Nama (>=2) + Pesan (>=5) + Rating 1-5, klik Simpan -> berhasil.
+    - Coba submit Pesan pendek -> muncul error spesifik (bukan "Periksa data testimoni.").
+    - `npm run typecheck` dan `npm test`.
+  - [x] kolom status lead besarin lagi jadi text status bisa terbaca
+    - Fix: perbesar lebar kolom Status jadi `w-[180px]`.
+    - Path: `components/leads/leads-table.tsx`
+    - Verification steps:
+      - Buka `/dashboard/leads`, pastikan dropdown Status tidak kepotong dan teks status terbaca.
+      - `npm run typecheck` dan `npm test`.
+  - [x] Menu dashboard di mobile version, dibuat sticky
+    - Fix: mobile dashboard nav dibuat `sticky` dengan offset di bawah Topbar.
+    - Path: `components/layout/sidebar.tsx`
+    - Verification steps:
+      - Buka dashboard di mobile width, scroll ke bawah: menu tetap nempel (sticky) dan tidak nutup Topbar.
+      - `npm run typecheck` dan `npm test`.
+  - [x] in dashboard > add icon for: Total Mobil, Promo Aktif, Testimoni, Leads Terbaru
+    - Fix: tambahkan icon SVG pada komponen `Stat` di halaman dashboard.
+    - Path: `app/(dashboard)/dashboard/(protected)/page.tsx`
+    - Verification steps:
+      - Buka `/dashboard` -> card `Total Mobil`, `Promo Aktif`, `Testimoni`, `Leads Terbaru` menampilkan icon.
+      - `npm run typecheck` dan `npm test`.
+  - [x] in dashboard > all edit make a button like Hapus, color up to you
+    - Fix: ubah semua link "Edit" di dashboard list menjadi tombol (button-styled link).
+    - Paths:
+      - `components/ui/link-button.tsx`
+      - `app/(dashboard)/dashboard/(protected)/cars/page.tsx`
+      - `app/(dashboard)/dashboard/(protected)/promos/page.tsx`
+      - `app/(dashboard)/dashboard/(protected)/testimonials/page.tsx`
+    - Verification steps:
+      - Buka list Cars/Promos/Testimonials -> aksi "Edit" tampil sebagai tombol seperti "Hapus".
+      - Klik Edit -> navigasi tetap normal.
+      - `npm run typecheck` dan `npm test`.
+  - [x] change color button whatsapp to green whatsapp
+    - Fix: tombol WhatsApp di leads dibuat hijau (WhatsApp green).
+    - Path: `components/leads/leads-table.tsx`
+    - Verification steps:
+      - Buka `/dashboard/leads` -> tombol WhatsApp berwarna hijau.
+      - Klik WhatsApp -> tetap membuka chat dan update status.
+      - `npm run typecheck` dan `npm test`.
+  - [x] change color button whatsapp to green
+    - Fix: standarisasi warna tombol WhatsApp jadi hijau WhatsApp (`#25D366`).
+    - Paths:
+      - `components/leads/leads-table.tsx`
+      - `app/(public)/[salesSlug]/page.tsx`
+      - `app/(public)/car/[carIdAndSlug]/page.tsx`
+      - `components/forms/landing-signup-form.tsx`
+    - Verification steps:
+      - Cek tombol WhatsApp di dashboard leads, halaman profil sales, halaman detail mobil, dan popup signup -> semua hijau WhatsApp.
+      - `npm run typecheck` dan `npm test`.
+    - [x] http://localhost:3000/dashboard/leads, change WhatsApp button to green
+      - Path: `components/leads/leads-table.tsx`
+      - Verification: buka `/dashboard/leads` dan pastikan tombol WhatsApp berwarna hijau.
+    - [x] change this button to green (WhatsApp button on Leads table)
+      - Path: `components/leads/leads-table.tsx`
+    - [x] Fix hydration mismatch in LeadsTable.
+      - Root cause: render memakai `Date.now()` (timeAgo) dan `toLocaleString()` yang bisa beda saat SSR vs client hydrate.
+      - Fix: render kolom waktu hanya setelah hydration (`useEffect` set hydrated) sehingga SSR dan initial client render sama.
+      - Path: `components/leads/leads-table.tsx`
+      - Verification steps:
+        - Buka `/dashboard/leads`, pastikan tidak ada warning hydration mismatch di console.
+        - `npm run typecheck` dan `npm test`.
+      Cause: timeAgo() uses Date.now(), SSR shows "37m lalu" while client shows "36m lalu".
+
+      Do:
+      - Prevent timeAgo from running during SSR.
+      - Render "-" on server, compute timeAgo on client after mount
+        OR pass a fixed `now` from server and reuse it on client.
+
+      Target:
+      components/leads/leads-table.tsx
+
+      Result:
+      - No hydration warning
+      - Relative time still works
+      - No extra refactor
+
 ---
 
 ### P1 — Performance (Now)
@@ -86,6 +206,48 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
 ### P3 — Product Improvements (UX / Clarity / Workflow)
 
+### P3.1
+- [x] tambah favicon disemua page, baik itu dashboard, home, atau sales page dengan favicon ini
+     R:\RDPA\Ryzens-hub\mobil360\public\img\favicon.png
+  - Fix: set favicon globally via root layout metadata + explicit `<link rel="icon">` so it applies to home/dashboard/public routes.
+  - Path: `app/layout.tsx`
+  - Verification:
+    - Open `/`, `/dashboard`, and `/{salesSlug}` and confirm favicon shows in browser tab.
+    - `npm run typecheck` and `npm test`.
+- [x] Global refactor:
+    - Replace "mobil360" → "mobilhub"
+    - Replace "mobil360.web.id" → "mobilhub.id"
+
+    IMPORTANT:
+    - Do NOT change Supabase config
+    - Do NOT rename or modify:
+      SUPABASE_STORAGE_BUCKET_NAME="mobil360-images"
+
+    Only update branding and domain references.
+    No logic changes.
+  - Applied to UI copy, SEO config, and domain defaults (kept Supabase bucket name unchanged).
+  - Paths:
+    - `app/layout.tsx`
+    - `app/(public)/[salesSlug]/page.tsx`
+    - `components/home/home-content.tsx`
+    - `components/layout/sidebar.tsx`
+    - `components/layout/topbar.tsx`
+    - `components/leads/leads-table.tsx`
+    - `components/forms/landing-signup-form.tsx`
+    - `components/forms/login-form.tsx`
+    - `components/public/sales-dealer-page.tsx`
+    - `components/public/sales-above-fold.tsx`
+    - `app/(public)/brand/[brandSlug]/page.tsx`
+    - `lib/seo.ts`
+    - `lib/env.ts`
+    - `middleware.ts`
+    - `.env.example`
+    - `prisma/seed.ts`
+  - Verification:
+    - Search repo: no `mobil360.web.id` left (except local `.env`), UI labels show MobilHub.
+    - Confirm `SUPABASE_STORAGE_BUCKET_NAME` is still `mobil360-images`.
+    - `npm run typecheck` and `npm test`.
+
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home
 - [ ] Leads from direct WhatsApp should be recorded into dashboard
@@ -99,14 +261,16 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 - [ ] Clarify custom domain pricing (“additional + Rp xxxx”)
 - [x] Re-theme Mobil360 to MobilHub-style (navy/blue + red CTA) across Home + Public Sales + Dashboard + add modern icon
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
-- [] add new menu 'Harga', diklik ke section harga
-- [ ] switch section jadi, Header > Hero > Keunggulan > Harga > Sales Pilihan > Daftar Sales > Footer
+- [X] add new menu 'Harga', diklik ke section harga
+- [X] switch section jadi, Header > Hero > Keunggulan > Harga > Sales Pilihan > Daftar Sales > Footer
+- [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
 
 #### Admin Dashboard
 - [x] Fix bug: sales not activated by admin but still accessible via public domain
 - [x] Fix bug: error when admin adds new sales
 - [ ] Show package period information in Admin → Sales Management
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-redblue.png
+- [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
 
 #### Sales Dashboard
 - [x] Replace infinity icon with text “Unlimited”
@@ -144,7 +308,45 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - `npm run typecheck` dan `npm test`.
   - [x] http://localhost:3000/dashboard/cars/new, Tambah Galeri foto ada error Invalid CSRF token
   - [x] http://localhost:3000/dashboard/cars/15, Edit image, lalu simpan ada error Gagal menyimpan data
-
+  - [x] https://www.mobil360.web.id/dashboard/cars/15, dibusiness package > Edit image, lalu simpan ada error Gagal menyimpan data pas insert data image ke 9
+  - [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
+  - [x] Add promo > Periksa kembali data promo.
+    - Root cause: validasi FE terlalu ketat (min title/description) dan error message terlalu generik.
+    - Fix:
+      - promo schema: trim + minimal 1 karakter + message spesifik.
+      - promo form: tampilkan field error pertama + baca error JSON dari API.
+    - Paths:
+      - `lib/validation.ts`
+      - `components/forms/promo-form.tsx`
+    - Verification steps:
+      - Buka `/dashboard/promos/new`, isi judul singkat (mis. "DP") + deskripsi, klik Simpan -> berhasil.
+      - Coba submit judul kosong/spasi -> muncul error spesifik.
+      - `npm run typecheck` dan `npm test`.
+  - [x] edit promo > 404 This page could not be found.
+        - Root cause: Next.js App Router params kadang berupa Promise; page promos/[id] membaca `params.id` langsung sehingga jadi `NaN` -> `notFound()`.
+        - Fix: `await params` sebelum parse id (konsisten dengan page lain di dashboard).
+        - Path: `app/(dashboard)/dashboard/(protected)/promos/[id]/page.tsx`
+        - Verification steps:
+          - Buka `/dashboard/promos` lalu klik Edit pada promo -> halaman edit tampil (tidak 404).
+          - `npm run typecheck` dan `npm test`.
+  #### P.0 - Sales Dashboard
+  - [x] - Lihat profil publik, dibuat open new tab
+  - [x] - Semua menu sidebar kiri dikasih icon sesuai kategorinya
+    - Paths:
+      - `app/(dashboard)/dashboard/(protected)/page.tsx`
+      - `components/layout/sidebar.tsx`
+      - `lib/constants.ts`
+    - Verification:
+      - Klik "Lihat profil publik" dari dashboard -> terbuka di tab baru.
+      - Sidebar desktop & mobile nav menampilkan icon sesuai menu.
+      - `npm run typecheck` dan `npm test`.
+  - [x] - https://mobilhub.id/dashboard/login ditambah logo  
+         R:\RDPA\Ryzens-hub\mobil360\public\img\logo-gradation-mobilhub
+    - Path: `app/(dashboard)/dashboard/login/page.tsx`
+    - Verification:
+      - Buka `/dashboard/login` dan pastikan logo MobilHub muncul di atas judul.
+      - `npm run typecheck` dan `npm test`.
+  
 
 #### Leads (Sales Follow-up) — Phase 1 (Basic)
 - [x] Add Lead Status field + UI:
@@ -169,7 +371,224 @@ Notes:
 - [x] Improve CTA text: “Hubungi langsung, silakan hubungi nomor di bawah”
 - [x] Change color text menu name like (Profil dll) to white and hover red (red like existing theme)
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
+- [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
+- [x] di mobile version, menu tidak muncul
+  - Fix: tambah mobile menu (horizontal scroll) untuk link section Profil/Katalog/Promo&Testimoni/Kontak.
+  - Path: `app/(public)/[salesSlug]/page.tsx`
+  - Verification steps:
+    - Buka public sales page di mobile width, menu section tampil dan bisa di-scroll.
+    - Tap menu -> scroll ke section yang benar.
+    - `npm run typecheck` dan `npm test`.
+- [x] di menu, hilangkan button Buat Profil Anda
+  - Fix: hapus CTA "Buat profil Anda" dari header public sales page.
+  - Path: `app/(public)/[salesSlug]/page.tsx`
+  - Verification steps:
+    - Buka public sales page -> header tidak menampilkan tombol "Buat profil Anda".
+    - `npm run typecheck` dan `npm test`.
+- [x] dimenu versi mobile, buat jadi hamburger menu
+  - Fix: ganti menu mobile jadi hamburger + overlay menu section.
+  - Paths:
+    - `components/public/sales-mobile-menu.tsx`
+    - `app/(public)/[salesSlug]/page.tsx`
+  - Verification steps:
+    - Buka public sales page di mobile width -> icon hamburger muncul.
+    - Tap hamburger -> menu muncul, tap item -> scroll ke section, tap backdrop/Esc -> menu tertutup.
+    - `npm run typecheck` dan `npm test`.
+    - [x] Refactor public sales profile page (responsive, mobile-first) so car listings appear immediately above-the-fold. UI/layout only: NO schema/API changes, keep existing data fetching.
+      - Fix: add new mobile-first above-the-fold layout with listing + sticky CTAs + message drawer; remove inline lead forms and disable floating WA.
+      - Paths:
+        - `components/public/sales-above-fold.tsx`
+        - `components/forms/lead-form.tsx`
+        - `app/(public)/[salesSlug]/page.tsx`
+      - Verification:
+        - Mobile & desktop first screen shows at least 1 car card.
+        - Sticky CTAs work (WA/Call/Message), Message opens drawer and "Tanya unit ini" pre-fills Minat mobil.
+        - No duplicated lead forms on page and no console errors.
+        - `npm run typecheck` and `npm test`.
 
+    GOAL
+    - First screen shows at least 1 car card on both mobile and desktop.
+    - Contact CTAs always accessible (sticky).
+
+    LAYOUT RULES
+
+    MOBILE (<=768px)
+    1) Compact header (max ~120px height):
+      - avatar + name + city + 1-line tagline
+      - primary CTA: WhatsApp
+      - secondary CTA: Call (icon/button)
+      - badges minimized
+    2) Immediately render "Unit tersedia (N)" + listing:
+      - 1-column cards, big image, price prominent
+      - quick filter chips row (Brand/Harga/Tahun/Transmisi) horizontal scroll
+    3) Sticky bottom bar:
+      - WhatsApp (primary), Call, Message
+      - Message opens bottom-sheet/drawer form (NOT inline on page)
+      - From each car card add "Tanya unit ini" => opens drawer and auto-fills Minat mobil
+    4) Move Promo/Testimoni/Contact details BELOW listing:
+      - Promo & Testimoni as accordion sections
+      - Remove any duplicated forms/contacts on page
+
+    DESKTOP (>=769px)
+    1) Top area: compact profile card (left) + sticky contact card (right):
+      - profile card: avatar/name/city/tagline + 2 CTA (WA primary, Call secondary)
+      - right sticky card: WhatsApp + Call + "Kirim pesan" button
+      - "Kirim pesan" opens modal (or right-side panel), not a full tall form above listing
+    2) Listing is main content directly under top area:
+      - grid 2–3 columns
+      - filters row above grid
+    3) Promo/Testimoni below listing (can be side-by-side sections), not above.
+
+    CLEANUP
+    - Remove duplicated contact/form blocks (only one form via drawer/modal + optional footer contact summary).
+    - Ensure HTML structure valid (no hydration issues).
+    - Keep existing components where possible: just reorganize, add Drawer/Modal component if needed.
+
+    DELIVER
+    - Files changed + brief notes
+    - Verify: first screen shows listing, sticky CTAs work, "Tanya unit ini" pre-fills form, no console hydration warnings.
+
+    - [x] Create/Refactor PUBLIC Sales Page to match Mobil360 theme but with UI structure inspired  
+     by Mobil123 dealer page (NOT copying exact design).
+      - Implemented dealer-style layout: sidebar profile + stats + sticky lead form, listing grid + filters, mobile sticky CTA bar + message drawer with prefill.
+      - Paths:
+        - `components/public/sales-dealer-page.tsx`
+        - `app/(public)/[salesSlug]/page.tsx`
+      - Verification:
+        - Open `/{salesSlug}` on mobile: listing appears first, bottom CTA sticks, "Pesan" opens drawer, "Kontak" pre-fills Minat mobil.
+        - Open `/{salesSlug}` on desktop: sidebar lead form is sticky and "Kontak" scrolls to form.
+        - Promo/Testimoni/Kontak sections still render below listing.
+        - `npm run typecheck` and `npm test`.
+
+      Target route:
+      - /{salesSlug} (existing public sales page)
+      Goal: first screen shows car listings grid + fast contact actions.
+
+      STRUCTURE (RESPONSIVE)
+
+      Desktop layout (>=1024px):
+      A) Top section
+      - Title: Sales/Dealer name (e.g. "Dicky" or "BYD Arista Bandung Suci" style)
+      - Small meta row: city + short address (if exists) + share button (optional)
+
+      B) 3-column main layout:
+      LEFT (sidebar, fixed width):
+      - “Lokasi” card: city + address + google maps link (if address exists)
+      - Contact card: WhatsApp (primary), Call (secondary), “Kirim pesan” (opens modal)
+      - Optional: badges/plan (small)
+
+      CENTER (main):
+      - Filter bar row:
+        - Merek (brand) dropdown/chips
+        - Model dropdown/chips (optional if data exists)
+        - Sort dropdown (Terbaru / Harga rendah / Harga tinggi)
+      - Listings grid:
+        - 3 columns cards (responsive 2–3)
+        - Card shows: main photo, price, title (year+brand+model), condition, km, transmission
+        - Card CTA: “Kontak” + “WhatsApp”
+        - Favorite/Save icon optional
+
+      RIGHT (optional narrow or hidden):
+      - If needed: sticky mini CTA or promo card. Otherwise omit to keep clean.
+
+      Mobile layout (<=1023px):
+      - Header compact: sales name + city + WhatsApp button
+      - Horizontal filter chips row (brand/model/sort)
+      - 1-column listing cards (big image)
+      - Sticky bottom bar: WhatsApp + Call + Message (Message opens bottom sheet form)
+      - Location shown as collapsible card near top
+
+      FUNCTIONAL REQUIREMENTS
+      - Listings must be above-the-fold (at least 1 card visible without scroll on common mobile).
+      - Filters/sort are client-side (based on initial list) unless server already supports query params.
+      - “Kontak/WhatsApp” buttons:
+        - WhatsApp opens wa.me with sales phone and optional prefilled text
+        - Message opens form; if opened from a listing card, auto-fill “Minat mobil”
+      - Remove duplicated contact forms/sections; keep only ONE message form (modal/drawer).
+
+      CONSTRAINTS
+      - Use Mobil360 Tailwind theme/components (cards/buttons).
+      - No schema changes, no new external APIs.
+      - Avoid hydration issues: don’t render relative time via Date.now() on SSR unless snapshot.
+
+      DELIVER
+      - Files changed
+      - Verify: /{salesSlug} shows listing grid first, filters work, sticky CTA works on mobile, no console errors.
+  - [x] edit mobil in http://localhost:3000/dashboard/cars/15
+      - Root cause: edit mobil melakukan banyak operasi image (reorder/update/create) dalam interactive transaction; di dev bisa kena default Prisma interactive transaction timeout lalu muncul error "Transaction not found".
+      - Fix: naikkan timeout transaction + validasi `id` param agar tidak memicu query invalid.
+      - Path: `app/api/cars/[id]/route.ts`
+      - Verification:
+        - Buka `/dashboard/cars/15`, edit gambar (reorder + tambah sampai limit plan), klik Simpan -> sukses tanpa error "Transaction not found".
+        - Call `/api/cars/invalid` -> `400 { error: "Invalid id" }`.
+        - `npm run typecheck` dan `npm test`.
+#### P.0 - Public Sales Page
+- [x] - Di versi desktop: Section listing mobil pindah ke bawah card header sales (jadi section 
+       kedua)
+- [x] - Di versi desktop: Card Unit tersedia, Testimoni, Promo Aktif, Kota, dipindah ke card atas 
+       yang ada whatsapp dan telepon (button whatsapp dan telepon dikecilin aja)
+- [x] - Section Hubungi Langsung dihilangkan saja, karna jadi double informasi dengan section header 
+       sales
+- [x] - Di versi desktop: form kirim pesan pindah kebawah section listing mobil (popup form tetap 
+       berjalan)
+- [x] - Button Kontak dan whatsapp (yang ada dilisting mobil) dipindah kedalam card mobil (button 
+      Kontak dikasih warna)
+- [x] - page sales dikasih background warna gradasi sesuai thema kita (navy & merah)
+  - Fix: desktop layout pakai header card + listing jadi section kedua; stats digabung di header; lead form pindah ke bawah listing + popup tetap ada; CTA buttons masuk ke dalam card mobil; background pakai gradasi navy+merah.
+  - Paths:
+    - `components/public/sales-dealer-page.tsx`
+    - `components/sales/car-card.tsx`
+    - `app/(public)/[salesSlug]/page.tsx`
+  - Verification:
+    - Desktop `/{salesSlug}`: header card tampil dulu, listing di bawahnya, form "Kirim pesan" di bawah listing, section "Hubungi langsung" tidak tampil.
+    - CTA "Kontak" (berwarna) + "WhatsApp" muncul di dalam card mobil.
+    - Background page terlihat gradasi navy & merah.
+    - `npm run typecheck` dan `npm test`.
+    #### P.0.1 - Public Sales Page
+    - [x] - di header card sales, Kirim pesan muncul popup aja, namun section form kirim pesan tetap 
+           ada
+    - [x] - Section listing mobil juga ditambah card aja dengan background putih dan dibuat menyatu 
+           dengan section filter listing mobil diatasnya
+    - [x] - section promo dibuat full width (taruh dibawah section listing mobil)
+    - [x] - section kirim pesan dipindah ke samping kiri Testimoni (jadi kiri testimoni, kanan form 
+           kirim pesan)
+    - [x] - kasih floating WA button (dengan animasi bounce smooth atau goyang-goyang)
+    - [x] - difooter: Powered by mobilhub.id jadi:
+           Powered by (logo mobilhub yang ada disini R:\RDPA\Ryzens-hub\mobil360\public\img\logo-gradation-mobilhub.png)
+    - [x] - section testimoni: jika tidak ada gambar, maka pakai gambar dummy user
+      - Paths:
+        - `components/public/sales-dealer-page.tsx`
+        - `app/(public)/[salesSlug]/page.tsx`
+      - Verification:
+        - Desktop `/{salesSlug}`: tombol "Kirim pesan" di header membuka popup; section form "Kirim pesan" tetap tampil (sebelah Testimoni).
+        - Listing+filter tampil dalam satu card putih.
+        - Promo full width di bawah listing; Testimoni kiri, form kanan.
+        - Floating WhatsApp muncul di desktop dan animasi berjalan.
+        - Footer menampilkan "Powered by" + logo gradation MobilHub.
+        - Testimoni tanpa foto menampilkan avatar dummy.
+        - `npm run typecheck` dan `npm test`.
+    - [x] - floating wa ganti jadi icon Whatsapp aja
+    #### P.0.2 - Public Sales Page
+    - [x] - di mobile version: tampilang listing dibuat 2 kolom aja
+    - [x] - di mobile version: jarak antara section card sales dan promo di dekatkan lagi
+    - [x] - di desktop version: popup form yang muncul saat klik kirim pesan/ Kontak, jangan ada 
+         slider up/down kanan
+    - [x] - di listing card mobil, jika salah satu mobil tidak mengisi warna, button kontak dan 
+         whatsapp jadi tidak sejajar antar card mobil, dibuat jadi sejajar
+    - [x] - rapihkan tampilan card listing khusus mobile (2 kolom): font/spacing lebih compact dan tombol WA tidak kepotong
+      - Paths:
+        - `components/public/sales-dealer-page.tsx`
+        - `components/sales/car-card.tsx`
+        - `app/(public)/[salesSlug]/page.tsx`
+      - Verification:
+        - Mobile `/{salesSlug}`: listing grid tampil 2 kolom.
+        - Jarak dari section sales (akhir SalesDealerPage) ke promo lebih rapat.
+        - Desktop: popup form tidak menampilkan scrollbar kanan (slider up/down).
+        - Listing cards: row CTA ("Kontak"/"WhatsApp") sejajar walaupun field `Warna` kosong.
+        - Mobile: tombol WhatsApp tampil sebagai "WA" (tidak terpotong) dan teks card lebih rapi.
+        - `npm run typecheck` dan `npm test`.
+    #### P.0.3 - Public Sales Page
+    - 
 ---
 
 ### P4 — Docs / Ops
@@ -199,3 +618,37 @@ A task is DONE only if:
 - 2025-12-14: Re-themed site to MobilHub-style navy/blue + red CTA (home/public/dashboard)
 - 2025-12-14: Updated public sales menu colors (white + red hover) and switched logos to new assets
 - 2025-12-17: Fixed intermittent `Invalid CSRF token` on image uploads by ensuring requests use the freshly fetched CSRF token (not stale state)
+- 2025-12-20: Added app loader pages (Next.js `loading.tsx`) using the shared `public/img/loader.svg`.
+- 2025-12-20: Fixed SSR crash on `/dashboard/promos/[id]` by validating params and guarding Prisma queries.
+- 2025-12-20: Fixed Turbopack dev invalid sourcemap warnings by running with `--disable-source-maps` (kept a webpack dev fallback script).
+- 2025-12-20: Fixed Add Promo client validation to be less strict and show specific field/API errors.
+- 2025-12-20: Fixed promo edit page 404 by awaiting App Router `params` before parsing id.
+- 2025-12-20: Fixed testimonials `[id]` API route to return `400` on missing/invalid id instead of throwing Prisma validation errors.
+- 2025-12-20: Fixed EditTestimonialPage to await route params and validate id before Prisma queries.
+- 2025-12-20: Improved Add Testimoni validation/error messages (show field error + surface API errors).
+- 2025-12-20: Widened Leads Status column so status text is readable.
+- 2025-12-20: Made dashboard mobile menu sticky.
+- 2025-12-20: Added icons to dashboard stats cards (cars/promos/testimonials/leads).
+- 2025-12-20: Styled dashboard "Edit" actions as buttons for consistency with "Hapus".
+- 2025-12-20: Changed dashboard WhatsApp button color to WhatsApp green.
+- 2025-12-20: Standardized all WhatsApp CTA buttons to official WhatsApp green (#25D366).
+- 2025-12-20: Fixed LeadsTable hydration mismatch by deferring time rendering until after hydration.
+- 2025-12-20: Added mobile menu on public sales page header.
+- 2025-12-20: Removed "Buat profil Anda" button from public sales page header.
+- 2025-12-20: Replaced public sales mobile menu with hamburger overlay.
+- 2025-12-20: Refactored public sales profile above-the-fold to show car listings immediately (mobile-first) with sticky CTAs and drawer message form.
+- 2025-12-20: Refactored public sales page to dealer-style layout (Mobil123-inspired structure) with sidebar lead form, client-side filters, and mobile sticky CTAs.
+- 2025-12-20: Fixed edit mobil image update transaction error by increasing Prisma interactive transaction timeout on `/api/cars/[id]`.
+- 2025-12-20: Added global favicon for all pages (home/dashboard/public) via `app/layout.tsx`.
+- 2025-12-20: Global branding refactor (Mobil360 → MobilHub, mobil360.web.id → mobilhub.id) without changing Supabase bucket config.
+- 2025-12-22: P0 Sales Dashboard: open public profile in new tab + add sidebar icons.
+- 2025-12-22: P0 Public Sales Page: desktop layout adjustments (header/stats/listing/form), move CTAs into car card, add navy+red gradient background, remove duplicate "Hubungi langsung" section.
+- 2025-12-22: P0.1 Public Sales Page: header message popup, listing card unification, promo full width, testimonial+form split, floating WhatsApp, footer powered-by logo, dummy testimonial avatar.
+- 2025-12-22: P0.1 Public Sales Page: changed floating WhatsApp CTA to icon-only button.
+- 2025-12-22: Added MobilHub logo to `/dashboard/login`.
+- 2025-12-22: P0.2 Public Sales Page: mobile 2-column listing, tighter promo spacing, hide popup scrollbar, align card CTAs.
+- 2025-12-22: P0.2 Public Sales Page: tidy mobile 2-column card layout (compact spacing + WA label).
+
+## Verification Steps (Manual)
+- Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.
+- Navigate Dashboard pages (e.g. `/dashboard/cars` ⇄ `/dashboard/leads`) and confirm loader appears on route transitions when data is loading.

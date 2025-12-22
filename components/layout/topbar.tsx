@@ -10,7 +10,7 @@ export default function Topbar({ user }: { user?: { email?: string | null; role?
       <div className="flex items-center justify-between px-4 py-3 lg:px-8">
         <div className="lg:hidden">
           <Link href="/dashboard" className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900">
-            <img src="/img/logo-redblue.png" alt="Mobil360" className="h-6 w-auto" />
+            <img src="/img/logo-gradation-mobilhub.png" alt="MobilHub" className="h-6 w-auto" />
           </Link>
         </div>
         <div className="flex items-center gap-4 text-sm text-slate-600">

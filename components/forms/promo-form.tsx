@@ -35,6 +35,16 @@ export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  async function safeJson(res: Response) {
+    const text = await res.text();
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const parsed = promoSchema.safeParse({
@@ -42,7 +52,14 @@ export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) 
       validUntil: form.validUntil || null
     });
     if (!parsed.success) {
-      setError("Periksa kembali data promo.");
+      const fieldErrors = parsed.error.flatten().fieldErrors;
+      const first =
+        fieldErrors.title?.[0] ||
+        fieldErrors.description?.[0] ||
+        fieldErrors.validUntil?.[0] ||
+        parsed.error.issues?.[0]?.message ||
+        "Periksa kembali data promo.";
+      setError(first);
       return;
     }
     setLoading(true);
@@ -54,7 +71,12 @@ export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) 
         headers: { "Content-Type": "application/json", "x-csrf-token": token },
         body: JSON.stringify({ ...parsed.data, csrfToken: token })
       });
-      if (!res.ok) throw new Error("Gagal menyimpan promo");
+      const data = await safeJson(res);
+      if (!res.ok) {
+        const msg =
+          data && typeof data === "object" && "error" in data ? (data as any).error : null;
+        throw new Error(msg || (typeof data === "string" ? data : "") || "Gagal menyimpan promo");
+      }
       router.push("/dashboard/promos");
       router.refresh();
     } catch (err: any) {

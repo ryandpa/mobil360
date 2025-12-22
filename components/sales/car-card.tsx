@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { formatCurrencyIDR } from "../../lib/utils";
 import { toSlug } from "../../lib/slug";
 import { CarImageSlider } from "./car-image-slider";
@@ -28,9 +28,10 @@ export type CarWithImages = {
 export interface CarCardProps {
   car: CarWithImages;
   showBrandLinks?: boolean;
+  actions?: ReactNode;
 }
 
-export default function CarCard({ car, showBrandLinks = true }: CarCardProps) {
+export default function CarCard({ car, showBrandLinks = true, actions }: CarCardProps) {
   const rawImages = [
     ...(car.imageUrl ? [{ url: car.imageUrl }] : []),
     ...(car.images?.map((img) => ({ url: img.url })) ?? [])
@@ -42,28 +43,28 @@ export default function CarCard({ car, showBrandLinks = true }: CarCardProps) {
   const detailHref = `/car/${car.id}-${carSlug}`;
 
   return (
-    <div className="card space-y-3">
+    <div className="card flex h-full flex-col gap-3">
       <a href={detailHref} className="block space-y-2 px-1 py-1">
         <CarImageSlider images={sliderImages} alt={`${car.brand} ${car.model} ${car.year}`} />
         <CarTitle car={car} />
       </a>
       <CarInfo car={car} showBrandLinks={showBrandLinks} />
+      {actions && <div className="mt-auto px-3 pb-3 sm:px-4 sm:pb-4">{actions}</div>}
     </div>
   );
 }
 
 function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: boolean }) {
   return (
-    <div className="space-y-1 px-4 py-3">
-      <p className="text-lg font-semibold text-slate-900">{car.name}</p>
-      <p className="text-xs uppercase tracking-wide text-slate-500">
+    <div className="flex-1 space-y-1 px-3 py-2 sm:px-4 sm:py-3">
+      <p className="hidden text-xs uppercase tracking-wide text-slate-500 sm:block">
         {car.brand} | {car.model} | {car.year}
       </p>
-      <p className="font-semibold text-blue-700">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
-      <p className="text-xs text-slate-600">Transmisi: {car.transmission}</p>
-      {car.color && <p className="text-xs text-slate-600">Warna: {car.color}</p>}
+      <p className="text-sm font-semibold text-blue-700 sm:text-base">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
+      <p className="text-[11px] text-slate-600 sm:text-xs">Transmisi: {car.transmission}</p>
+      <p className="text-[11px] text-slate-600 sm:text-xs">Warna: {car.color || "-"}</p>
       {car.description && <p className="text-sm text-slate-700 line-clamp-2">{car.description}</p>}
-      <p className="text-xs text-emerald-700">{car.isAvailable ? "Tersedia" : "Tidak tersedia"}</p>
+      <p className="text-[11px] text-emerald-700 sm:text-xs">{car.isAvailable ? "Tersedia" : "Tidak tersedia"}</p>
       {showBrandLinks && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           {car.brand && (
@@ -85,11 +86,11 @@ function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: 
 
 function CarTitle({ car }: { car: CarWithImages }) {
   return (
-    <div className="space-y-0.5 px-4 py-3">
-      <p className="text-sm font-semibold text-slate-900">
-        {car.brand} {car.model} {car.year}
+    <div className="space-y-0.5 px-3 py-2 sm:px-4 sm:py-3">
+      <p className="line-clamp-2 text-[13px] font-semibold text-slate-900 sm:text-lg">
+        {car.year} {car.brand} {car.model}
       </p>
-      <p className="text-xs text-slate-600">{car.name}</p>
+      <p className="line-clamp-2 text-xs text-slate-600 sm:text-sm">{car.name}</p>
     </div>
   );
 }

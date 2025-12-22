@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const baseSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  ROOT_DOMAIN: z.string().min(1).default("mobil360.web.id"),
+  ROOT_DOMAIN: z.string().min(1).default("mobilhub.id"),
   NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),

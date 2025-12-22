@@ -2,6 +2,7 @@ import Link from "next/link";
 import Card from "../../../../../components/ui/card";
 import Button from "../../../../../components/ui/button";
 import DeleteButton from "../../../../../components/forms/delete-button";
+import LinkButton from "../../../../../components/ui/link-button";
 import { prisma } from "../../../../../lib/prisma";
 import { formatDate } from "../../../../../lib/utils";
 import { requireAuth } from "../../../../../lib/auth";
@@ -53,9 +54,7 @@ export default async function PromosPage() {
                   <td className="px-3 py-2 text-slate-700">{promo.description}</td>
                   <td className="px-3 py-2 text-slate-700">{promo.validUntil ? formatDate(promo.validUntil) : "-"}</td>
                   <td className="px-3 py-2 text-right space-x-2">
-                    <Link href={`/dashboard/promos/${promo.id}`} className="text-blue-600 hover:text-blue-700">
-                      Edit
-                    </Link>
+                    <LinkButton href={`/dashboard/promos/${promo.id}`}>Edit</LinkButton>
                     <DeleteButton url={`/api/promos/${promo.id}`} label="Hapus" />
                   </td>
                 </tr>

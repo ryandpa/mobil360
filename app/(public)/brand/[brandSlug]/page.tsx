@@ -74,7 +74,7 @@ export default async function BrandPage({ params }: { params: Promise<{ brandSlu
           <div className="container space-y-4">
             <h1 className="text-3xl font-bold text-slate-900">Mobil {brandName}</h1>
             <p className="text-sm text-slate-600">
-              Katalog mobil {brandName} yang dipasarkan oleh sales terpercaya di Mobil360.
+              Katalog mobil {brandName} yang dipasarkan oleh sales terpercaya di MobilHub.
             </p>
             <p className="text-xs text-slate-500">Total unit: {cars.length}</p>
           </div>

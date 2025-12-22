@@ -1,8 +1,8 @@
 export const siteConfig = {
-  name: "Mobil360",
-  domain: "mobil360.web.id",
-  baseUrl: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mobil360.web.id").replace(/\/+$/, ""),
-  defaultTitle: "Mobil360 - Platform Profil Sales Mobil",
+  name: "MobilHub",
+  domain: "mobilhub.id",
+  baseUrl: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mobilhub.id").replace(/\/+$/, ""),
+  defaultTitle: "MobilHub - Platform Profil Sales Mobil",
   defaultDescription: "Platform untuk profil sales mobil dan katalog mobil di berbagai kota di Indonesia.",
   defaultOgImage: "/images/og-default.jpg"
 };

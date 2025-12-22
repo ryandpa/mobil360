@@ -43,7 +43,7 @@ export default function LoginForm() {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="sales@mobil360.id"
+          placeholder="sales@mobilhub.id"
           required
         />
       </div>

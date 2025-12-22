@@ -6,7 +6,17 @@ import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { leadSchema } from "../../lib/validation";
 
-export default function LeadForm({ salesId, source }: { salesId: number; source: string }) {
+export default function LeadForm({
+  salesId,
+  source,
+  prefill,
+  prefillNonce
+}: {
+  salesId: number;
+  source: string;
+  prefill?: { carInterest?: string; message?: string } | null;
+  prefillNonce?: number;
+}) {
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -93,6 +103,15 @@ export default function LeadForm({ salesId, source }: { salesId: number; source:
     };
     loadCsrf();
   }, []);
+
+  useEffect(() => {
+    if (!prefill || !prefillNonce) return;
+    setForm((prev) => ({
+      ...prev,
+      carInterest: typeof prefill.carInterest === "string" ? prefill.carInterest : prev.carInterest,
+      message: typeof prefill.message === "string" ? prefill.message : prev.message
+    }));
+  }, [prefillNonce, prefill]);
 
   return (
     <form className="space-y-3" onSubmit={handleSubmit}>

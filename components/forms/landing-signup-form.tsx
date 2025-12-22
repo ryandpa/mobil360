@@ -164,7 +164,7 @@ export default function LandingSignupForm() {
                   </p>
                   <p>
                     Silakan kirim bukti pembayaran ke{" "}
-                    <span className="font-semibold text-slate-900">admin Mobil360</span>{" "}
+                    <span className="font-semibold text-slate-900">admin MobilHub</span>{" "}
                     untuk aktivasi akun.
                   </p>
                 </div>
@@ -174,7 +174,7 @@ export default function LandingSignupForm() {
                   href="https://wa.me/6287881965858"
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-[#1EBE5D] focus:outline-none focus:ring-2 focus:ring-[#25D366]/40"
                 >
                   {/* WA icon (inline svg) */}
                   <svg
@@ -186,7 +186,7 @@ export default function LandingSignupForm() {
                   >
                     <path d="M20.52 3.48A11.91 11.91 0 0 0 12.02 0C5.4 0 .02 5.38.02 12c0 2.12.55 4.2 1.6 6.03L0 24l6.14-1.6A11.93 11.93 0 0 0 12.02 24C18.64 24 24 18.62 24 12a11.9 11.9 0 0 0-3.48-8.52Zm-8.5 18.52c-1.93 0-3.82-.5-5.49-1.45l-.4-.23-3.65.95.97-3.55-.26-.41A9.93 9.93 0 0 1 2.02 12c0-5.51 4.49-10 10-10 2.67 0 5.18 1.04 7.07 2.93A9.93 9.93 0 0 1 22.02 12c0 5.51-4.49 10-10 10Zm5.48-7.52c-.3-.15-1.77-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.96 1.17-.18.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.8-1.49-1.79-1.66-2.09-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.68-1.63-.93-2.24-.24-.58-.49-.5-.68-.51h-.58c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.2 5.08 4.48.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.08-.12-.28-.2-.58-.35Z" />
                   </svg>
-                  Chat Admin Mobil360 di WhatsApp
+                  Chat Admin MobilHub di WhatsApp
                 </a>
               </div>
             </div>

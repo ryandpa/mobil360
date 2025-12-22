@@ -17,10 +17,37 @@ async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: bo
   return car?.salesId === salesId;
 }
 
+function normalizeIncomingImages(images: { id?: number; url: string; order?: number }[]) {
+  const cleaned = images
+    .filter((img) => Boolean(img?.url))
+    .map((img) => ({
+      id: img.id ? Number(img.id) : undefined,
+      url: img.url,
+      order: typeof img.order === "number" ? img.order : undefined
+    }));
+
+  const hasOrder = cleaned.some((img) => typeof img.order === "number");
+  const sorted = hasOrder
+    ? [...cleaned].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    : cleaned;
+
+  const seen = new Set<string>();
+  const deduped: typeof sorted = [];
+  for (const img of sorted) {
+    const key = img.id ? `id:${img.id}` : `url:${img.url}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(img);
+  }
+
+  return deduped;
+}
+
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const api = createApiResponder(req);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
+  if (!Number.isInteger(id) || id <= 0) return api.json({ error: "Invalid id" }, { status: 400 });
 
   const car = await prisma.car.findUnique({
     where: { id },
@@ -33,97 +60,130 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const api = createApiResponder(req);
-  const session = await getServerSession(authOptions);
-  const { id: idParam } = await context.params;
-  const id = Number(idParam);
+  try {
+    const session = await getServerSession(authOptions);
+    const { id: idParam } = await context.params;
+    const id = Number(idParam);
+    if (!Number.isInteger(id) || id <= 0) return api.json({ error: "Invalid id" }, { status: 400 });
 
-  if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
 
-  const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin");
-  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
+    const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin");
+    if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
 
-  const body = await req.json();
-  if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
-    return api.json({ error: "Invalid CSRF token" }, { status: 400 });
-  }
-
-  const parsed = carSchema.safeParse(body);
-  if (!parsed.success) {
-    return api.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
-
-  const car = await prisma.car.findUnique({ where: { id }, include: { sales: true, images: true } });
-  if (!car) return api.json({ error: "Not found" }, { status: 404 });
-
-  // plan limit for images
-  const _planConfig = getPlanConfigForSales(car.sales); // kept (even if unused) for future checks
-  const maxImages = getMaxCarImagesForSales(car.sales);
-
-  const incomingImages: { id?: number; url: string; order?: number }[] = body.images || [];
-  if (incomingImages.length > maxImages) {
-    return api.json(
-      { error: `You reached the image limit for your plan (${maxImages} images).` },
-      { status: 400 }
-    );
-  }
-
-  if (body.images) {
-    const incomingIds = Array.from(
-      new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : [])))
-    );
-
-    if (incomingIds.length) {
-      const ownedCount = await prisma.carImage.count({
-        where: { carId: id, id: { in: incomingIds } }
-      });
-      if (ownedCount !== incomingIds.length) {
-        return api.json({ error: "Invalid car image id" }, { status: 400 });
-      }
+    const body = await req.json();
+    if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
+      return api.json({ error: "Invalid CSRF token" }, { status: 400 });
     }
-  }
 
-  const updated = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    const updatedCar = await tx.car.update({
-      where: { id },
-      data: parsed.data
-    });
+    const parsed = carSchema.safeParse(body);
+    if (!parsed.success) {
+      return api.json({ error: parsed.error.flatten() }, { status: 400 });
+    }
+
+    const car = await prisma.car.findUnique({ where: { id }, include: { sales: true, images: true } });
+    if (!car) return api.json({ error: "Not found" }, { status: 404 });
+
+    // plan limit for images
+    const _planConfig = getPlanConfigForSales(car.sales); // kept (even if unused) for future checks
+    const maxImages = getMaxCarImagesForSales(car.sales);
+
+    const incomingImages: { id?: number; url: string; order?: number }[] = normalizeIncomingImages(body.images || []);
+    if (incomingImages.length > maxImages) {
+      return api.json(
+        { error: `You reached the image limit for your plan (${maxImages} images).` },
+        { status: 400 }
+      );
+    }
 
     if (body.images) {
-      const idsToKeep = Array.from(
-        new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : [])))
-      );
+      const incomingIds = Array.from(new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : []))));
 
-      await tx.carImage.deleteMany({
-        where: { carId: id, NOT: { id: { in: idsToKeep.length ? idsToKeep : [0] } } }
-      });
-
-      for (const [idx, img] of incomingImages.entries()) {
-        if (img.id) {
-          await tx.carImage.update({
-            where: { id: Number(img.id) },
-            data: { url: img.url, order: idx }
-          });
-          continue;
-        }
-
-        await tx.carImage.create({
-          data: { carId: id, url: img.url, order: idx }
+      if (incomingIds.length) {
+        const ownedCount = await prisma.carImage.count({
+          where: { carId: id, id: { in: incomingIds } }
         });
+        if (ownedCount !== incomingIds.length) {
+          return api.json({ error: "Invalid car image id" }, { status: 400 });
+        }
       }
     }
 
-    const images = await tx.carImage.findMany({
-      where: { carId: id },
-      orderBy: { order: "asc" }
-    });
+    const updated = await prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+      const updatedCar = await tx.car.update({
+        where: { id },
+        data: parsed.data
+      });
 
-    return { ...updatedCar, images };
-  });
+      if (body.images) {
+        const idsToKeep = Array.from(new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : []))));
 
-  revalidatePath("/");
-  revalidatePath(`/${car.sales.slug}`);
+        await tx.carImage.deleteMany({
+          where: { carId: id, NOT: { id: { in: idsToKeep.length ? idsToKeep : [0] } } }
+        });
 
-  return api.json(updated);
+        // Avoid transient (carId, order) collisions if DB has unique constraints by
+        // first moving kept existing images into a high "temp" order range.
+        const TEMP_OFFSET = 100000;
+        const finalOrderById = new Map<number, number>();
+        for (const [idx, img] of incomingImages.entries()) {
+          if (img.id) finalOrderById.set(Number(img.id), idx);
+        }
+
+        const keptExisting = incomingImages.filter((img) => img.id);
+        for (const img of keptExisting) {
+          const finalOrder = finalOrderById.get(Number(img.id));
+          if (finalOrder === undefined) continue;
+          await tx.carImage.update({
+            where: { id: Number(img.id) },
+            data: { url: img.url, order: TEMP_OFFSET + finalOrder }
+          });
+        }
+
+        for (const [idx, img] of incomingImages.entries()) {
+          if (!img.id) {
+            await tx.carImage.create({
+              data: { carId: id, url: img.url, order: idx }
+            });
+          }
+        }
+
+        for (const img of keptExisting) {
+          const finalOrder = finalOrderById.get(Number(img.id));
+          if (finalOrder === undefined) continue;
+          await tx.carImage.update({
+            where: { id: Number(img.id) },
+            data: { order: finalOrder }
+          });
+        }
+      }
+
+      const images = await tx.carImage.findMany({
+        where: { carId: id },
+        orderBy: { order: "asc" }
+      });
+
+      return { ...updatedCar, images };
+      },
+      // Edit car can reorder/update many images; in dev this can hit the default 5s interactive transaction timeout.
+      { maxWait: 5000, timeout: 20000 }
+    );
+
+    revalidatePath("/");
+    revalidatePath(`/${car.sales.slug}`);
+
+    return api.json(updated);
+  } catch (err: any) {
+    const message =
+      typeof err?.message === "string"
+        ? err.message
+        : "Gagal menyimpan data (server error)";
+
+    // Prisma errors are often not returned as JSON unless caught explicitly.
+    console.error("[cars/:id PATCH] error:", err);
+    return api.json({ error: message }, { status: 500 });
+  }
 }
 
 export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -131,6 +191,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
+  if (!Number.isInteger(id) || id <= 0) return api.json({ error: "Invalid id" }, { status: 400 });
 
   if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
   if (!(await requireCsrfFromRequest(req))) {

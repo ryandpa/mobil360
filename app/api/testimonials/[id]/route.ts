@@ -19,8 +19,13 @@ export async function GET(
 ) {
   const api = createApiResponder(req);
   const { id } = await context.params;
+  const numericId = Number(id);
 
-  const testimonial = await prisma.testimonial.findUnique({ where: { id: Number(id) } });
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    return api.json({ error: "Invalid id" }, { status: 400 });
+  }
+
+  const testimonial = await prisma.testimonial.findUnique({ where: { id: numericId } });
   if (!testimonial) return api.json({ error: "Not found" }, { status: 404 });
   return api.json(testimonial);
 }
@@ -35,6 +40,9 @@ export async function PATCH(
   const numericId = Number(id);
 
   if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    return api.json({ error: "Invalid id" }, { status: 400 });
+  }
 
   const allowed = await ownsTestimonial(numericId, session.user.salesId, session.user.role === "admin");
   if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
@@ -66,6 +74,9 @@ export async function DELETE(
   if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
   if (!(await requireCsrfFromRequest(req))) {
     return api.json({ error: "Invalid CSRF token" }, { status: 400 });
+  }
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    return api.json({ error: "Invalid id" }, { status: 400 });
   }
 
   const allowed = await ownsTestimonial(numericId, session.user.salesId, session.user.role === "admin");

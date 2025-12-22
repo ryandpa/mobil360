@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbo --disable-source-maps",
+    "dev:webpack": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "prisma:generate": "prisma generate",

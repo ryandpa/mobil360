@@ -64,7 +64,7 @@ const PACKAGES = [
       "Maksimal 50 listing mobil",
       "Maksimal 10 foto per mobil",
       "Promo katalog aktif",
-      "Custom subdomain (namasales.mobil360)",
+      "Custom subdomain (namasales.mobilhub)",
       "Prioritas tampilan katalog",
       "Dashboard Leads lengkap",
       "Follow-up lead langsung dari dashboard",
@@ -302,10 +302,10 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
             {/* Logo */}
           <Link href="/" className="hover:opacity-90 transition flex items-center">
             <Image
-                src="/img/logo-white.png"
-                alt="Mobil360 Logo"
-                width={100}       // sesuaikan
-                height={12}       // sesuaikan
+                src="/img/logo-white-mobilhub-new.png"
+                alt="MobilHub Logo"
+                width={150}       // sesuaikan
+                height={18}       // sesuaikan
                 priority
             />
             </Link>
@@ -437,7 +437,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
                 Tingkatkan <span className="text-[var(--m360-royal-purple)]">peluang closing</span> dengan profil penjualan yang <span className="text-[var(--m360-royal-purple)]">rapi & profesional.</span>
               </h1>
               <p className="text-base text-[var(--m360-cool-grey)]">
-                Mobil360 membantu sales mobil di Indonesia membangun branding personal, menampilkan stok mobil, promo, dan menerima
+                MobilHub membantu sales mobil di Indonesia membangun branding personal, menampilkan stok mobil, promo, dan menerima
                 leads via form atau WhatsApp. Fokus jualan, bukan urus teknis.
               </p>
               <div className="flex flex-wrap gap-3">
@@ -480,7 +480,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
 
           <div className="relative z-10 space-y-4 rounded-[32px] px-6 py-5">
             <p className="text-sm font-semibold text-[var(--m360-royal-purple)] mb-0.5">
-                Dashboard Mobil360
+                Dashboard MobilHub
             </p>
             <h3 className="text-xl font-bold text-[var(--m360-royal-purple)]">
               Pantau stok &amp; leads real-time
@@ -531,7 +531,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
                 Sales pilihan
                 </p>
                 <h2 className="mt-1 text-2xl font-bold text-[var(--m360-deep-black)]">
-                Contoh profil Mobil360
+                Contoh profil MobilHub
                 </h2>
                 <p className="mt-1 text-sm text-[var(--m360-cool-grey)]">
                 Tampilkan branding personal lengkap dengan katalog dan promo terbaik Anda.
@@ -646,7 +646,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
           <div className="container space-y-6">
             <div className="text-center space-y-2">
               <p className="text-sm font-semibold uppercase tracking-wide text-[var(--m360-royal-purple)]">Keunggulan</p>
-              <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">Kenapa pilih Mobil360?</h2>
+              <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">Kenapa pilih MobilHub?</h2>
               <p className="text-sm text-[var(--m360-cool-grey)]">
                 Branding personal, katalog rapi, dan leads yang mudah di-follow up.
               </p>
@@ -850,7 +850,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
       <footer className="bg-[var(--m360-dark-purple)] py-8 text-white">
         <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-white/85">
           <div>
-            <p className="text-lg font-semibold text-white">Mobil360</p>
+            <p className="text-lg font-semibold text-white">MobilHub</p>
             <p className="text-sm">Platform profil sales mobil dengan katalog, promo, dan leads terintegrasi.</p>
           </div>
           <div className="flex gap-4 text-sm">

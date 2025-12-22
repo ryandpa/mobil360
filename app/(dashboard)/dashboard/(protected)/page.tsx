@@ -6,6 +6,94 @@ import { prisma } from "../../../../lib/prisma";
 import { requireAuth } from "../../../../lib/auth";
 import { getPlanConfigForSales, getEffectivePlan, PLAN_CONFIGS } from "../../../../lib/planConfig";
 
+const ICON_CLASS = "h-5 w-5";
+
+const icons = {
+  cars: (
+    <svg viewBox="0 0 24 24" fill="none" className={ICON_CLASS} aria-hidden="true">
+      <path
+        d="M4 13.5V17a2 2 0 0 0 2 2h.5a1.5 1.5 0 0 0 3 0h5a1.5 1.5 0 0 0 3 0H18a2 2 0 0 0 2-2v-3.5M6.5 13.5h11M7 9.5 8.1 6.8A2 2 0 0 1 10 5.5h4a2 2 0 0 1 1.9 1.3L17 9.5M6 9.5h12M7.25 15.25h.5M16.25 15.25h.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  promos: (
+    <svg viewBox="0 0 24 24" fill="none" className={ICON_CLASS} aria-hidden="true">
+      <path
+        d="M7 7h10v5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M7 10h10"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 14.5v5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.5 19.5h5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  testimonials: (
+    <svg viewBox="0 0 24 24" fill="none" className={ICON_CLASS} aria-hidden="true">
+      <path
+        d="M7 10.5c0-2.5 2-4.5 4.5-4.5h1c2.5 0 4.5 2 4.5 4.5v6a1.5 1.5 0 0 1-1.5 1.5H9L6 21v-3.5a1.5 1.5 0 0 1-1.5-1.5v-5.5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.5 11.5h5M9.5 14h3.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  leads: (
+    <svg viewBox="0 0 24 24" fill="none" className={ICON_CLASS} aria-hidden="true">
+      <path
+        d="M16 18.5c0-2.2-1.8-4-4-4s-4 1.8-4 4"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19 8.5h3M20.5 7v3"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+} as const;
+
 export default async function DashboardPage() {
   const session = await requireAuth();
   const salesId = session.user.role === "admin" ? undefined : session.user.salesId;
@@ -34,7 +122,7 @@ export default async function DashboardPage() {
           <p className="text-sm text-slate-600">Pantau katalog, promo, testimoni, dan leads terbaru.</p>
         </div>
         {sales && (
-          <Link href={`/${sales.slug}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+          <Link href={`/${sales.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
             Lihat profil publik →
           </Link>
         )}
@@ -68,10 +156,10 @@ export default async function DashboardPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Total Mobil" value={cars} />
-        <Stat label="Promo Aktif" value={promos} />
-        <Stat label="Testimoni" value={testimonials} />
-        <Stat label="Leads Terbaru" value={leads.length} />
+        <Stat label="Total Mobil" value={cars} icon={icons.cars} />
+        <Stat label="Promo Aktif" value={promos} icon={icons.promos} />
+        <Stat label="Testimoni" value={testimonials} icon={icons.testimonials} />
+        <Stat label="Leads Terbaru" value={leads.length} icon={icons.leads} />
       </div>
 
       <Card>

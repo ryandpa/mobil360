@@ -22,16 +22,16 @@ export const carSchema = z.object({
 });
 
 export const promoSchema = z.object({
-  title: z.string().min(3).max(140),
-  description: z.string().min(5).max(800),
-  validUntil: z.string().optional().nullable()
+  title: z.string().trim().min(1, "Judul wajib diisi").max(140),
+  description: z.string().trim().min(1, "Deskripsi wajib diisi").max(800),
+  validUntil: z.string().trim().optional().nullable()
 });
 
 export const testimonialSchema = z.object({
-  customerName: z.string().min(2).max(100),
-  message: z.string().min(5).max(600),
-  rating: z.coerce.number().int().min(1).max(5),
-  photoUrl: z.string().url().optional().nullable()
+  customerName: z.string().trim().min(2, "Nama minimal 2 karakter").max(100),
+  message: z.string().trim().min(5, "Pesan minimal 5 karakter").max(600),
+  rating: z.coerce.number().int().min(1, "Rating minimal 1").max(5, "Rating maksimal 5"),
+  photoUrl: z.string().trim().url("URL foto tidak valid").optional().nullable()
 });
 
 export const leadSchema = z.object({

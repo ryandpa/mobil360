@@ -3,7 +3,7 @@
 import { ButtonHTMLAttributes } from "react";
 import { cn } from "../../lib/utils";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "whatsapp";
 
 export default function Button({
   className,
@@ -14,7 +14,8 @@ export default function Button({
     primary: "bg-[var(--m360-primary)] text-white hover:opacity-90",
     secondary: "bg-slate-100 text-slate-800 hover:bg-slate-200",
     ghost: "bg-transparent text-slate-800 hover:bg-slate-100",
-    danger: "bg-red-600 text-white hover:bg-red-700"
+    danger: "bg-red-600 text-white hover:bg-red-700",
+    whatsapp: "bg-[#25D366] text-white hover:bg-[#1EBE5D] focus-visible:ring-[#25D366]/40"
   };
 
   return (

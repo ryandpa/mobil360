@@ -4,6 +4,7 @@ import Button from "../../../../../components/ui/button";
 import { prisma } from "../../../../../lib/prisma";
 import { formatCurrencyIDR } from "../../../../../lib/utils";
 import DeleteButton from "../../../../../components/forms/delete-button";
+import LinkButton from "../../../../../components/ui/link-button";
 import { requireAuth } from "../../../../../lib/auth";
 import { getPlanConfigForSales } from "../../../../../lib/planConfig";
 
@@ -63,9 +64,7 @@ export default async function CarsPage() {
                   <td className="px-3 py-2 text-slate-700">{car.transmission}</td>
                   <td className="px-3 py-2 text-slate-700">{car.isAvailable ? "Tersedia" : "Tidak tersedia"}</td>
                   <td className="px-3 py-2 text-right space-x-2">
-                    <Link href={`/dashboard/cars/${car.id}`} className="text-blue-600 hover:text-blue-700">
-                      Edit
-                    </Link>
+                    <LinkButton href={`/dashboard/cars/${car.id}`}>Edit</LinkButton>
                     <DeleteButton url={`/api/cars/${car.id}`} label="Hapus" />
                   </td>
                 </tr>

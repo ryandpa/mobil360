@@ -6,14 +6,20 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
-  title: "Mobil360 | Platform Sales Mobil Indonesia",
-  description: "Profil sales, katalog mobil, promo, testimoni, dan lead tanpa fitur kredit."
+  title: "MobilHub | Platform Sales Mobil Indonesia",
+  description: "Profil sales, katalog mobil, promo, testimoni, dan lead tanpa fitur kredit.",
+  icons: {
+    icon: [{ url: "/img/favicon-gradation.png", type: "image/png" }],
+    apple: [{ url: "/img/favicon-gradation.png", type: "image/png" }]
+  }
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <head>
+        <link rel="icon" href="/img/favicon.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/img/favicon-gradation.png" />
         {process.env.NEXT_PUBLIC_GA_ID && (
           <>
             <Script

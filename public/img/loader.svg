@@ -1,0 +1,66 @@
+
+<svg
+  width="120"
+  height="120"
+  viewBox="0 0 44 44"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-label="Loading"
+  role="img"
+>
+  <defs>
+    <linearGradient id="mobil360-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF3040" />
+      <stop offset="50%" stop-color="#C020A8" />
+      <stop offset="100%" stop-color="#005DFF" />
+    </linearGradient>
+  </defs>
+
+  <style>
+    .spinner {
+      transform-origin: 50% 50%;
+      animation: mobil360-rotate 1s linear infinite;
+    }
+
+    .spinner-track {
+      stroke: #dcdcdc;
+      opacity: 0.4;
+    }
+
+    @keyframes mobil360-rotate {
+      0% {
+        transform: rotate(0deg);
+        stroke-dasharray: 1, 150;
+        stroke-dashoffset: 0;
+      }
+      50% {
+        stroke-dasharray: 90, 150;
+        stroke-dashoffset: -35;
+      }
+      100% {
+        transform: rotate(360deg);
+        stroke-dasharray: 90, 150;
+        stroke-dashoffset: -124;
+      }
+    }
+  </style>
+
+  <circle
+    class="spinner-track"
+    cx="22"
+    cy="22"
+    r="18"
+    fill="none"
+    stroke-width="4"
+  />
+
+  <circle
+    class="spinner"
+    cx="22"
+    cy="22"
+    r="18"
+    fill="none"
+    stroke="url(#mobil360-gradient)"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+</svg>

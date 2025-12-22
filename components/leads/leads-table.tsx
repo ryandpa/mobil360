@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Button from "../ui/button";
 import Select from "../ui/select";
 import { useCsrfToken } from "../lib/use-csrf-token";
@@ -42,15 +42,34 @@ function timeAgo(dateIso: string) {
   return `${sec}d lalu`;
 }
 
+function formatDateTime(iso: string) {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "-";
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  }).format(d);
+}
+
 const STATUS_OPTIONS = ["NEW", "CONTACTED", "FOLLOW_UP", "DEAL", "LOST"] as const satisfies ReadonlyArray<LeadStatus>;
 
 export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
   const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
   const [leads, setLeads] = useState<LeadRow[]>(initialLeads);
+  const [hydrated, setHydrated] = useState(false);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "">("");
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const queryString = useMemo(() => {
     const qs = new URLSearchParams();
@@ -107,7 +126,7 @@ export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }
 
   const contactViaWhatsApp = async (lead: LeadRow) => {
     const waPhone = normalizeWaPhone(lead.phone);
-    const text = `Halo ${lead.name}, terima kasih sudah menghubungi via Mobil360. Saya ingin follow up ${
+    const text = `Halo ${lead.name}, terima kasih sudah menghubungi via MobilHub. Saya ingin follow up ${
       lead.carInterest ? `terkait ${lead.carInterest}` : "kebutuhan mobil Anda"
     }.`;
     const url = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}` : "";
@@ -155,7 +174,7 @@ export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }
               <th className="px-3 py-2">Kontak</th>
               <th className="px-3 py-2">Minat</th>
               <th className="px-3 py-2">Sumber</th>
-              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2 w-[180px]">Status</th>
               <th className="px-3 py-2">Last contacted</th>
               <th className="px-3 py-2">Masuk</th>
               <th className="px-3 py-2">Aksi</th>
@@ -172,7 +191,7 @@ export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }
                 </td>
                 <td className="px-3 py-2 text-slate-700">{lead.carInterest || "-"}</td>
                 <td className="px-3 py-2 text-slate-700">{lead.source}</td>
-                <td className="px-3 py-2">
+                <td className="px-3 py-2 w-[180px]">
                   <Select
                     value={lead.status}
                     onChange={(e) => patchLead({ id: lead.id, status: e.target.value as LeadStatus })}
@@ -185,13 +204,18 @@ export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }
                   </Select>
                 </td>
                 <td className="px-3 py-2 text-slate-700">
-                  {lead.lastContactedAt ? timeAgo(lead.lastContactedAt) : "-"}
+                  {hydrated && lead.lastContactedAt ? timeAgo(lead.lastContactedAt) : "-"}
                 </td>
                 <td className="px-3 py-2 text-slate-700">
-                  {new Date(lead.createdAt).toLocaleString("id-ID")}
+                  {hydrated ? formatDateTime(lead.createdAt) : "-"}
                 </td>
                 <td className="px-3 py-2">
-                  <Button type="button" className="px-3 py-1 text-xs" onClick={() => contactViaWhatsApp(lead)}>
+                  <Button
+                    type="button"
+                    variant="whatsapp"
+                    className="px-3 py-1 text-xs"
+                    onClick={() => contactViaWhatsApp(lead)}
+                  >
                     WhatsApp
                   </Button>
                 </td>

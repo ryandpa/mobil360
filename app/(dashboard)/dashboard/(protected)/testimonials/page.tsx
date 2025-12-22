@@ -2,6 +2,7 @@ import Link from "next/link";
 import Card from "../../../../../components/ui/card";
 import Button from "../../../../../components/ui/button";
 import DeleteButton from "../../../../../components/forms/delete-button";
+import LinkButton from "../../../../../components/ui/link-button";
 import { prisma } from "../../../../../lib/prisma";
 import { requireAuth } from "../../../../../lib/auth";
 import { getPlanConfigForSales } from "../../../../../lib/planConfig";
@@ -55,9 +56,7 @@ export default async function TestimonialsPage() {
                   <td className="px-3 py-2 text-slate-700">{item.rating} / 5</td>
                   <td className="px-3 py-2 text-slate-700">{item.message}</td>
                   <td className="px-3 py-2 text-right space-x-2">
-                    <Link href={`/dashboard/testimonials/${item.id}`} className="text-blue-600 hover:text-blue-700">
-                      Edit
-                    </Link>
+                    <LinkButton href={`/dashboard/testimonials/${item.id}`}>Edit</LinkButton>
                     <DeleteButton url={`/api/testimonials/${item.id}`} label="Hapus" />
                   </td>
                 </tr>
