@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CarCard, { type CarWithImages } from "../sales/car-card";
 import LeadForm from "../forms/lead-form";
 
@@ -26,16 +26,22 @@ function carInterestLabel(car: CarWithImages) {
 
 export default function SalesDealerPage({
   sales,
-  cars,
+  salesSlug,
   whatsappMessage
 }: {
   sales: SalesSummary;
-  cars: CarWithImages[];
+  salesSlug: string;
   whatsappMessage: string;
 }) {
   const [messageOpen, setMessageOpen] = useState(false);
   const [prefillNonce, setPrefillNonce] = useState(0);
   const [prefill, setPrefill] = useState<{ carInterest?: string; message?: string } | null>(null);
+
+  const [cars, setCars] = useState<CarWithImages[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [brand, setBrand] = useState<string>("all");
   const [transmission, setTransmission] = useState<string>("all");
@@ -104,6 +110,84 @@ export default function SalesDealerPage({
     };
   }, [messageOpen]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const started = performance.now();
+      setLoadingInitial(true);
+      setLoadError(null);
+      try {
+        const res = await fetch(`/api/public/sales/${encodeURIComponent(salesSlug)}/cars?limit=12`, {
+          cache: "force-cache"
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(json?.error || "Gagal memuat listing");
+        if (cancelled) return;
+        setCars(Array.isArray(json?.items) ? json.items : []);
+        setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
+
+        if (process.env.NEXT_PUBLIC_PERF_LOG === "1") {
+          const ms = performance.now() - started;
+          // eslint-disable-next-line no-console
+          console.log("[perf] public sales initial cars fetch", { ms: Math.round(ms), count: json?.items?.length ?? 0 });
+        }
+      } catch (e: any) {
+        if (cancelled) return;
+        setLoadError(e?.message || "Gagal memuat listing");
+      } finally {
+        if (cancelled) return;
+        setLoadingInitial(false);
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [salesSlug]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setLoadError(null);
+    try {
+      const url = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars?limit=12&cursor=${encodeURIComponent(nextCursor)}`;
+      const res = await fetch(url, { cache: "force-cache" });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || "Gagal memuat listing");
+      const newItems: CarWithImages[] = Array.isArray(json?.items) ? json.items : [];
+      setCars((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        const merged = prev.slice();
+        for (const c of newItems) if (!seen.has(c.id)) merged.push(c);
+        return merged;
+      });
+      setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
+    } catch (e: any) {
+      setLoadError(e?.message || "Gagal memuat listing");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const skeletonCards = (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
+          <div className="aspect-video w-full rounded-xl bg-slate-200/70" />
+          <div className="mt-3 space-y-2">
+            <div className="h-4 w-5/6 rounded bg-slate-200/70" />
+            <div className="h-4 w-2/3 rounded bg-slate-200/70" />
+            <div className="h-4 w-1/2 rounded bg-slate-200/70" />
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="h-9 rounded-xl bg-slate-200/70" />
+              <div className="h-9 rounded-xl bg-slate-200/70" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   const listing = (
     <section id="katalog" className="space-y-4">
       <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
@@ -162,55 +246,84 @@ export default function SalesDealerPage({
         </p>
 
         <div className="mt-4">
-          {filteredCars.length === 0 ? (
+          {loadingInitial ? (
+            skeletonCards
+          ) : loadError ? (
+            <div className="rounded-2xl bg-white p-4 text-sm text-slate-700 ring-1 ring-slate-100">
+              <p className="font-semibold text-slate-900">Gagal memuat listing</p>
+              <p className="mt-1 text-xs text-slate-500">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200"
+              >
+                Coba lagi
+              </button>
+            </div>
+          ) : filteredCars.length === 0 ? (
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-6 text-sm text-slate-600 ring-1 ring-slate-100">
               Tidak ada unit untuk filter ini.
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-              {filteredCars.map((car) => {
-                const carInterest = carInterestLabel(car);
-                const waCarHref =
-                  sales.whatsapp
-                    ? `https://wa.me/${sales.whatsapp}?text=${encodeURIComponent(
-                        `Halo ${sales.name}, saya tertarik dengan ${carInterest}.`
-                      )}`
-                    : null;
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+                {filteredCars.map((car) => {
+                  const carInterest = carInterestLabel(car);
+                  const waCarHref =
+                    sales.whatsapp
+                      ? `https://wa.me/${sales.whatsapp}?text=${encodeURIComponent(
+                          `Halo ${sales.name}, saya tertarik dengan ${carInterest}.`
+                        )}`
+                      : null;
 
-                return (
-                  <CarCard
-                    key={car.id}
-                    car={car}
-                    showBrandLinks={false}
-                    actions={
-                      <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openMessage(carInterest)}
-                      className="rounded-xl bg-[var(--m360-primary)] px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--m360-magenta-glow)] sm:px-3 sm:text-sm"
-                    >
-                      Kontak
-                    </button>
-                    {waCarHref ? (
-                      <a
-                        href={waCarHref}
-                        className="rounded-xl bg-[#25D366] px-2.5 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#1EBE5D] sm:px-3 sm:text-sm"
-                      >
-                        <span className="sm:hidden">WA</span>
-                        <span className="hidden sm:inline">WhatsApp</span>
-                      </a>
-                    ) : (
-                      <span className="rounded-xl bg-slate-100 px-2.5 py-2 text-center text-xs font-semibold text-slate-400 sm:px-3 sm:text-sm">
-                        <span className="sm:hidden">WA</span>
-                        <span className="hidden sm:inline">WhatsApp</span>
-                      </span>
-                    )}
-                  </div>
-                }
-              />
-                );
-              })}
-            </div>
+                  return (
+                    <CarCard
+                      key={car.id}
+                      car={car}
+                      showBrandLinks={false}
+                      actions={
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openMessage(carInterest)}
+                            className="rounded-xl bg-[var(--m360-primary)] px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--m360-magenta-glow)] sm:px-3 sm:text-sm"
+                          >
+                            Kontak
+                          </button>
+                          {waCarHref ? (
+                            <a
+                              href={waCarHref}
+                              className="rounded-xl bg-[#25D366] px-2.5 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#1EBE5D] sm:px-3 sm:text-sm"
+                            >
+                              <span className="sm:hidden">WA</span>
+                              <span className="hidden sm:inline">WhatsApp</span>
+                            </a>
+                          ) : (
+                            <span className="rounded-xl bg-slate-100 px-2.5 py-2 text-center text-xs font-semibold text-slate-400 sm:px-3 sm:text-sm">
+                              <span className="sm:hidden">WA</span>
+                              <span className="hidden sm:inline">WhatsApp</span>
+                            </span>
+                          )}
+                        </div>
+                      }
+                    />
+                  );
+                })}
+              </div>
+
+              {nextCursor && (
+                <div className="mt-5 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-100 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    {loadingMore ? "Memuat..." : "Muat lebih banyak"}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

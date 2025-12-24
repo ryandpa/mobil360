@@ -179,6 +179,141 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 - [ ] Reduce cold-start / heavy server work (sharp, middleware, auth checks)
 - [ ] Add bundle analysis + reduce client JS further where possible
 
+### P1.0 - Performance Public Sales Page
+- [x] Make Public Sales Page feel instant (skeleton + optimized listing API + caching + image lazy + perf logs)
+  - Fix:
+    - Remove server-side overfetch of `sales.cars` (avoid `include: { cars: { include: images } }` on page render).
+    - Add public cars API with cursor pagination + minimal select + cache headers.
+    - Add route segment skeleton loader for `/[salesSlug]`.
+    - Prevent mass image preloads by disabling `priority` on listing cards and forcing 1 image per card.
+    - Add optional perf logs (server + client) behind env flags.
+  - Paths:
+    - `app/(public)/[salesSlug]/page.tsx`
+    - `app/(public)/[salesSlug]/loading.tsx`
+    - `app/api/public/sales/[salesSlug]/cars/route.ts`
+    - `components/sales/car-card.tsx`
+    - `components/sales/car-image-slider.tsx`
+  - Env flags:
+    - Server: `PERF_LOG=1`
+    - Client: `NEXT_PUBLIC_PERF_LOG=1`
+  - Verification steps:
+    - Open `/{salesSlug}` and confirm skeleton grid appears immediately (no long spinner).
+    - DevTools > Network: first fetch hits `/api/public/sales/{salesSlug}/cars?limit=12`, response includes `Cache-Control: public, max-age=60, s-maxage=60, stale-while-revalidate=300`.
+    - Click "Muat lebih banyak" and confirm more items append and `nextCursor` advances.
+    - DevTools > Network: listing cards do not preload all images at once (no `priority` preloads).
+    - Run `npm run typecheck` and `npm test`.
+    You are Codex working inside the Mobil360 repo. Goal: make Public Sales Page feel instant by fixing slow loader + slow data. Implement: non-blocking first paint (skeleton), faster API query (limit/select/index-friendly order), caching (revalidate + HTTP cache), image optimizations (thumbnail + lazy), and basic performance instrumentation.
+
+    SCOPE (do all, end-to-end):
+    1) UX: Replace long spinning loader with skeleton cards and progressive rendering.
+    2) Data: Optimize public listings query (pagination, minimal select, avoid heavy includes).
+    3) Cache: Add server/cache strategy so repeated visits are fast.
+    4) Images: Ensure cards load small thumbnails, lazy load, avoid downloading full photos.
+    5) Measure: Add simple timing logs for API + server render to confirm improvements.
+
+    CONSTRAINTS:
+    - No scope creep outside public sales listing + API endpoint + thumbnail usage.
+    - Keep existing UI theme; only adjust loader/skeleton and listing fetch behavior.
+    - Must be production-safe and not break SEO.
+
+    TASKS (IMPLEMENTATION DETAILS):
+
+    A) PUBLIC SALES PAGE — INSTANT FIRST PAINT
+    - If using Next.js App Router:
+      - Add /app/(public)/sales/loading.tsx (or correct route) rendering skeleton grid (8–12 cards).
+      - Use <Suspense> around listings component so layout/header/filter render immediately.
+      - Ensure page does NOT block on fetching listings before returning HTML if possible; prefer RSC streaming.
+    - If using Pages Router:
+      - Render skeleton while SWR/React Query fetches client-side, OR server-render first chunk then hydrate.
+
+    Skeleton spec:
+    - Grid same as card layout (mobile 1 col, md 2, lg 3/4).
+    - Card skeleton includes: image block, title line, price line, meta line.
+    - Remove indefinite spinner; if you keep spinner, show only for <300ms then skeleton.
+
+    B) API / DB QUERY OPTIMIZATION
+    Find public listings API route/handler (e.g. /api/public/listings or route.ts).
+    Refactor query:
+    - Default limit: 12 (configurable via query param `limit` with max cap 24).
+    - Pagination: cursor-based:
+      - accept `cursor` (listing id or createdAt+id) and return `nextCursor`.
+    - Order: index-friendly orderBy `createdAt desc` (or `updatedAt desc`) and ensure DB index exists.
+    - MINIMAL SELECT: only return fields needed for cards:
+      - id, title/name, price, year, brand, model, city, createdAt, slug
+      - thumbnailUrl OR one photo only: photos: { take: 1, select: { url, width, height, blurDataUrl } }
+    - Avoid returning all photos, all relations, or large text fields.
+
+    Add indexes via Prisma schema if missing:
+    - Listing: @@index([createdAt]), @@index([status, createdAt]) if filtering by status/public
+    - If filtering by salesId/subdomain: @@index([salesId, createdAt])
+
+    C) CACHING STRATEGY
+    - For server fetch (Next):
+      - Use fetch with `{ next: { revalidate: 60 } }` for public listing data.
+    - For API route:
+      - Set HTTP caching headers:
+        - `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`
+      - Ensure it’s safe: only for public data (no auth).
+    - If you already have an internal fetch wrapper, add these options there.
+
+    D) IMAGE OPTIMIZATION (BIG IMPACT)
+    - Ensure listing cards use Next/Image with:
+      - `sizes` set properly for responsive
+      - `loading="lazy"` (default) + `placeholder="blur"` when blurDataUrl exists
+    - Ensure cards use thumbnail sized asset, not original:
+      - If you store images: create/use `thumbnailUrl` (e.g. from storage transform or pre-generated).
+      - If you can’t transform now: at least request smaller size via provider params (Cloudinary/imgix/etc).
+    - Never load more than 1 image per card on initial grid.
+    - Confirm network payload: thumbnails should be small (<100–200KB typical).
+
+    E) PERFORMANCE INSTRUMENTATION (LIGHTWEIGHT)
+    - Add timing logs in API route:
+      - `db_ms`, `total_ms`, and `count`.
+    - Add timing in server component/page:
+      - measure fetch duration.
+    - Only log in development OR behind an env flag `PERF_LOG=1`.
+
+    ACCEPTANCE CRITERIA (VERIFY):
+    1) Public sales page shows skeleton grid immediately (no long spinner).
+    2) API returns within ~200–500ms locally for limit=12 (or faster than before), and payload is smaller (confirm in DevTools).
+    3) Repeat reload should be faster due to cache (verify response headers include s-maxage and revalidate behavior).
+    4) Network: no full-size images loaded for cards; only thumbnails.
+    5) Pagination works: `nextCursor` returns and loading more appends items without blocking.
+
+    DELIVERABLES:
+    - Code changes with clear commits.
+    - Update any relevant docs or comments.
+    - Provide a short “Verification Steps” section in PR description:
+      - DevTools screenshots not needed; just steps and expected numbers.
+
+    Now implement it. Start by locating the public sales route/page and the public listings API endpoint, then apply changes A–E. Ensure TypeScript types are correct and add small helper types for cursor pagination.
+   - [x] image listing mobil jadi tidak muncul
+     - Root cause: listing memakai Supabase `render/image` thumbnail URL; jika fitur image transform belum aktif, request 404 sehingga gambar kosong.
+     - Fix: fallback otomatis ke URL original jika thumbnail render gagal (`onError` -> use original).
+     - Path: `components/sales/car-image-slider.tsx`
+     - Verification:
+       - Buka `/{salesSlug}` dan pastikan foto di kartu mobil muncul (baik thumbnail berhasil maupun fallback ke original).
+       - DevTools Network: jika endpoint `/storage/v1/render/image/...` 404, gambar tetap muncul dari `/storage/v1/object/public/...`.
+    ### P1.0.1 - Performance Public Sales Page
+      - [x] oke set juga perubahan di public sales page barusan ke detailpagenya (berarti tidak 
+            pakai loader svg kaya sekarang)
+        - Fix: add route-level skeleton loader for public car detail so it doesn't use the global SVG spinner.
+        - Path: `app/(public)/car/[carIdAndSlug]/loading.tsx`
+        - Verification:
+          - Open `/car/{id}-{slug}` with slow 3G throttling and confirm skeleton renders (no SVG spinner).
+      - [x] fix slider sekarang jadi hilang, ganti model slider dengan style yang modern dan ketika 
+            di mobile version bisa di geser pakai jari
+        - Root cause: slider controls used garbled characters and lacked touch-friendly swipe UX.
+        - Fix: replace slider with modern scroll-snap carousel + dots; swipe works naturally on mobile; keep thumbnail fallback behavior.
+        - Path: `components/sales/car-image-slider.tsx`
+        - Verification:
+          - Open `/car/{id}-{slug}` and swipe the image area; dots update and desktop arrows work on `sm+`.
+      - [x] loader skeleton masih tidak sesuai dengan bentuk section aslinya, kamu sesuaikan dengan 
+            bentuk asli section yang sebenarnya
+        - Fix: refactor `/{salesSlug}` loading UI to match real sections (header, profile, filters, listing grid, promo/testimoni blocks).
+        - Path: `app/(public)/[salesSlug]/loading.tsx`
+        - Verification:
+          - Open `/{salesSlug}` with throttling and confirm skeleton layout matches the page structure (not just plain cards).
 ---
 
 ### P2 — Reliability & Quality
@@ -648,6 +783,9 @@ A task is DONE only if:
 - 2025-12-22: Added MobilHub logo to `/dashboard/login`.
 - 2025-12-22: P0.2 Public Sales Page: mobile 2-column listing, tighter promo spacing, hide popup scrollbar, align card CTAs.
 - 2025-12-22: P0.2 Public Sales Page: tidy mobile 2-column card layout (compact spacing + WA label).
+- 2025-12-24: P1.0 Public Sales Page performance (skeleton loading, public cars API pagination + cache headers, prevent mass image preloads, optional perf logs).
+- 2025-12-24: Fix listing car images not showing by falling back to original image when Supabase thumbnail render fails.
+- 2025-12-24: P1.0.1 public perf polish (detail page skeleton loader, swipeable carousel slider, sales page skeleton matched to real sections).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.

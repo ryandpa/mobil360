@@ -1,32 +1,52 @@
 import { notFound } from "next/navigation";
 import SalesDealerPage from "../../../components/public/sales-dealer-page";
 import SalesMobileMenu from "../../../components/public/sales-mobile-menu";
-import { CarWithImages } from "../../../components/sales/car-card";
 import LeadForm from "../../../components/forms/lead-form";
 import SEOHead from "../../../components/seo/seo-head";
 import { prisma } from "../../../lib/prisma";
 import { absoluteUrl } from "../../../lib/seo";
 import { formatDate } from "../../../lib/utils";
 
-export const revalidate = 30;
+export const revalidate = 60;
 
 export default async function SalesProfilePage({ params }: { params: Promise<{ salesSlug: string }> }) {
   const { salesSlug } = await params;
 
+  const started = performance.now();
   const sales = await prisma.sales.findFirst({
     where: { slug: salesSlug, paymentStatus: "paid" },
-    include: {
-      cars: {
-        where: { isAvailable: true },
+    select: {
+      id: true,
+      name: true,
+      city: true,
+      dealership: true,
+      bio: true,
+      photoUrl: true,
+      whatsapp: true,
+      phone: true,
+      slug: true,
+      promos: {
         orderBy: { createdAt: "desc" },
-        include: { images: { orderBy: { order: "asc" } } }
+        select: { id: true, title: true, description: true, validUntil: true, createdAt: true }
       },
-      promos: { orderBy: { createdAt: "desc" } },
-      testimonials: { orderBy: { createdAt: "desc" } }
+      testimonials: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, photoUrl: true, customerName: true, rating: true, message: true, createdAt: true }
+      }
     }
   });
 
   if (!sales) notFound();
+
+  const carsCount = await prisma.car.count({
+    where: { salesId: sales.id, isAvailable: true }
+  });
+
+  if (process.env.PERF_LOG === "1") {
+    const ms = performance.now() - started;
+    // eslint-disable-next-line no-console
+    console.log("[perf] public sales page (server) sales+counts", { ms: Math.round(ms), salesSlug });
+  }
 
   const cityLabel = sales.city ? ` ${sales.city}` : "";
   const title = `Sales Mobil${cityLabel} - ${sales.name}`;
@@ -119,9 +139,9 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               phone: sales.phone,
               promosCount: sales.promos.length,
               testimonialsCount: sales.testimonials.length,
-              carsCount: sales.cars.length
+              carsCount
             }}
-            cars={sales.cars as unknown as CarWithImages[]}
+            salesSlug={sales.slug}
             whatsappMessage={whatsappMessage}
           />
 

@@ -39,13 +39,20 @@ export default function CarCard({ car, showBrandLinks = true, actions }: CarCard
   const sliderImages = rawImages.filter(
     (img, index, self) => self.findIndex((x) => x.url === img.url) === index
   );
+  const primaryImage = sliderImages.slice(0, 1);
   const carSlug = toSlug(`${car.brand} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
   const detailHref = `/car/${car.id}-${carSlug}`;
 
   return (
     <div className="card flex h-full flex-col gap-3">
       <a href={detailHref} className="block space-y-2 px-1 py-1">
-        <CarImageSlider images={sliderImages} alt={`${car.brand} ${car.model} ${car.year}`} />
+        <CarImageSlider
+          images={primaryImage}
+          alt={`${car.brand} ${car.model} ${car.year}`}
+          priority={false}
+          thumbWidth={720}
+          sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 50vw"
+        />
         <CarTitle car={car} />
       </a>
       <CarInfo car={car} showBrandLinks={showBrandLinks} />
