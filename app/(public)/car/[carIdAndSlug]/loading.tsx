@@ -1,50 +1,132 @@
-function Line({ className }: { className: string }) {
-  return <div className={`rounded bg-slate-200/70 ${className}`} />;
-}
-
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[var(--m360-bg-soft)]">
+    <div className="bg-[var(--m360-bg-soft)] overflow-x-hidden">
       <section className="py-10">
-        <div className="container grid gap-8 lg:grid-cols-2 animate-pulse">
-          <div className="space-y-4">
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-200/70" />
-            <div className="flex flex-wrap gap-2">
-              <div className="h-7 w-24 rounded-full bg-slate-200/70" />
-              <div className="h-7 w-28 rounded-full bg-slate-200/70" />
-              <div className="h-7 w-20 rounded-full bg-slate-200/70" />
-              <div className="h-7 w-24 rounded-full bg-slate-200/70" />
-            </div>
-          </div>
+        <div className="container min-w-0">
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 animate-pulse">
+            {/* Row A: header + gallery */}
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+              <div className="p-6">
+                <div className="h-3 w-20 rounded bg-slate-200" />
+                <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-2">
+                    <div className="h-7 w-72 max-w-full rounded bg-slate-200" />
+                    <div className="h-4 w-48 max-w-full rounded bg-slate-200" />
+                  </div>
+                  <div className="hidden sm:block">
+                    <div className="h-10 w-28 rounded-xl bg-slate-200" />
+                  </div>
+                </div>
+                <div className="mt-3 h-6 w-56 max-w-full rounded bg-slate-200" />
+                <div className="mt-3 h-4 w-44 max-w-full rounded bg-slate-200" />
+              </div>
 
-          <div className="space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-            <div className="space-y-2">
-              <Line className="h-3 w-24" />
-              <Line className="h-8 w-5/6" />
-              <Line className="h-6 w-1/2" />
-              <Line className="h-4 w-2/3" />
-            </div>
+              <div className="px-6 pb-6">
+                {/* Mobile: slider skeleton */}
+                <div className="w-full min-w-0 space-y-2 lg:hidden">
+                  <div className="aspect-video w-full overflow-hidden rounded-3xl bg-slate-200" />
+                  <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {Array.from({ length: 8 }).map((_, idx) => (
+                      <div key={idx} className="h-16 w-16 shrink-0 rounded-2xl bg-slate-200" />
+                    ))}
+                  </div>
+                </div>
 
-            <div className="space-y-2">
-              <Line className="h-5 w-40" />
-              <Line className="h-4 w-full" />
-              <Line className="h-4 w-11/12" />
-              <Line className="h-4 w-4/5" />
-            </div>
-
-            <div className="space-y-3 rounded-xl bg-[var(--m360-bg-soft)] p-4 ring-1 ring-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-full bg-slate-200/70" />
-                <div className="space-y-2">
-                  <Line className="h-4 w-28" />
-                  <Line className="h-3 w-20" />
+                {/* Desktop: grid skeleton */}
+                <div className="hidden grid-cols-2 gap-2 lg:grid lg:grid-cols-[2fr_1fr_1fr] lg:grid-rows-2">
+                  <div className="col-span-2 aspect-video overflow-hidden rounded-3xl bg-slate-200 lg:col-span-1 lg:row-span-2" />
+                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
+                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
+                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
+                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <div className="h-10 flex-1 rounded-lg bg-slate-200/70" />
-                <div className="h-10 flex-1 rounded-lg bg-slate-200/70" />
+            </div>
+
+            {/* Row B: main content */}
+            <div className="space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
+              {/* Quick specs scroller skeleton */}
+              <div className="relative min-w-0">
+                <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <div key={idx} className="shrink-0 min-w-[170px] rounded-2xl bg-[var(--m360-bg-soft)] px-3 py-2.5 ring-1 ring-slate-100">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-8 w-8 rounded-xl bg-slate-200" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="h-3 w-16 rounded bg-slate-200" />
+                          <div className="h-4 w-24 rounded bg-slate-200" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <Line className="h-4 w-40" />
+
+              {/* About skeleton */}
+              <div className="space-y-2">
+                <div className="h-5 w-40 rounded bg-slate-200" />
+                <div className="space-y-2">
+                  <div className="h-4 w-full rounded bg-slate-200" />
+                  <div className="h-4 w-11/12 rounded bg-slate-200" />
+                  <div className="h-4 w-10/12 rounded bg-slate-200" />
+                </div>
+              </div>
+
+              {/* Tabs skeleton */}
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <div className="h-9 w-32 rounded-xl bg-slate-200" />
+                  <div className="h-9 w-28 rounded-xl bg-slate-200" />
+                  <div className="h-9 w-28 rounded-xl bg-slate-200" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-4 w-full rounded bg-slate-200" />
+                  <div className="h-4 w-10/12 rounded bg-slate-200" />
+                  <div className="h-4 w-9/12 rounded bg-slate-200" />
+                </div>
+              </div>
+
+              {/* Mobile share placeholder */}
+              <div className="sm:hidden">
+                <div className="h-11 w-full rounded-xl bg-slate-200" />
+              </div>
+            </div>
+
+            {/* Sidebar skeleton */}
+            <div className="lg:col-start-2">
+              <div className="space-y-4">
+                <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-full bg-slate-200" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="h-4 w-40 max-w-full rounded bg-slate-200" />
+                      <div className="h-3 w-24 max-w-full rounded bg-slate-200" />
+                      <div className="h-3 w-32 max-w-full rounded bg-slate-200" />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <div className="h-10 flex-1 rounded-lg bg-slate-200" />
+                    <div className="h-10 flex-1 rounded-lg bg-slate-200" />
+                  </div>
+                  <div className="h-3 w-44 rounded bg-slate-200" />
+                  <div className="h-3 w-40 rounded bg-slate-200" />
+                </div>
+
+                <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                  <div className="h-4 w-52 max-w-full rounded bg-slate-200" />
+                  <div className="mt-3 space-y-2">
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <div key={idx} className="flex min-w-0 items-center gap-3 rounded-xl p-2">
+                        <div className="h-16 w-16 shrink-0 rounded-xl bg-slate-200" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="h-4 w-full rounded bg-slate-200" />
+                          <div className="h-3 w-24 rounded bg-slate-200" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

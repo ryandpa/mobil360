@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "../../../../../../lib/prisma";
 import { createApiResponder } from "../../../../../../lib/observability";
+import { parsePowertrain, parseVehicleCondition } from "../../../../../../lib/car-enums";
 
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 24;
@@ -37,6 +38,11 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
 
   const limit = clampLimit(url.searchParams.get("limit"));
   const cursor = parseCursor(url.searchParams.get("cursor"));
+  const conditionParam = url.searchParams.get("condition");
+  const powertrainParam = url.searchParams.get("powertrain");
+
+  const condition = parseVehicleCondition(conditionParam ?? undefined) ?? null;
+  const powertrain = parsePowertrain(powertrainParam ?? undefined) ?? null;
 
   const sales = await prisma.sales.findFirst({
     where: { slug: salesSlug, paymentStatus: "paid" },
@@ -52,6 +58,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
     where: {
       salesId: sales.id,
       isAvailable: true,
+      ...(condition ? { vehicleCondition: condition } : {}),
+      ...(powertrain ? { powertrain } : {}),
       ...(cursor
         ? {
             OR: [
@@ -70,7 +78,12 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
       model: true,
       year: true,
       priceOtr: true,
+      vehicleCondition: true,
+      powertrain: true,
+      mileageKm: true,
+      engineCapacityCc: true,
       transmission: true,
+      passengerCount: true,
       color: true,
       imageUrl: true,
       isAvailable: true,
@@ -99,6 +112,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
       salesSlug,
       limit,
       cursor: cursor ? "1" : "0",
+      condition: condition ?? "ALL",
+      powertrain: powertrain ?? "ALL",
       count: items.length,
       db_ms: Math.round(dbMs),
       total_ms: Math.round(totalMs)

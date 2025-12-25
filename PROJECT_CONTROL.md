@@ -314,6 +314,158 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
         - Path: `app/(public)/[salesSlug]/loading.tsx`
         - Verification:
           - Open `/{salesSlug}` with throttling and confirm skeleton layout matches the page structure (not just plain cards).
+      ### P1.1 - Performance Dashboard sales & admin
+      - [x] Replace dashboard/public spinners with structure-aware skeleton loaders (composable sections)
+        - Fix:
+          - Add reusable skeleton primitives + section skeletons (`FilterBar`, `ListingGrid`, `KPIWidgets`, `Table` with column-accurate widths).
+          - Replace protected dashboard spinner loaders with structure-aware skeletons (summary, cars table, leads table, admin sales, unpaid sales).
+          - Keep business logic untouched (render-only/loading states).
+        - Paths:
+          - `components/ui/skeleton.tsx`
+          - `components/ui/skeletons.tsx`
+          - `app/(public)/[salesSlug]/loading.tsx`
+          - `app/(dashboard)/dashboard/(protected)/loading.tsx`
+          - `app/(dashboard)/dashboard/(protected)/cars/loading.tsx`
+          - `app/(dashboard)/dashboard/(protected)/leads/loading.tsx`
+          - `app/(dashboard)/dashboard/(protected)/sales/loading.tsx`
+          - `app/(dashboard)/dashboard/(protected)/admin/sales-unpaid/loading.tsx`
+        - Verification:
+          - Navigate `/dashboard`, `/dashboard/cars`, `/dashboard/leads`, `/dashboard/sales`, `/dashboard/admin/sales-unpaid` with throttling and confirm skeletons match real layout/columns (no long spinner, minimal CLS).
+          - `npm run typecheck` and `npm test`.
+          You are Codex working inside the CURRENT repo/project. Implement skeleton loaders that MATCH the real page sections (structure-aware skeleton), so the UI looks identical in layout while data is loading. Do not change business logic.
+
+          GOAL:
+          - Replace long spinner with “section-accurate” skeletons for:
+            1) Public Sales Page (listing grid)
+            2) Sales Dashboard (KPIs + listings table + leads table)
+            3) Admin Dashboard (KPIs + large tables)
+          - Skeleton must follow the real layout: same spacing, card/table shapes, header/filter bars, and responsive breakpoints.
+
+          RULES:
+          - Skeletons must be composable: per-section (filters, KPI, table, grid).
+          - Use existing design tokens/components (Tailwind/shadcn UI/etc). Do not introduce a new design system.
+          - Keep content height stable to avoid layout shift (CLS). The skeleton must reserve the same space as loaded content.
+          - No logic change. Only rendering/loading states.
+
+          IMPLEMENTATION:
+
+          A) CREATE REUSABLE SKELETON COMPONENTS
+          Create components (or adapt existing ones) that mirror real UI:
+          1) SkeletonFilterBar:
+            - Mimic actual filter row: search input pill + 2–4 dropdown chips + sort + view toggle if exists.
+          2) SkeletonListingCard:
+            - Same card container as real listing card
+            - Image area ratio matches real (e.g. 16:9 or 4:3)
+            - Title line, price line, meta line(s), and badge placeholders if real card has badges.
+          3) SkeletonListingGrid:
+            - Uses same grid classes as real page.
+            - Render 8–12 SkeletonListingCard depending on breakpoint (mobile fewer).
+          4) SkeletonKPIWidgets:
+            - Render same KPI widget grid (count matches real, e.g. 3–6 boxes).
+          5) SkeletonTable:
+            - Header row placeholders matching real columns width
+            - 8–12 body rows, each with cell placeholders sized like real text
+            - Optional first column thumbnail placeholder if table shows images.
+
+          Use existing Skeleton primitive if available (e.g. shadcn Skeleton). If not, implement a minimal one with pulse animation.
+
+          B) PUBLIC SALES PAGE — STRUCTURE-AWARE SKELETON
+          - Identify actual public sales page layout sections (example):
+            1) Page header (title + subtitle)
+            2) Filter bar (search + dropdowns)
+            3) Listing grid
+            4) Pagination / “Load more”
+          - Implement loading state:
+            - Next.js App Router: add route-level loading.tsx that renders:
+              - Header (real text optional) + SkeletonFilterBar + SkeletonListingGrid + SkeletonPagination
+            - Ensure skeleton uses EXACT same container widths/padding as real page.
+          - If list loads via Suspense: wrap listing component with <Suspense fallback={<SkeletonListingGrid/>}>.
+
+          C) SALES DASHBOARD — STRUCTURE-AWARE SKELETON
+          - Identify real dashboard sections:
+            1) Header (page title + actions)
+            2) KPI row (widgets)
+            3) Listings table section (filters + table)
+            4) Leads section (tabs/filters + table)
+          - Implement:
+            - loading.tsx renders same layout with:
+              - SkeletonKPIWidgets (same count/columns)
+              - SkeletonTable for listings (same columns)
+              - SkeletonTable for leads (same columns)
+            - If sections load independently, use multiple Suspense boundaries:
+              - KPIs fallback SkeletonKPIWidgets
+              - Listings fallback SkeletonTable(columns=listings)
+              - Leads fallback SkeletonTable(columns=leads)
+
+          D) ADMIN DASHBOARD — STRUCTURE-AWARE SKELETON
+          - Same as sales but admin often has:
+            - larger tables, extra filters, date range picker
+          - Skeleton must mirror admin’s filter row(s) + table columns.
+          - If there are tabs (Users/Listings/Payments/etc), each tab gets its own skeleton that matches that tab layout.
+
+          E) COLUMN-ACCURATE TABLE SKELETONS (IMPORTANT)
+          - Do not use generic random widths. Match column widths to real table:
+            - If columns are: Photo | Title | Price | Status | Updated | Actions
+            - Skeleton header cells must map 1:1 and body cells must reserve similar width.
+          - Implement `SkeletonTable({ columns: Array<{ key, widthClass, hasAvatar?, lines? }> })`
+            - widthClass examples: "w-24", "w-40", "w-32", "w-16"
+            - hasAvatar/thumbnail placeholder for first cell where applicable
+            - lines for multi-line cells (title + subtitle)
+          - Use the same table wrapper, padding, borders, and row height as real table.
+
+          F) RESPONSIVE BEHAVIOR
+          - Skeleton counts adjust by breakpoint:
+            - Mobile: 6 cards
+            - md+: 8 cards
+            - lg+: 12 cards
+          - Tables on mobile often become cards/stacked rows—skeleton must follow the same behavior.
+
+          G) VERIFY (NO REGRESSION)
+          - Ensure no layout shift:
+            - compare loaded vs skeleton heights visually
+          - Ensure skeletons render instantly and do not depend on data.
+          - Ensure TypeScript types & lint/build pass.
+
+          DELIVERABLES:
+          - Reusable skeleton components
+          - loading.tsx for each route (public/sales/admin) that uses structure-aware skeletons
+          - Suspense boundaries per section where applicable
+          - Minimal CSS/Tailwind only; no new libs required
+
+          Now implement.
+          Step 1: locate the actual public sales page + sales dashboard + admin dashboard components and copy their layout structure into skeleton components (same containers and grid/table structures).
+          Step 2: add loading.tsx and per-section Suspense fallbacks.
+          Step 3: verify visually in dev and confirm no CLS.
+      ### P1.2 - Performance Dashboard sales & admin
+        [x] - ada beberapa loader skeleton belum sesuai section real
+          - Root cause: beberapa route dashboard belum punya `loading.tsx`, jadi fallback ke loader lain yang tidak sesuai layout page.
+          - Fix: tambah route-level skeleton loaders untuk semua page dashboard yang sebelumnya belum punya (form + table) dan rapikan dashboard root loader.
+          - Paths:
+            - `app/(dashboard)/dashboard/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/promos/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/promos/new/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/promos/[id]/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/testimonials/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/testimonials/new/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/testimonials/[id]/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/profile/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/cars/new/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/cars/[id]/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/sales/[id]/plan/loading.tsx`
+            - `app/(dashboard)/dashboard/(protected)/admin/sales-unpaid/[id]/loading.tsx`
+          - Verification:
+            - Navigasi dashboard pages di atas dengan throttling dan pastikan skeleton layout sesuai section real (minim CLS).
+            - `npm run typecheck` dan `npm test`.
+         ### P1.3 - Performance public sales page
+         - [x] ada beberapa loader skeleton belum sesuai section real
+           - Root cause: skeleton listing saat client fetch (di `SalesDealerPage`) tidak mengikuti layout `CarCard`, jadi terlihat beda/CLS.
+           - Fix: gunakan skeleton grid reusable yang mengikuti struktur card asli (title/info/actions) untuk loading state listing.
+           - Paths:
+             - `components/public/sales-dealer-page.tsx`
+             - `components/ui/skeletons.tsx`
+           - Verification:
+             - Buka `/{salesSlug}` dengan throttling: saat listing load, skeleton card bentuknya sama dengan card asli (image ratio, title/meta, tombol).
+             - `npm run typecheck` dan `npm test`.
 ---
 
 ### P2 — Reliability & Quality
@@ -382,6 +534,472 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - Search repo: no `mobil360.web.id` left (except local `.env`), UI labels show MobilHub.
     - Confirm `SUPABASE_STORAGE_BUCKET_NAME` is still `mobil360-images`.
     - `npm run typecheck` and `npm test`.
+
+### P3.2
+- [x] Add car categories + detail tabs + share button (condition, powertrain, specs/equipments JSON, share link)
+    You are working in the MobilHub repo. Implement new car categories + detail tabs + share button with minimal changes and NO breaking changes to existing logic. Keep backward compatibility for existing records (null-safe).
+
+    GOAL
+    Add:
+    1) Vehicle condition: New / Used
+    2) Powertrain: Gasoline / Electric
+    3) Detail “spec cards” like the screenshots (condition, year, mileage, color, cc, transmission, passengers)
+    4) Detail tabs: Seller Notes / Specifications / Equipments
+    5) Share button on car detail (Web Share API + copy link fallback)
+    Apply changes in:
+    - Dashboard: Add Car + Edit Car forms
+    - Public sales page: filters + listing card + detail page
+    - Database/Prisma + API
+
+    1) PRISMA / DB (do first)
+    Find current model for car listing (e.g. Car, Listing, Inventory). Add fields:
+
+    Enums:
+    - VehicleCondition = NEW | USED
+    - Powertrain = GASOLINE | ELECTRIC
+    - Transmission = MANUAL | AUTOMATIC (nullable ok)
+
+    Fields:
+    - vehicleCondition: VehicleCondition (default USED for existing data)
+    - powertrain: Powertrain (default GASOLINE for existing data)
+    - color: String? (nullable)
+    - engineCapacityCc: Int? (nullable; only relevant for GASOLINE)
+    - transmission: Transmission? (nullable)
+    - passengerCount: Int? (nullable)
+    - sellerNotes: String? (TEXT)
+    - specs: Json? (nullable)
+    - equipments: Json? (nullable)
+
+    JSON shapes (must be consistent BE/FE):
+    specs: Array<{ title: string; items: Array<{ label: string; value: string }> }>
+    equipments: Array<{ title: string; items: string[] }>
+
+    Create migration + prisma generate. Ensure old records still render fine.
+
+    2) API / SERVER
+    Update create/update endpoints and DTO validation to accept new fields.
+    Update public listing query to support new filters:
+    - condition (NEW/USED)
+    - powertrain (GASOLINE/ELECTRIC)
+    Default filters = “All”.
+    Ensure responses include new fields for listing cards + detail.
+
+    3) DASHBOARD: ADD + EDIT CAR
+    Add form fields:
+    A) Category:
+    - Condition select: New/Used -> vehicleCondition
+    - Powertrain select: Gasoline/Electric -> powertrain
+    B) Spec-card fields:
+    - Color
+    - Engine CC (number) ONLY if powertrain=GASOLINE; if ELECTRIC then auto-clear / store null
+    - Transmission select (Manual/Automatic)
+    - Passenger count (number)
+    C) Detail tabs content editors:
+    - Seller Notes textarea (multiline)
+    - Specifications editor (section-based):
+      - Add Section button
+      - Section: title + rows of label/value (add/remove row)
+    - Equipments editor (section-based):
+      - Add Section button
+      - Section: title + list of items strings (add/remove item)
+
+    Validation:
+    - year: 1900..(currentYear+1) if exists
+    - mileageKm >= 0 if exists
+    - passengerCount 1..20 (if filled)
+    - engineCapacityCc nullable; required only if you choose to enforce for GASOLINE (prefer NOT required)
+
+    Edit page must be null-safe when specs/equipments/sellerNotes absent.
+
+    4) PUBLIC SALES PAGE
+    A) Filters:
+    Add Condition + Powertrain filters to existing filter bar.
+    Persist via URL search params; do NOT break existing params.
+    B) Listing card:
+    Show concise chips (max ~3-4) including condition/powertrain + optional color/transmission/passengers.
+    C) Detail page:
+    - Add a “SpecCards” component rendering cards like the screenshots:
+      Condition, Year, Mileage, Color, CC, Transmission, Passengers (render only if value exists).
+    - Add Tabs:
+      1) SELLER NOTES -> sellerNotes (preserve line breaks)
+      2) SPECIFICATIONS -> render sections as simple 2-col table (label/value)
+      3) EQUIPMENTS -> render sections as bullet lists
+    Empty state if missing.
+
+    5) SHARE BUTTON (detail page)
+    Add Share button:
+    - If navigator.share exists -> use Web Share API with { title, url }
+    - Else fallback: copy link to clipboard + toast “Link copied”
+    Use canonical detail URL (current route).
+
+    6) QUALITY / NON-BREAKING REQUIREMENTS
+    - Do NOT alter existing business logic, auth, permissions.
+    - Avoid SSR hydration issues (no Date.now/Math.random in render).
+    - Fully responsive (mobile first), match existing theme.
+    - All new UI components must be null-safe.
+
+    7) ACCEPTANCE CHECKLIST (verify)
+    - Can create/edit car with new fields.
+    - Existing cars still display correctly.
+    - Public filters work for condition/powertrain.
+    - Listing card shows new chips.
+    - Detail shows spec cards + tabs; empty states work.
+    - Share works: Web Share on mobile, copy fallback on desktop.
+    - prisma migrate + build pass.
+
+    After implementation, output:
+    - Files changed list
+    - How to test (commands + manual steps)
+### P3.3
+- [x] Refactor enum values: NEW→BARU, USED→BEKAS, GASOLINE→BENSIN, ELECTRIC→LISTRIK (full codebase)
+  - Scope:
+    - Update TypeScript types/unions/constants to use new enum values.
+    - Replace string comparisons/filters/mappings across dashboard + public pages.
+    - Update API request/response handling to accept/return BARU/BEKAS and BENSIN/LISTRIK.
+    - Use Prisma enums (VehicleCondition, Powertrain) from `@prisma/client` where possible.
+  - Requirements:
+    - Keep UI labels human-friendly; stored values must match Prisma enums exactly.
+    - Backward compatible: accept legacy inputs (NEW/USED/GASOLINE/ELECTRIC) and map to new values.
+    - No business logic change beyond enum replacement.
+  - Verification:
+    - `npm run typecheck`, `npm test`, `npm run build`.
+    - Search repo: no legacy enum values used outside the compatibility mapper layer.
+### P3.4
+- [x] Fix TS enum/type mismatches (VehicleCondition/Powertrain)
+  - Fix:
+    - Ensure Prisma Client enums match `prisma/schema.prisma` (BARU/BEKAS, BENSIN/LISTRIK) and regenerate client.
+    - Remove string-literal unions for these fields; use Prisma types only.
+    - Centralize backward-compatible parsing for legacy inputs (NEW/USED/GASOLINE/ELECTRIC).
+    - Update comparisons/options to avoid raw string literals.
+  - Verification:
+    - `npm run prisma:generate`, `npm run typecheck`, `npm test`, `npm run build`.
+### P3.5
+- [x] Use Prisma enums as the only source of truth (VehicleCondition/Powertrain)
+  - Fix:
+    - Remove custom enum constants (e.g. `VEHICLE_CONDITION`, `POWERTRAIN`).
+    - Replace comparisons with `VehicleCondition.BARU/BEKAS` and `Powertrain.BENSIN/LISTRIK`.
+    - Ensure normalization/parsing helpers return Prisma enums only.
+    - Ensure form state, API payloads, and UI logic use Prisma enums (labels are display-only).
+  - Verification:
+    - `npm run prisma:generate`, `npm run typecheck`, `npm test`, `npm run build`.
+
+### P3.6
+- [x] Implement new car detail layout (public detail page) without changing theme or removing right sidebar
+
+    TARGET SECTION ORDER (LEFT / MAIN COLUMN):
+    1) Car title: "2025 BYD Seal Sport Hatchback" (use existing car.name/year/brand/model formatting; keep typography consistent)
+    2) Image listing gallery (like Mobil123 grid, NOT a slider):
+      - Show a responsive photo grid:
+        - Desktop: 1 big main image on the left + 4 smaller images on the right (2x2).
+        - If images > 5, show "+N" overlay on the last visible tile.
+        - Mobile: stacked grid (2 columns) with main image full-width on top, rest below.
+      - Clicking any image opens a smooth modal (animated) showing:
+        - The clicked image as main preview.
+        - Below the main preview: horizontal thumbnail slider (scrollable) of all images.
+        - Clicking thumbnails changes the main preview.
+        - Show image metadata in modal (at minimum: "Foto X dari Y"; if data exists show caption/notes, otherwise omit).
+      - Keep existing image URLs/CarImage structure. Do not break SSR/hydration:
+        - Modal + slider must be Client Component.
+        - Parent detail page can remain Server Component; only gallery modal logic in client.
+    3) Under the image gallery, add a new “Quick Specs + About + Tabs” section matching the attached screenshot layout:
+      - Top: Quick spec cards in a 2-column grid (desktop), 1-column on mobile:
+        - Kondisi (BARU/BEKAS) with modern icon
+        - Tahun with icon
+        - Warna with icon
+        - Powertrain (BENSIN/LISTRIK) with icon
+        - Transmisi with icon
+        - (optional) Kilometer, Penumpang, CC if available — but keep layout clean and consistent
+      - Below that: "Tentang mobil ini" section title, followed by description text (use existing description/sellerNotes summary if available).
+      - Below that: Tabs like in screenshot:
+        - Catatan Penjual
+        - Spesifikasi
+        - Kelengkapan
+      - Reuse existing CarDetailTabs data sources (sellerNotes/specs/equipments). Ensure deterministic labels (Indonesian only) to avoid hydration mismatch.
+
+    RIGHT SIDEBAR (IMPORTANT):
+    - Keep the existing right sidebar sales info unchanged.
+    - Layout: Right sidebar must align vertically with Section 3 (Quick Specs + About + Tabs). Do not move sidebar above gallery.
+    - On desktop use a 2-column layout:
+      - Left column: title + image gallery + section 3
+      - Right column: existing sidebar card(s), sticky behavior if already present (do not change).
+    - On mobile: sidebar can stay below or follow existing responsive behavior; keep current behavior.
+
+    IMPLEMENTATION NOTES:
+    - Identify current public car detail page file (app/(public)/car/[id]-[slug]/page.tsx or similar).
+    - Create new components:
+      - components/public/car-image-grid.tsx (server-safe wrapper; can be server component)
+      - components/public/car-image-modal.tsx ("use client"; handles modal + thumbnail slider + animations)
+      - components/public/car-quick-specs.tsx (spec cards with icons; can be server component if no hooks)
+    - Use existing UI primitives (Card, Button, Tabs) and icon set already in repo (lucide-react if present). Choose icons:
+      - Kondisi: ShieldCheck
+      - Tahun: Calendar
+      - Warna: Palette
+      - Powertrain: Fuel / Zap (Zap for LISTRIK, Fuel for BENSIN)
+      - Transmisi: Settings / Cog
+      - Kilometer: Gauge
+      - Penumpang: Users
+      - CC: GaugeCircle
+    - Do not introduce new heavy dependencies. Use existing modal/dialog component if available; otherwise implement simple portal modal with backdrop and transitions.
+    - Ensure accessibility: ESC closes modal, click backdrop closes modal, focus trap if modal component already supports it.
+    - Ensure no hydration errors: no window/navigator usage during SSR render; labels must not differ between server and client.
+
+    DELIVERABLES:
+    - Update car detail page layout as described.
+    - Add the three components.
+    - Ensure build passes and no hydration mismatch.
+    - Provide a short summary of files changed and manual test steps:
+      - open detail page, verify grid, click image opens modal, thumbnails work, close modal works, section 3 shows, sidebar unchanged.
+
+### P3.7
+- [x] Fix car detail page layout sizing (gallery width + horizontal quick specs scroller)
+
+    CAR DETAIL GALLERY:
+    - Keep the gallery inside the same left content container as other sections.
+    - Gallery MUST respect existing left/right padding (same as title and specs).
+    - Do NOT make the gallery full-viewport or edge-to-edge.
+    - Gallery must fully fill the LEFT column width (no empty space on the right).
+    - Ensure the image grid (1 large + 4 small images) stretches to 100% of the left column width.
+    - Right sidebar remains unchanged.
+
+    QUICK SPECS SECTION:
+    - Render quick specs as a single-row horizontal list on BOTH desktop and mobile.
+    - Enable horizontal scrolling:
+      - Desktop: mouse / trackpad scroll
+      - Mobile: finger swipe
+    - Make cards more compact (smaller padding, icon size, text size).
+    - Each card has a fixed/min width to encourage scrolling.
+    - Use smooth scrolling and snap behavior.
+    - Keep existing theme and styles.
+
+    CONSTRAINTS:
+    - Do NOT change global layout, spacing system, or sidebar.
+    - Do NOT introduce full-width (100vw) sections.
+    - Only adjust column sizing, flex/grid behavior, and internal spacing.
+
+    Finish when:
+    - Gallery aligns perfectly with other left-column sections.
+    - No blank gap appears to the right of the gallery.
+    - Quick specs show as a compact horizontal scroller on all devices.
+
+### P3.8
+- [x] Fix car detail UI: gallery full-width, desktop quick specs arrows, white sales card (public detail)
+
+    1) Gallery image must be FULL WIDTH of the LEFT column area.
+    - The gallery block should span the entire left column width (from left padding to the gutter before the sidebar).
+    - Remove any max-width / centering wrapper that makes the gallery look narrower than the left column.
+    - Keep page padding system consistent (do not make 100vw). Just make gallery = 100% of left column.
+
+    2) Desktop quick specs horizontal scroller must have slider buttons.
+    - Keep quick specs as horizontal scroll row.
+    - On desktop only (>= lg), add left/right arrow buttons to scroll the specs container smoothly by ~1–2 cards per click.
+    - Buttons should be small, modern, and appear only when overflow exists.
+    - Mobile remains finger-swipe (no buttons needed).
+    - Ensure no hydration mismatch: buttons logic in client component only.
+
+    3) Sales card background must be WHITE.
+    - The right sidebar sales card/container should have bg-white (currently looks grey/transparent).
+    - Do not change its layout/content; only background color and keep existing border/shadow style.
+
+    Acceptance:
+    - Gallery fills left column width fully.
+    - Desktop shows arrows for quick specs and they work.
+    - Sales sidebar card is white.
+    - No other layout/style changes.
+
+### P3.9
+- [x] Adjust public car detail layout (gallery full content width + sidebar starts at specs)
+
+    Goal:
+    - Make the IMAGE GALLERY span the FULL content width (both main + sidebar columns) on desktop.
+    - Move the right sidebar so it DOES NOT start at the top; it must start aligned with Section 3 (Quick Specs/Tabs) only.
+    - Merge the top header section (title/price/share) and the gallery into one continuous card/section (no separate blocks/gaps).
+
+    Rules:
+    1) Desktop layout structure:
+      - Row A (full width): Header + Gallery (gallery spans across both columns; no sidebar shown in this row).
+      - Row B (two columns): Left = Quick Specs + About + Tabs, Right = existing Sales sidebar card (unchanged content/styles).
+    2) Do NOT change existing sidebar component styling/contents; only change where it is placed in layout.
+    3) Keep existing container padding. “Full width” means full content width inside container, not 100vw.
+    4) Reduce spacing between header and gallery so they feel like one section (remove extra margin/padding between them).
+
+    Implementation hint:
+    - Use a parent grid with 2 columns (main + sidebar) on lg.
+    - Render the gallery wrapper with `lg:col-span-2` so it spans both columns.
+    - Render the sidebar only in Row B (no sidebar in Row A).
+    - Ensure responsive mobile remains stacked naturally (sidebar after main content).
+
+    Acceptance:
+    - Gallery spans across the entire content area (covers where sidebar normally sits).
+    - Sidebar begins next to Quick Specs/Tabs (not next to gallery).
+    - Header and gallery look like one combined section.
+
+### P3.10
+- [x] Final car detail gallery polish (landscape tiles + card padding)
+
+    1) Image orientation:
+    - Force all gallery images to LANDSCAPE ratio.
+    - Prevent portrait-style tall images.
+    - Use a consistent aspect ratio (e.g. 16:9 or 4:3) for all gallery tiles.
+    - Images should cover the container without distortion (object-fit: cover).
+
+    2) Gallery padding (card-like feel):
+    - Add padding LEFT, RIGHT, and BOTTOM to the gallery block so it feels inside a card.
+    - Top padding should align naturally with the header above (do not add extra gap at the top).
+    - The gallery should visually sit inside the same card as the header (rounded corners remain consistent).
+
+    Constraints:
+    - Do NOT change gallery structure, grid layout, or sidebar behavior.
+    - Do NOT affect modal image viewer.
+    - Keep current layout logic intact; this is visual refinement only.
+
+    Finish when gallery images are landscape and the gallery feels padded like a card.
+
+### P3.11
+- [x] Fix car detail gallery + mobile modal issues (apply to desktop + mobile)
+
+  Notes:
+  - Codex previously applied changes only to mobile; apply to BOTH desktop and mobile.
+
+  A) LANDSCAPE RATIO (Desktop + Mobile)
+  - Force ALL gallery tiles (main + small) to use a landscape aspect ratio on ALL breakpoints.
+  - Use a consistent ratio: 16:9 (preferred) or 4:3.
+  - Apply the aspect ratio on the IMAGE WRAPPER (not only the <img>), so it works in desktop grid too.
+  - Images must use object-fit: cover; no portrait/tall tiles.
+
+  B) MOBILE DETAIL PAGE LAYOUT (currently messy)
+  - Ensure mobile layout is clean and stacked:
+    1) Header (title/price/share)
+    2) Gallery grid
+    3) Quick specs horizontal row (scrollable)
+    4) About + Tabs
+    5) Sidebar card below (existing behavior)
+  - Fix any broken spacing/overflows on mobile (no horizontal overflow except intended scrollers).
+
+  C) MOBILE IMAGE MODAL WHITESPACE
+  - When opening image modal on mobile, remove empty space around the main image.
+  - Modal content should be full width, with the main image constrained by aspect ratio and centered.
+  - Thumbnails slider below should be full width and horizontally scrollable.
+  - Ensure no side padding causes a big blank area; use max-w-screen and w-full properly.
+
+  Constraints:
+  - Do NOT change overall desktop layout structure or sidebar component.
+  - Only adjust gallery tile wrappers, responsive classes, and modal layout.
+  - Keep existing animations; just fix sizing/spacing.
+
+  Acceptance:
+  - Desktop gallery tiles are landscape (no portrait main image).
+  - Mobile page is not broken and has correct stacking.
+  - Mobile modal has no large blank whitespace; image + thumbnails fill the modal width nicely.
+
+### P3.12
+- [x] Implement public car detail refinements + mobile slider + sidebar suggestions
+
+  Notes:
+  - Keep existing theme/layout unless explicitly changed below.
+
+  SHARED (desktop + mobile):
+  1) Status text "Tersedia" must be GREEN (theme-appropriate).
+  2) Price text must NOT be blue/link-like. Use red theme color (e.g. text-red-600) and keep it non-underlined.
+  3) Under car title, show: "Diperbarui pada: <date>" using car.updatedAt (format Indonesian date, deterministic to avoid hydration mismatch).
+  4) Right sidebar: BELOW the existing sales contact card, add a new white card:
+    Title: "Kendaraan lain dari sales ini"
+    Content: list other cars from the same sales (exclude current car, limit 4–6).
+    Each row layout:
+      - left: small thumbnail image (square-ish, 56–72px, rounded)
+      - right: car name (line-clamp 1) and below it the price (red, smaller)
+    Rows should be clickable to open that car detail page.
+
+  MOBILE ONLY:
+  5) Gallery must be a slider (not the desktop grid):
+    - Show 1 large main image.
+    - Below it: horizontal thumbnail strip (scrollable with finger) of all images.
+    - Tapping a thumbnail changes the main image.
+    - Tapping the main image opens the same modal viewer (smooth) and stays clickable like desktop.
+    - No broken spacing/overflow; ensure it looks clean on small screens.
+  6) Move the Share button: on mobile, place it BELOW the specs/about/tabs section (not near the title).
+
+  DESKTOP ONLY:
+  7) Keep the current desktop gallery grid layout.
+  8) Modal image looks pixelated/low-res:
+    - Ensure Next/Image uses proper sizing: set `sizes` correctly and avoid forcing a small rendered width.
+    - Use `quality={85-95}` for modal preview.
+    - If the source image is small, do not upscale beyond its natural size (use `object-contain` in modal) to avoid looking “pecah”.
+
+  IMPLEMENTATION NOTES:
+  - Do not introduce heavy deps.
+  - Use existing data fetching: you already have `car` and `sales`.
+  - Add a query to fetch other cars by same salesId (where isAvailable=true), exclude current car.id, order by updatedAt desc.
+  - Use the same Card component styling (bg-white, rounded, shadow) for the new sidebar section.
+  - Avoid hydration mismatch: no client-only locale logic in server components; format date consistently.
+
+  Finish with: build passes + describe files changed + how to test on mobile and desktop.
+
+### P3.13
+- [x] Fix mobile layout inconsistency on car detail page (screenshot 2 messy) + update skeleton loader to match real sections.
+
+  PART A — MOBILE LAYOUT CONSISTENCY
+  Goal:
+  - On mobile, the page must NOT overflow horizontally.
+  - Only intended horizontal scrollers (thumbnails strip, quick specs row) may scroll horizontally inside their own container.
+  - Result must look consistently like screenshot 1 across devices.
+
+  Tasks:
+  1) Add a mobile safeguard wrapper around main content:
+    - Ensure the page root/main container uses `min-w-0` and `overflow-x-hidden` on mobile.
+    - Prevent any child from forcing page width wider than viewport.
+
+  2) Fix all horizontal scrollers to not break layout:
+    - Thumbnails strip: must be `w-full overflow-x-auto` and children must not exceed container.
+      Use `flex` + `gap` + `shrink-0` on thumbnail items, and keep the strip inside `w-full`.
+    - Quick specs row: same (`w-full overflow-x-auto min-w-0`).
+    - Any “Kendaraan lain dari sales ini” list must be normal vertical list (no horizontal overflow).
+
+  3) Ensure flex/grid parents use `min-w-0`:
+    - Any parent with `display:flex` containing long text must include `min-w-0`.
+    - Apply `truncate/line-clamp-1` to car name in “Kendaraan lain…” list.
+    - Ensure price text wraps/truncates instead of forcing width.
+
+  4) Remove fixed widths on mobile:
+    - Search for `w-[...]`, `min-w-[...]`, `max-w-[...]` in the mobile layout and only keep those inside scrollers.
+    - Any fixed width outside scrollers must be replaced with `w-full`.
+
+  Acceptance (A):
+  - Mobile page looks identical/consistent across devices like screenshot 1.
+  - No horizontal page scroll (except inside intended scrollers).
+  - Thumbnails strip + quick specs strip remain finger-swipeable.
+
+  PART B — SKELETON LOADER MUST MATCH REAL SECTIONS
+  Goal:
+  - Skeleton/loading UI must mirror the final layout for BOTH desktop and mobile to avoid layout jumps.
+
+  Requirements:
+  - Do NOT change data fetching or business logic; only update loading/skeleton UI.
+  - Use lightweight skeletons (div blocks with animate-pulse), no new heavy deps.
+  - Use the same containers/padding as real sections.
+
+  Skeleton structure must match:
+  Desktop:
+  - Header block (status/title/price/updatedAt)
+  - Gallery block (same grid proportions)
+  - Left Section 3 (quick specs row + about + tabs placeholders)
+  - Right sidebar skeleton card(s) + “Kendaraan lain…” skeleton list
+  Mobile:
+  - Header block
+  - Mobile gallery slider skeleton (1 big image + thumbnail strip)
+  - Quick specs horizontal row skeleton (scroll-like)
+  - About + tabs skeleton
+  - Sales card skeleton + “Kendaraan lain…” skeleton list
+
+  Acceptance (B):
+  - While loading, skeleton looks like the final page sections (no generic unrelated blocks).
+  - Minimal layout shift when data loads.
+  - No hydration mismatch caused by skeleton.
+
+  Finish:
+  - Verify visually on mobile and desktop.
+  - Ensure no horizontal overflow on mobile.
+  - Ensure skeleton matches the final layout.
+
 
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home
@@ -786,6 +1404,18 @@ A task is DONE only if:
 - 2025-12-24: P1.0 Public Sales Page performance (skeleton loading, public cars API pagination + cache headers, prevent mass image preloads, optional perf logs).
 - 2025-12-24: Fix listing car images not showing by falling back to original image when Supabase thumbnail render fails.
 - 2025-12-24: P1.0.1 public perf polish (detail page skeleton loader, swipeable carousel slider, sales page skeleton matched to real sections).
+- 2025-12-24: P1.1 dashboard/admin structure-aware skeleton loaders (reusable skeleton components + column-accurate table skeletons).
+- 2025-12-24: P1.2 fix dashboard skeleton mismatches by adding missing route-level `loading.tsx` for forms/tables and improving dashboard root loading shell.
+- 2025-12-24: P1.3 align public sales listing skeleton with real `CarCard` layout (reduce CLS during client-side listing fetch).
+- 2025-12-25: P3.2 car categories + detail tabs + share (vehicle condition/powertrain/specs/equipments, dashboard form editors, public filters + chips, detail spec cards + tabs, share button).
+- 2025-12-25: P3.3 refactor car enums (BARU/BEKAS, BENSIN/LISTRIK) with legacy input normalization.
+- 2025-12-25: P3.4 fix VehicleCondition/Powertrain TS mismatches (central parse helpers + remove string unions + enum-safe comparisons) and regenerate Prisma client.
+- 2025-12-25: P3.5 remove custom enum constants and use Prisma enums everywhere (VehicleCondition/Powertrain).
+- 2025-12-26: P3.6 new public car detail left layout (image grid + modal gallery + quick specs + Indonesian tabs) while keeping sales sidebar unchanged.
+- 2025-12-26: P3.7 adjust car detail sizing (gallery aligned to left padding + full-width grid, quick specs as compact horizontal scroller).
+- 2025-12-26: P3.8 polish car detail UI (gallery fills left column, desktop quick specs arrows, sidebar card bg-white).
+- 2025-12-26: P3.9 adjust car detail rows (desktop header+gallery spans both columns; sidebar starts at specs/tabs).
+- 2025-12-26: P3.10 car detail gallery polish (force landscape tiles + add left/right/bottom padding inside header+gallery card).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.

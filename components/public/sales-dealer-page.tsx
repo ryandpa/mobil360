@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import CarCard, { type CarWithImages } from "../sales/car-card";
 import LeadForm from "../forms/lead-form";
+import { SkeletonListingGrid } from "../ui/skeletons";
+import { Powertrain, VehicleCondition } from "@prisma/client";
+import { parsePowertrain, parseVehicleCondition } from "../../lib/car-enums";
 
 type SalesSummary = {
   id: number;
@@ -19,6 +23,26 @@ type SalesSummary = {
 };
 
 type SortKey = "newest" | "price_low" | "price_high" | "year_new" | "year_old";
+type ConditionFilter = "all" | VehicleCondition;
+type PowertrainFilter = "all" | Powertrain;
+
+function normalizeTransmissionParam(value: string | null) {
+  if (!value) return null;
+  const v = value.trim();
+  const lower = v.toLowerCase();
+  if (lower === "automatic") return "AUTOMATIC";
+  if (lower === "manual") return "MANUAL";
+  if (lower === "cvt") return "AUTOMATIC";
+  if (lower === "dct") return "AUTOMATIC";
+  if (v === "AUTOMATIC" || v === "MANUAL") return v;
+  return v;
+}
+
+function transmissionLabel(value: string) {
+  if (value === "AUTOMATIC") return "Automatic";
+  if (value === "MANUAL") return "Manual";
+  return value;
+}
 
 function carInterestLabel(car: CarWithImages) {
   return `${car.brand} ${car.model} ${car.year}`;
@@ -33,6 +57,29 @@ export default function SalesDealerPage({
   salesSlug: string;
   whatsappMessage: string;
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const urlKey = searchParams.toString();
+  const initialBrand = (() => {
+    const v = searchParams.get("brand");
+    return v ? v : "all";
+  })();
+  const initialTransmission = (() => {
+    const v = normalizeTransmissionParam(searchParams.get("transmission"));
+    return v ? v : "all";
+  })();
+  const initialSort = (() => {
+    const v = searchParams.get("sort");
+    return v === "price_low" || v === "price_high" || v === "year_new" || v === "year_old" || v === "newest" ? v : "newest";
+  })();
+  const initialCondition = (() => {
+    return parseVehicleCondition(searchParams.get("condition") ?? undefined) ?? "all";
+  })();
+  const initialPowertrain = (() => {
+    return parsePowertrain(searchParams.get("powertrain") ?? undefined) ?? "all";
+  })();
+
   const [messageOpen, setMessageOpen] = useState(false);
   const [prefillNonce, setPrefillNonce] = useState(0);
   const [prefill, setPrefill] = useState<{ carInterest?: string; message?: string } | null>(null);
@@ -43,9 +90,40 @@ export default function SalesDealerPage({
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [brand, setBrand] = useState<string>("all");
-  const [transmission, setTransmission] = useState<string>("all");
-  const [sort, setSort] = useState<SortKey>("newest");
+  const [brand, setBrand] = useState<string>(initialBrand);
+  const [transmission, setTransmission] = useState<string>(initialTransmission);
+  const [sort, setSort] = useState<SortKey>(initialSort);
+  const [condition, setCondition] = useState<ConditionFilter>(initialCondition);
+  const [powertrain, setPowertrain] = useState<PowertrainFilter>(initialPowertrain);
+
+  const syncUrl = (patch: Record<string, string | null>) => {
+    const qs = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(patch)) {
+      if (!value || value === "all" || value === "newest") qs.delete(key);
+      else qs.set(key, value);
+    }
+    const next = qs.toString();
+    router.replace(next ? `?${next}` : "?", { scroll: false });
+  };
+
+  useEffect(() => {
+    const nextBrand = searchParams.get("brand") || "all";
+    const nextTransmission = normalizeTransmissionParam(searchParams.get("transmission")) || "all";
+    const s = searchParams.get("sort");
+    const nextSort: SortKey =
+      s === "price_low" || s === "price_high" || s === "year_new" || s === "year_old" || s === "newest" ? s : "newest";
+    const c = searchParams.get("condition");
+    const nextCondition: ConditionFilter = parseVehicleCondition(c ?? undefined) ?? "all";
+    const p = searchParams.get("powertrain");
+    const nextPowertrain: PowertrainFilter = parsePowertrain(p ?? undefined) ?? "all";
+
+    setBrand(nextBrand);
+    setTransmission(nextTransmission);
+    setSort(nextSort);
+    setCondition(nextCondition);
+    setPowertrain(nextPowertrain);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlKey]);
 
   const brands = useMemo(() => {
     const set = new Set<string>();
@@ -117,7 +195,11 @@ export default function SalesDealerPage({
       setLoadingInitial(true);
       setLoadError(null);
       try {
-        const res = await fetch(`/api/public/sales/${encodeURIComponent(salesSlug)}/cars?limit=12`, {
+        const qs = new URLSearchParams({ limit: "12" });
+        if (condition !== "all") qs.set("condition", condition);
+        if (powertrain !== "all") qs.set("powertrain", powertrain);
+
+        const res = await fetch(`/api/public/sales/${encodeURIComponent(salesSlug)}/cars?${qs.toString()}`, {
           cache: "force-cache"
         });
         const json = await res.json().catch(() => null);
@@ -143,14 +225,17 @@ export default function SalesDealerPage({
     return () => {
       cancelled = true;
     };
-  }, [salesSlug]);
+  }, [salesSlug, condition, powertrain]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     setLoadError(null);
     try {
-      const url = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars?limit=12&cursor=${encodeURIComponent(nextCursor)}`;
+      const qs = new URLSearchParams({ limit: "12", cursor: nextCursor });
+      if (condition !== "all") qs.set("condition", condition);
+      if (powertrain !== "all") qs.set("powertrain", powertrain);
+      const url = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars?${qs.toString()}`;
       const res = await fetch(url, { cache: "force-cache" });
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error || "Gagal memuat listing");
@@ -169,25 +254,6 @@ export default function SalesDealerPage({
     }
   };
 
-  const skeletonCards = (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-      {Array.from({ length: 12 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
-          <div className="aspect-video w-full rounded-xl bg-slate-200/70" />
-          <div className="mt-3 space-y-2">
-            <div className="h-4 w-5/6 rounded bg-slate-200/70" />
-            <div className="h-4 w-2/3 rounded bg-slate-200/70" />
-            <div className="h-4 w-1/2 rounded bg-slate-200/70" />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="h-9 rounded-xl bg-slate-200/70" />
-              <div className="h-9 rounded-xl bg-slate-200/70" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
   const listing = (
     <section id="katalog" className="space-y-4">
       <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
@@ -197,7 +263,10 @@ export default function SalesDealerPage({
               <label className="text-[11px] font-semibold text-slate-600">Merek</label>
               <select
                 value={brand}
-                onChange={(e) => setBrand(e.target.value)}
+                onChange={(e) => {
+                  setBrand(e.target.value);
+                  syncUrl({ brand: e.target.value });
+                }}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               >
                 <option value="all">Semua</option>
@@ -213,15 +282,55 @@ export default function SalesDealerPage({
               <label className="text-[11px] font-semibold text-slate-600">Transmisi</label>
               <select
                 value={transmission}
-                onChange={(e) => setTransmission(e.target.value)}
+                onChange={(e) => {
+                  setTransmission(e.target.value);
+                  syncUrl({ transmission: e.target.value });
+                }}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               >
                 <option value="all">Semua</option>
                 {transmissions.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {transmissionLabel(t)}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div className="min-w-[170px]">
+              <label className="text-[11px] font-semibold text-slate-600">Kondisi</label>
+              <select
+                value={condition}
+                onChange={(e) => {
+                  const v = (e.target.value as ConditionFilter) || "all";
+                  setCondition(v);
+                  setCars([]);
+                  setNextCursor(null);
+                  syncUrl({ condition: v });
+                }}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="all">Semua</option>
+                <option value={VehicleCondition.BARU}>Baru</option>
+                <option value={VehicleCondition.BEKAS}>Bekas</option>
+              </select>
+            </div>
+
+            <div className="min-w-[170px]">
+              <label className="text-[11px] font-semibold text-slate-600">Tipe Bahan Bakar</label>
+              <select
+                value={powertrain}
+                onChange={(e) => {
+                  const v = (e.target.value as PowertrainFilter) || "all";
+                  setPowertrain(v);
+                  setCars([]);
+                  setNextCursor(null);
+                  syncUrl({ powertrain: v });
+                }}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="all">Semua</option>
+                <option value={Powertrain.BENSIN}>Bensin</option>
+                <option value={Powertrain.LISTRIK}>Listrik</option>
               </select>
             </div>
           </div>
@@ -230,7 +339,11 @@ export default function SalesDealerPage({
             <label className="text-[11px] font-semibold text-slate-600">Urutkan</label>
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
+              onChange={(e) => {
+                const v = e.target.value as SortKey;
+                setSort(v);
+                syncUrl({ sort: v });
+              }}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
             >
               <option value="newest">Terbaru</option>
@@ -247,7 +360,7 @@ export default function SalesDealerPage({
 
         <div className="mt-4">
           {loadingInitial ? (
-            skeletonCards
+            <SkeletonListingGrid />
           ) : loadError ? (
             <div className="rounded-2xl bg-white p-4 text-sm text-slate-700 ring-1 ring-slate-100">
               <p className="font-semibold text-slate-900">Gagal memuat listing</p>

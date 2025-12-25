@@ -61,7 +61,9 @@ export default async function CarsPage() {
                   </td>
                   <td className="px-3 py-2 text-slate-700">{car.year}</td>
                   <td className="px-3 py-2 font-semibold text-blue-700">{formatCurrencyIDR(car.priceOtr)}</td>
-                  <td className="px-3 py-2 text-slate-700">{car.transmission}</td>
+                  <td className="px-3 py-2 text-slate-700">
+                    {car.transmission ? (car.transmission === "MANUAL" ? "Manual" : "Automatic") : "-"}
+                  </td>
                   <td className="px-3 py-2 text-slate-700">{car.isAvailable ? "Tersedia" : "Tidak tersedia"}</td>
                   <td className="px-3 py-2 text-right space-x-2">
                     <LinkButton href={`/dashboard/cars/${car.id}`}>Edit</LinkButton>

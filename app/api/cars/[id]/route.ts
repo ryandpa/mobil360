@@ -9,6 +9,7 @@ import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { Powertrain } from "@prisma/client";
 
 async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: boolean) {
   if (isAdmin) return true;
@@ -81,6 +82,12 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       return api.json({ error: parsed.error.flatten() }, { status: 400 });
     }
 
+    const data = {
+      ...parsed.data,
+      engineCapacityCc:
+        parsed.data.powertrain === Powertrain.LISTRIK ? null : parsed.data.engineCapacityCc ?? null
+    };
+
     const car = await prisma.car.findUnique({ where: { id }, include: { sales: true, images: true } });
     if (!car) return api.json({ error: "Not found" }, { status: 404 });
 
@@ -113,7 +120,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       async (tx: Prisma.TransactionClient) => {
       const updatedCar = await tx.car.update({
         where: { id },
-        data: parsed.data
+        data: data as any
       });
 
       if (body.images) {

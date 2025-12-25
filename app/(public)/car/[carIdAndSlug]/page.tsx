@@ -1,19 +1,65 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { prisma } from "../../../../lib/prisma";
 import SEOHead from "../../../../components/seo/seo-head";
 import { absoluteUrl } from "../../../../lib/seo";
 import { toSlug } from "../../../../lib/slug";
-import { CarImageSlider } from "../../../../components/sales/car-image-slider";
 import { formatCurrencyIDR } from "../../../../lib/utils";
-import { url } from "inspector";
-import { string } from "zod";
+import CarShareButton from "../../../../components/public/car-share-button";
+import CarDetailTabs, { type EquipmentSection, type SpecSection } from "../../../../components/public/car-detail-tabs";
+import CarImageGrid from "../../../../components/public/car-image-grid";
+import CarQuickSpecs from "../../../../components/public/car-quick-specs";
 
 export const revalidate = 60;
+
+function normalizeSpecs(input: unknown): SpecSection[] {
+  if (!Array.isArray(input)) return [];
+  const sections: SpecSection[] = [];
+  for (const section of input) {
+    if (!section || typeof section !== "object") continue;
+    const title = typeof (section as any).title === "string" ? (section as any).title.trim() : "";
+    const itemsRaw = (section as any).items;
+    const items: Array<{ label: string; value: string }> = [];
+    if (Array.isArray(itemsRaw)) {
+      for (const row of itemsRaw) {
+        const label = typeof row?.label === "string" ? row.label.trim() : "";
+        const value = typeof row?.value === "string" ? row.value.trim() : "";
+        if (label && value) items.push({ label, value });
+      }
+    }
+    if (title && items.length) sections.push({ title, items });
+  }
+  return sections;
+}
+
+function normalizeEquipments(input: unknown): EquipmentSection[] {
+  if (!Array.isArray(input)) return [];
+  const sections: EquipmentSection[] = [];
+  for (const section of input) {
+    if (!section || typeof section !== "object") continue;
+    const title = typeof (section as any).title === "string" ? (section as any).title.trim() : "";
+    const itemsRaw = (section as any).items;
+    const items = Array.isArray(itemsRaw)
+      ? itemsRaw.map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean)
+      : [];
+    if (title && items.length) sections.push({ title, items });
+  }
+  return sections;
+}
 
 function parseCarId(carIdAndSlug: string): number | null {
   const idPart = carIdAndSlug.split("-")[0];
   const id = Number(idPart);
-  return Number.isFinite(id) ? id : null;
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function formatIndonesianDate(input: Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta"
+  }).format(input);
 }
 
 export default async function CarDetailPage({ params }: { params: Promise<{ carIdAndSlug: string }> }) {
@@ -31,8 +77,29 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
 
   if (!car) notFound();
 
+  const otherCars = await prisma.car.findMany({
+    where: {
+      salesId: car.salesId,
+      isAvailable: true,
+      id: { not: car.id }
+    },
+    orderBy: { updatedAt: "desc" },
+    take: 6,
+    select: {
+      id: true,
+      brand: true,
+      model: true,
+      year: true,
+      name: true,
+      priceOtr: true,
+      imageUrl: true,
+      images: { take: 1, orderBy: { order: "asc" }, select: { url: true } }
+    }
+  });
+
   const carSlug = toSlug(`${car.brand} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
   const canonicalPath = `/car/${car.id}-${carSlug}`;
+  const canonicalUrl = absoluteUrl(canonicalPath);
   const title = `${car.brand} ${car.model} ${car.year} di ${car.sales?.city ?? "Indonesia"} – Info & Harga`;
   const description = `Lihat detail ${car.brand} ${car.model} ${car.year} di ${car.sales?.city ?? "Indonesia"}. Hubungi ${car.sales?.name ?? "sales"} untuk info harga, stok, dan test drive.`;
   const rawImages = [
@@ -51,7 +118,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
     brand: car.brand,
     model: car.model,
     vehicleModelDate: car.year?.toString(),
-    url: absoluteUrl(canonicalPath),
+    url: canonicalUrl,
     image: car.images?.map((img: { url: string }) => img.url) ?? (car.imageUrl ? [car.imageUrl] : undefined),
     offers: car.priceOtr
       ? {
@@ -59,7 +126,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
           price: car.priceOtr,
           priceCurrency: "IDR",
           availability: car.isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-          url: absoluteUrl(canonicalPath)
+          url: canonicalUrl
         }
       : undefined,
     seller: car.sales
@@ -79,52 +146,74 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
       : undefined
   };
 
+  const specs = normalizeSpecs((car as any).specs);
+  const equipments = normalizeEquipments((car as any).equipments);
+  const sellerNotes = typeof (car as any).sellerNotes === "string" ? (car as any).sellerNotes : null;
+  const aboutText = car.description || sellerNotes || null;
+  const updatedDate = formatIndonesianDate(car.updatedAt);
+
   return (
     <>
       <SEOHead title={title} description={description} canonicalPath={canonicalPath} ogImage={ogImage} jsonLd={jsonLd} />
-      <div className="bg-[var(--m360-bg-soft)]">
+      <div className="bg-[var(--m360-bg-soft)] overflow-x-hidden">
         <section className="py-10">
-          <div className="container grid gap-8 lg:grid-cols-2">
-            <div className="space-y-4">
-              <CarImageSlider images={sliderImages} alt={`${car.brand} ${car.model}`} />
-              <div className="flex flex-wrap gap-2">
-                {car.brand && <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">Brand: {car.brand}</span>}
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">
-                  Transmisi: {car.transmission}
-                </span>
-                {car.year && <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">Tahun: {car.year}</span>}
-                {car.color && <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">Warna: {car.color}</span>}
-                {car.sales?.city && (
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">
-                    Area: {car.sales.city}
-                  </span>
-                )}
-                {car.sales?.dealership && (
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">
-                    Dealer: {car.sales.dealership}
-                  </span>
-                )}
-              </div>
-            </div>
+          <div className="container min-w-0">
+            <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+              {/* Row A (desktop): full width header + gallery */}
+              <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+                <div className="p-6">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
+                    {car.isAvailable ? "Tersedia" : "Tidak tersedia"}
+                  </p>
+                  <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <h1 className="text-3xl font-bold text-slate-900">
+                      {car.year} {car.brand} {car.name} {car.model}
+                    </h1>
+                    <div className="hidden sm:block">
+                      <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
+                    </div>
+                  </div>
+                  <p className="mt-2 text-lg font-semibold text-red-600">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
+                  <p className="mt-2 text-sm text-slate-600">Diperbarui pada: {updatedDate}</p>
+                  <p className="text-sm text-slate-600">{car.name}</p>
+                </div>
 
-            <div className="space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-              <div className="space-y-2">
-                <p className="text-xs uppercase tracking-wide text-slate-500">{car.isAvailable ? "Tersedia" : "Tidak tersedia"}</p>
-                <h1 className="text-3xl font-bold text-slate-900">
-                  {car.brand} {car.model} {car.year}
-                </h1>
-                <p className="text-lg font-semibold text-blue-700">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
-                <p className="text-sm text-slate-600">{car.name}</p>
+                <div className="px-6 pb-6">
+                  <CarImageGrid images={sliderImages} alt={`${car.year} ${car.brand} ${car.model}`} />
+                </div>
               </div>
 
-              {car.description && (
+              {/* Row B: main content + sidebar */}
+              <div className="space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
+                <CarQuickSpecs
+                  vehicleCondition={(car as any).vehicleCondition ?? null}
+                  year={car.year}
+                  color={car.color ?? null}
+                  powertrain={(car as any).powertrain ?? null}
+                  transmission={(car as any).transmission ?? null}
+                  mileageKm={(car as any).mileageKm ?? null}
+                  passengerCount={(car as any).passengerCount ?? null}
+                  engineCapacityCc={(car as any).engineCapacityCc ?? null}
+                />
+
                 <div className="space-y-2">
                   <h2 className="text-lg font-semibold text-slate-900">Tentang mobil ini</h2>
-                  <p className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{car.description}</p>
+                  {aboutText ? (
+                    <p className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{aboutText}</p>
+                  ) : (
+                    <p className="text-sm text-slate-600">Belum ada deskripsi.</p>
+                  )}
                 </div>
-              )}
 
-              <div className="space-y-3 rounded-xl bg-[var(--m360-bg-soft)] p-4 ring-1 ring-slate-100">
+                <CarDetailTabs sellerNotes={sellerNotes} specs={specs} equipments={equipments} />
+
+                <div className="sm:hidden">
+                  <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
+                </div>
+              </div>
+
+              <div className="lg:col-start-2">
+                <div className="space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                 <div className="flex items-center gap-3">
                   <img
                     src={car.sales?.photoUrl || "https://placehold.co/64x64?text=Sales"}
@@ -166,6 +255,44 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                     ← Kembali ke profil sales
                   </a>
                 )}
+              </div>
+
+              <div className="mt-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                <p className="text-sm font-semibold text-slate-900">Kendaraan lain dari sales ini</p>
+
+                {otherCars.length ? (
+                  <div className="mt-3 space-y-2">
+                    {otherCars.map((other) => {
+                      const otherSlug = toSlug(`${other.brand} ${other.model} ${other.year} ${car.sales?.city ?? ""}`);
+                      const href = `/car/${other.id}-${otherSlug}`;
+                      const thumbUrl =
+                        other.images?.[0]?.url || other.imageUrl || "https://placehold.co/96x96?text=Mobil";
+
+                      return (
+                        <Link
+                          key={other.id}
+                          href={href}
+                          className="flex w-full min-w-0 items-center gap-3 rounded-xl p-2 hover:bg-slate-50"
+                        >
+                          <img
+                            src={thumbUrl}
+                            alt={`${other.year} ${other.brand} ${other.model}`}
+                            className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-slate-100"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 line-clamp-1">
+                              {other.year} {other.brand} {other.name} {other.model}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs font-semibold text-red-600">{formatCurrencyIDR(other.priceOtr)}</p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-600">Belum ada kendaraan lain.</p>
+                )}
+              </div>
               </div>
             </div>
           </div>

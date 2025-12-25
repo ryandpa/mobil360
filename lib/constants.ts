@@ -9,4 +9,7 @@ export const dashboardNav = [
   { href: "/dashboard/profile", label: "Profil", icon: "user" }
 ];
 
-export const transmissionOptions = ["Automatic", "Manual", "CVT", "DCT"];
+export const transmissionOptions = [
+  { value: "AUTOMATIC", label: "Automatic" },
+  { value: "MANUAL", label: "Manual" }
+] as const;

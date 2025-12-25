@@ -88,7 +88,7 @@ async function main() {
         model: "Fortuner VRZ",
         year: 2024,
         priceOtr: 575000000,
-        transmission: "Automatic",
+        transmission: "AUTOMATIC",
         color: "Hitam",
         description: "SUV tangguh dengan kabin luas, nyaman untuk perjalanan jarak jauh.",
         imageUrl: "https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1000&q=80"
@@ -100,7 +100,7 @@ async function main() {
         model: "Brio RS",
         year: 2023,
         priceOtr: 235000000,
-        transmission: "Automatic",
+        transmission: "AUTOMATIC",
         color: "Kuning",
         description: "Kompak, lincah, dan hemat untuk pemakaian harian di dalam kota.",
         imageUrl: "https://images.unsplash.com/photo-1503736334956-4c8f8e92946d?auto=format&fit=crop&w=1000&q=80"

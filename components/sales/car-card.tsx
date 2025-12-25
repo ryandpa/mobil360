@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { formatCurrencyIDR } from "../../lib/utils";
 import { toSlug } from "../../lib/slug";
 import { CarImageSlider } from "./car-image-slider";
+import { Powertrain, Transmission, VehicleCondition } from "@prisma/client";
 
 export type CarImageItem = { id?: number; url: string; order: number };
 export type CarWithImages = {
@@ -13,7 +14,12 @@ export type CarWithImages = {
   model: string;
   year: number;
   priceOtr: number;
-  transmission: string;
+  vehicleCondition?: VehicleCondition | null;
+  powertrain?: Powertrain | null;
+  mileageKm?: number | null;
+  engineCapacityCc?: number | null;
+  transmission?: Transmission | null;
+  passengerCount?: number | null;
   color?: string | null;
   description?: string | null;
   imageUrl?: string | null;
@@ -62,13 +68,30 @@ export default function CarCard({ car, showBrandLinks = true, actions }: CarCard
 }
 
 function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: boolean }) {
+  const chips = (() => {
+    const list: string[] = [];
+    if (car.vehicleCondition) list.push(car.vehicleCondition === VehicleCondition.BARU ? "Baru" : "Bekas");
+    if (car.powertrain) list.push(car.powertrain === Powertrain.LISTRIK ? "Listrik" : "Bensin");
+    if (car.transmission) list.push(car.transmission === "MANUAL" ? "Manual" : "Automatic");
+    if (car.color) list.push(car.color);
+    if (typeof car.passengerCount === "number" && car.passengerCount > 0) list.push(`${car.passengerCount} seat`);
+    return list.slice(0, 4);
+  })();
+
   return (
     <div className="flex-1 space-y-1 px-3 py-2 sm:px-4 sm:py-3">
-      <p className="hidden text-xs uppercase tracking-wide text-slate-500 sm:block">
-        {car.brand} | {car.model} | {car.year}
-      </p>
+      <p className="hidden text-xs uppercase tracking-wide text-slate-500 sm:block">{car.brand} | {car.model} | {car.year}</p>
       <p className="text-sm font-semibold text-blue-700 sm:text-base">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
-      <p className="text-[11px] text-slate-600 sm:text-xs">Transmisi: {car.transmission}</p>
+      {chips.length ? (
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {chips.map((c) => (
+            <span key={c} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 sm:text-[11px]">
+              {c}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <p className="text-[11px] text-slate-600 sm:text-xs">Transmisi: {car.transmission ? (car.transmission === "MANUAL" ? "Manual" : "Automatic") : "-"}</p>
       <p className="text-[11px] text-slate-600 sm:text-xs">Warna: {car.color || "-"}</p>
       {car.description && <p className="text-sm text-slate-700 line-clamp-2">{car.description}</p>}
       <p className="text-[11px] text-emerald-700 sm:text-xs">{car.isAvailable ? "Tersedia" : "Tidak tersedia"}</p>
@@ -95,7 +118,7 @@ function CarTitle({ car }: { car: CarWithImages }) {
   return (
     <div className="space-y-0.5 px-3 py-2 sm:px-4 sm:py-3">
       <p className="line-clamp-2 text-[13px] font-semibold text-slate-900 sm:text-lg">
-        {car.year} {car.brand} {car.model}
+        {car.year} {car.brand} {car.name} {car.model}
       </p>
       <p className="line-clamp-2 text-xs text-slate-600 sm:text-sm">{car.name}</p>
     </div>

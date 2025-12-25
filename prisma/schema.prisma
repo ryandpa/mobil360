@@ -53,9 +53,17 @@ model Car {
   model        String
   year         Int
   priceOtr     Int
-  transmission String
+  vehicleCondition VehicleCondition @default(BEKAS)
+  powertrain       Powertrain       @default(BENSIN)
+  mileageKm        Int?
+  engineCapacityCc Int?
+  transmission     Transmission?
+  passengerCount   Int?
   color        String?
   description  String?
+  sellerNotes  String?   @db.Text
+  specs        Json?
+  equipments   Json?
   imageUrl     String?
   images       CarImage[]
   isAvailable  Boolean   @default(true)
@@ -128,6 +136,21 @@ enum LeadStatus {
   FOLLOW_UP
   DEAL
   LOST
+}
+
+enum VehicleCondition {
+  BARU
+  BEKAS
+}
+
+enum Powertrain {
+  BENSIN
+  LISTRIK
+}
+
+enum Transmission {
+  MANUAL
+  AUTOMATIC
 }
 
 model InviteToken {

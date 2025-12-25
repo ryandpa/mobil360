@@ -11,12 +11,18 @@ import { transmissionOptions } from "../../lib/constants";
 import CarImagesUpload from "./car-images-upload";
 import { getMaxCarImagesForPlan } from "../../lib/planImages";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { Powertrain, VehicleCondition } from "@prisma/client";
+import { normalizePowertrain, normalizeVehicleCondition } from "../../lib/car-enums";
 
 type CarImageItem = {
   id?: number;
   url: string;
   order: number;
 };
+
+type SpecRow = { label: string; value: string };
+type SpecSection = { title: string; items: SpecRow[] };
+type EquipmentSection = { title: string; items: string[] };
 
 type CarWithImages = {
   id: number;
@@ -25,9 +31,17 @@ type CarWithImages = {
   model: string;
   year: number;
   priceOtr: number;
-  transmission: string;
+  vehicleCondition?: VehicleCondition | null;
+  powertrain?: Powertrain | null;
+  mileageKm?: number | null;
+  engineCapacityCc?: number | null;
+  transmission?: "MANUAL" | "AUTOMATIC" | null;
+  passengerCount?: number | null;
   color: string | null;
   description: string | null;
+  sellerNotes?: string | null;
+  specs?: unknown | null;
+  equipments?: unknown | null;
   imageUrl: string | null;
   isAvailable: boolean;
   images?: CarImageItem[];
@@ -48,6 +62,61 @@ function formatIdThousands(value: string) {
   const digits = digitsOnly(value);
   if (!digits) return "";
   return new Intl.NumberFormat("id-ID").format(Number(digits));
+}
+
+function normalizeSpecs(input: unknown): SpecSection[] {
+  if (!Array.isArray(input)) return [];
+  const sections: SpecSection[] = [];
+  for (const section of input) {
+    if (!section || typeof section !== "object") continue;
+    const title = typeof (section as any).title === "string" ? (section as any).title : "";
+    const itemsRaw = (section as any).items;
+    const items: SpecRow[] = [];
+    if (Array.isArray(itemsRaw)) {
+      for (const row of itemsRaw) {
+        const label = typeof row?.label === "string" ? row.label : "";
+        const value = typeof row?.value === "string" ? row.value : "";
+        items.push({ label, value });
+      }
+    }
+    sections.push({ title, items });
+  }
+  return sections;
+}
+
+function normalizeEquipments(input: unknown): EquipmentSection[] {
+  if (!Array.isArray(input)) return [];
+  const sections: EquipmentSection[] = [];
+  for (const section of input) {
+    if (!section || typeof section !== "object") continue;
+    const title = typeof (section as any).title === "string" ? (section as any).title : "";
+    const itemsRaw = (section as any).items;
+    const items: string[] = Array.isArray(itemsRaw) ? itemsRaw.filter((x) => typeof x === "string") : [];
+    sections.push({ title, items });
+  }
+  return sections;
+}
+
+function cleanSpecs(sections: SpecSection[]) {
+  const cleaned = sections
+    .map((s) => ({
+      title: s.title.trim(),
+      items: s.items
+        .map((r) => ({ label: r.label.trim(), value: r.value.trim() }))
+        .filter((r) => r.label && r.value)
+    }))
+    .filter((s) => s.title && s.items.length > 0);
+  return cleaned.length ? cleaned : null;
+}
+
+function cleanEquipments(sections: EquipmentSection[]) {
+  const cleaned = sections
+    .map((s) => ({
+      title: s.title.trim(),
+      items: s.items.map((x) => x.trim()).filter(Boolean)
+    }))
+    .filter((s) => s.title && s.items.length > 0);
+  return cleaned.length ? cleaned : null;
 }
 
 export default function CarForm({ car, submitUrl, method = "POST", plan }: Props) {
@@ -71,9 +140,17 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     model: string;
     year: string;
     priceOtr: string;
-    transmission: string;
+    vehicleCondition: VehicleCondition;
+    powertrain: Powertrain;
+    mileageKm: string;
+    engineCapacityCc: string;
+    transmission: "" | "MANUAL" | "AUTOMATIC";
+    passengerCount: string;
     color: string;
     description: string;
+    sellerNotes: string;
+    specs: SpecSection[];
+    equipments: EquipmentSection[];
     imageUrl: string;
     isAvailable: boolean;
     images: CarImageItem[];
@@ -83,9 +160,21 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     model: car?.model || "",
     year: car?.year?.toString() || "",
     priceOtr: car?.priceOtr ? formatIdThousands(String(car.priceOtr)) : "",
-    transmission: car?.transmission || "Automatic",
+    vehicleCondition: normalizeVehicleCondition(car?.vehicleCondition ?? null) ?? VehicleCondition.BEKAS,
+    powertrain: normalizePowertrain(car?.powertrain ?? null) ?? Powertrain.BENSIN,
+    mileageKm: typeof car?.mileageKm === "number" ? String(car.mileageKm) : "",
+    engineCapacityCc: typeof car?.engineCapacityCc === "number" ? String(car.engineCapacityCc) : "",
+    transmission: car
+      ? car.transmission === "MANUAL" || car.transmission === "AUTOMATIC"
+        ? car.transmission
+        : ""
+      : "AUTOMATIC",
+    passengerCount: typeof car?.passengerCount === "number" ? String(car.passengerCount) : "",
     color: car?.color || "",
     description: car?.description || "",
+    sellerNotes: car?.sellerNotes || "",
+    specs: normalizeSpecs(car?.specs),
+    equipments: normalizeEquipments(car?.equipments),
     imageUrl: initialImages[0]?.url || car?.imageUrl || "",
     isAvailable: car?.isAvailable ?? true,
     images: initialImages
@@ -99,10 +188,18 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const rawPriceOtr = digitsOnly(form.priceOtr);
+    const engineCc = form.powertrain === Powertrain.LISTRIK ? null : form.engineCapacityCc ? Number(form.engineCapacityCc) : null;
     const parsed = carSchema.safeParse({
       ...form,
       year: Number(form.year),
       priceOtr: Number(rawPriceOtr),
+      mileageKm: form.mileageKm ? Number(form.mileageKm) : null,
+      engineCapacityCc: engineCc,
+      passengerCount: form.passengerCount ? Number(form.passengerCount) : null,
+      transmission: form.transmission || null,
+      sellerNotes: form.sellerNotes || null,
+      specs: cleanSpecs(form.specs),
+      equipments: cleanEquipments(form.equipments),
       isAvailable: Boolean(form.isAvailable),
       color: form.color || null,
       description: form.description || null,
@@ -175,7 +272,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
             value={form.year}
             onChange={(e) => setForm({ ...form, year: e.target.value })}
             required
-            min={1990}
+            min={1900}
           />
         </div>
       </div>
@@ -192,14 +289,44 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
           />
         </div>
         <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Kondisi</label>
+          <Select
+            value={form.vehicleCondition}
+            onChange={(e) => setForm({ ...form, vehicleCondition: e.target.value as VehicleCondition })}
+          >
+            <option value={VehicleCondition.BARU}>Baru</option>
+            <option value={VehicleCondition.BEKAS}>Bekas</option>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Tipe Bahan Bakar</label>
+          <Select
+            value={form.powertrain}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                powertrain: e.target.value as Powertrain,
+                engineCapacityCc: e.target.value === Powertrain.LISTRIK ? "" : prev.engineCapacityCc
+              }))
+            }
+          >
+            <option value={Powertrain.BENSIN}>Bensin</option>
+            <option value={Powertrain.LISTRIK}>Listrik</option>
+          </Select>
+        </div>
+        <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Transmisi</label>
           <Select
             value={form.transmission}
-            onChange={(e) => setForm({ ...form, transmission: e.target.value })}
+            onChange={(e) => setForm({ ...form, transmission: e.target.value as any })}
           >
+            <option value="">-</option>
             {transmissionOptions.map((item) => (
-              <option key={item} value={item}>
-                {item}
+              <option key={item.value} value={item.value}>
+                {item.label}
               </option>
             ))}
           </Select>
@@ -213,6 +340,44 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
             onChange={(e) => setForm({ ...form, color: e.target.value })}
           />
         </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Jumlah penumpang (opsional)</label>
+          <Input
+            type="number"
+            min={1}
+            max={20}
+            value={form.passengerCount}
+            onChange={(e) => setForm({ ...form, passengerCount: e.target.value })}
+            placeholder="7"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Odometer (KM) (opsional)</label>
+          <Input
+            type="number"
+            min={0}
+            value={form.mileageKm}
+            onChange={(e) => setForm({ ...form, mileageKm: e.target.value })}
+            placeholder="45000"
+          />
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Kapasitas mesin (CC) (opsional)</label>
+          <Input
+            type="number"
+            min={0}
+            value={form.engineCapacityCc}
+            onChange={(e) => setForm({ ...form, engineCapacityCc: e.target.value })}
+            placeholder="1500"
+            disabled={form.powertrain === Powertrain.LISTRIK}
+          />
+          {form.powertrain === Powertrain.LISTRIK ? (
+            <p className="text-xs text-slate-500">Untuk mobil listrik, kolom CC tidak digunakan.</p>
+          ) : null}
+        </div>
       </div>
       <div className="space-y-2">
         <label className="text-sm font-medium text-slate-700">Deskripsi</label>
@@ -222,6 +387,234 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
           onChange={(e) => setForm({ ...form, description: e.target.value })}
           placeholder="Fitur, kondisi, atau catatan penting"
         />
+      </div>
+
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-slate-700">CATATAN PENJUAL (opsional)</label>
+        <Textarea
+          rows={4}
+          value={form.sellerNotes}
+          onChange={(e) => setForm({ ...form, sellerNotes: e.target.value })}
+          placeholder="Catatan penjual, highlight kondisi unit, atau informasi penting."
+        />
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Spesifikasi (opsional)</p>
+            <p className="text-xs text-slate-500">Buat section berisi pasangan label dan value.</p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() =>
+              setForm((prev) => ({ ...prev, specs: [...prev.specs, { title: "", items: [{ label: "", value: "" }] }] }))
+            }
+          >
+            Tambah Section
+          </Button>
+        </div>
+
+        {form.specs.length === 0 ? (
+          <p className="text-sm text-slate-600">Belum ada Spesifikasi.</p>
+        ) : (
+          <div className="space-y-3">
+            {form.specs.map((sec, secIdx) => (
+              <div key={secIdx} className="rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Input
+                    value={sec.title}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        specs: prev.specs.map((s, i) => (i === secIdx ? { ...s, title: e.target.value } : s))
+                      }))
+                    }
+                    placeholder="Judul section (contoh: Mesin & Performa)"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, specs: prev.specs.filter((_, i) => i !== secIdx) }))
+                    }
+                  >
+                    Hapus
+                  </Button>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {sec.items.map((row, rowIdx) => (
+                    <div key={rowIdx} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                      <Input
+                        value={row.label}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            specs: prev.specs.map((s, i) =>
+                              i === secIdx
+                                ? {
+                                    ...s,
+                                    items: s.items.map((r, j) => (j === rowIdx ? { ...r, label: e.target.value } : r))
+                                  }
+                                : s
+                            )
+                          }))
+                        }
+                        placeholder="Label (contoh: Kapasitas)"
+                      />
+                      <Input
+                        value={row.value}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            specs: prev.specs.map((s, i) =>
+                              i === secIdx
+                                ? {
+                                    ...s,
+                                    items: s.items.map((r, j) => (j === rowIdx ? { ...r, value: e.target.value } : r))
+                                  }
+                                : s
+                            )
+                          }))
+                        }
+                        placeholder="Value (contoh: 1500 cc)"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            specs: prev.specs.map((s, i) =>
+                              i === secIdx ? { ...s, items: s.items.filter((_, j) => j !== rowIdx) } : s
+                            )
+                          }))
+                        }
+                        disabled={sec.items.length <= 1}
+                      >
+                        -
+                      </Button>
+                    </div>
+                  ))}
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        specs: prev.specs.map((s, i) =>
+                          i === secIdx ? { ...s, items: [...s.items, { label: "", value: "" }] } : s
+                        )
+                      }))
+                    }
+                  >
+                    Tambah Baris
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Kelengkapan (opsional)</p>
+            <p className="text-xs text-slate-500">Buat section berisi daftar item kelengkapan.</p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() =>
+              setForm((prev) => ({ ...prev, equipments: [...prev.equipments, { title: "", items: [""] }] }))
+            }
+          >
+            Tambah Section
+          </Button>
+        </div>
+
+        {form.equipments.length === 0 ? (
+          <p className="text-sm text-slate-600">Belum ada kelengkapan.</p>
+        ) : (
+          <div className="space-y-3">
+            {form.equipments.map((sec, secIdx) => (
+              <div key={secIdx} className="rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Input
+                    value={sec.title}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        equipments: prev.equipments.map((s, i) => (i === secIdx ? { ...s, title: e.target.value } : s))
+                      }))
+                    }
+                    placeholder="Judul section (contoh: Fitur Keselamatan)"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, equipments: prev.equipments.filter((_, i) => i !== secIdx) }))
+                    }
+                  >
+                    Hapus
+                  </Button>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {sec.items.map((item, itemIdx) => (
+                    <div key={itemIdx} className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                      <Input
+                        value={item}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            equipments: prev.equipments.map((s, i) =>
+                              i === secIdx ? { ...s, items: s.items.map((x, j) => (j === itemIdx ? e.target.value : x)) } : s
+                            )
+                          }))
+                        }
+                        placeholder="Item (contoh: ABS)"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            equipments: prev.equipments.map((s, i) =>
+                              i === secIdx ? { ...s, items: s.items.filter((_, j) => j !== itemIdx) } : s
+                            )
+                          }))
+                        }
+                        disabled={sec.items.length <= 1}
+                      >
+                        -
+                      </Button>
+                    </div>
+                  ))}
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        equipments: prev.equipments.map((s, i) => (i === secIdx ? { ...s, items: [...s.items, ""] } : s))
+                      }))
+                    }
+                  >
+                    Tambah Item
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <CarImagesUpload
         initialImages={form.images}

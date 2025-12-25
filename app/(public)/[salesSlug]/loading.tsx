@@ -1,23 +1,5 @@
-function SkeletonLine({ className }: { className: string }) {
-  return <div className={`rounded bg-slate-200/70 ${className}`} />;
-}
-
-function SkeletonCard() {
-  return (
-    <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
-      <div className="aspect-video w-full rounded-xl bg-slate-200/70" />
-      <div className="mt-3 space-y-2">
-        <SkeletonLine className="h-4 w-5/6" />
-        <SkeletonLine className="h-4 w-2/3" />
-        <SkeletonLine className="h-4 w-1/2" />
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <SkeletonLine className="h-9 w-full rounded-xl" />
-          <SkeletonLine className="h-9 w-full rounded-xl" />
-        </div>
-      </div>
-    </div>
-  );
-}
+import Skeleton from "../../../components/ui/skeleton";
+import { SkeletonFilterBar, SkeletonListingGrid } from "../../../components/ui/skeletons";
 
 export default function Loading() {
   return (
@@ -48,64 +30,46 @@ export default function Loading() {
               {/* Mobile profile card */}
               <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100 lg:hidden">
                 <div className="flex items-start gap-3">
-                  <div className="h-14 w-14 rounded-2xl bg-slate-200/70" />
+                  <Skeleton className="h-14 w-14 rounded-2xl" />
                   <div className="min-w-0 flex-1 space-y-2">
-                    <SkeletonLine className="h-4 w-2/3" />
-                    <SkeletonLine className="h-3 w-1/2" />
-                    <SkeletonLine className="h-3 w-5/6" />
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="h-3 w-5/6" />
                   </div>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2">
-                  <div className="h-10 rounded-2xl bg-slate-200/70" />
-                  <div className="h-10 rounded-2xl bg-slate-200/70" />
-                  <div className="h-10 rounded-2xl bg-slate-200/70" />
+                  <Skeleton className="h-10 rounded-2xl" />
+                  <Skeleton className="h-10 rounded-2xl" />
+                  <Skeleton className="h-10 rounded-2xl" />
                 </div>
               </div>
 
               {/* Filter + counts box */}
               <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <div className="min-w-[170px]">
-                      <SkeletonLine className="h-3 w-10" />
-                      <div className="mt-2 h-10 w-full rounded-xl bg-slate-200/70" />
-                    </div>
-                    <div className="min-w-[170px]">
-                      <SkeletonLine className="h-3 w-16" />
-                      <div className="mt-2 h-10 w-full rounded-xl bg-slate-200/70" />
-                    </div>
-                  </div>
-                  <div className="min-w-[190px]">
-                    <SkeletonLine className="h-3 w-14" />
-                    <div className="mt-2 h-10 w-full rounded-xl bg-slate-200/70" />
-                  </div>
-                </div>
-                <div className="mt-3 h-3 w-40 rounded bg-slate-200/70" />
-
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-                  {Array.from({ length: 12 }).map((_, i) => (
-                    <SkeletonCard key={i} />
-                  ))}
+                <SkeletonFilterBar filters={3} />
+                <Skeleton className="mt-3 h-3 w-40" />
+                <div className="mt-4">
+                  <SkeletonListingGrid />
                 </div>
               </div>
 
               {/* Promo/Testimoni placeholders */}
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="rounded-3xl bg-white/95 p-6 ring-1 ring-[var(--m360-soft-silver)] md:p-7">
-                  <SkeletonLine className="h-3 w-24" />
-                  <SkeletonLine className="mt-2 h-5 w-40" />
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="mt-2 h-5 w-40" />
                   <div className="mt-4 space-y-3">
-                    <div className="h-20 rounded-2xl bg-slate-200/70" />
-                    <div className="h-20 rounded-2xl bg-slate-200/70" />
+                    <Skeleton className="h-20 rounded-2xl" />
+                    <Skeleton className="h-20 rounded-2xl" />
                   </div>
                 </div>
                 <div className="rounded-3xl bg-white/95 p-6 ring-1 ring-[var(--m360-soft-silver)] md:p-7">
-                  <SkeletonLine className="h-3 w-20" />
-                  <SkeletonLine className="mt-2 h-5 w-40" />
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="mt-2 h-5 w-40" />
                   <div className="mt-4 space-y-3">
-                    <div className="h-10 rounded-xl bg-slate-200/70" />
-                    <div className="h-10 rounded-xl bg-slate-200/70" />
-                    <div className="h-10 rounded-xl bg-slate-200/70" />
+                    <Skeleton className="h-10 rounded-xl" />
+                    <Skeleton className="h-10 rounded-xl" />
+                    <Skeleton className="h-10 rounded-xl" />
                   </div>
                 </div>
               </div>
@@ -115,30 +79,30 @@ export default function Loading() {
             <aside className="hidden space-y-4 lg:block">
               <div className="rounded-3xl bg-white p-5 ring-1 ring-slate-100">
                 <div className="flex items-start gap-3">
-                  <div className="h-14 w-14 rounded-2xl bg-slate-200/70" />
+                  <Skeleton className="h-14 w-14 rounded-2xl" />
                   <div className="min-w-0 flex-1 space-y-2">
-                    <SkeletonLine className="h-4 w-2/3" />
-                    <SkeletonLine className="h-3 w-1/2" />
-                    <SkeletonLine className="h-3 w-5/6" />
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="h-3 w-5/6" />
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <div className="h-9 w-28 rounded-full bg-slate-200/70" />
-                  <div className="h-9 w-24 rounded-full bg-slate-200/70" />
-                  <div className="h-9 w-28 rounded-full bg-slate-200/70" />
+                  <Skeleton className="h-9 w-28 rounded-full" />
+                  <Skeleton className="h-9 w-24 rounded-full" />
+                  <Skeleton className="h-9 w-28 rounded-full" />
                 </div>
               </div>
 
               <div className="rounded-3xl bg-white p-5 ring-1 ring-slate-100">
-                <SkeletonLine className="h-4 w-32" />
-                <SkeletonLine className="mt-2 h-3 w-48" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="mt-2 h-3 w-48" />
                 <div className="mt-4 space-y-3">
-                  <div className="h-10 rounded-xl bg-slate-200/70" />
-                  <div className="h-10 rounded-xl bg-slate-200/70" />
-                  <div className="h-10 rounded-xl bg-slate-200/70" />
-                  <div className="h-10 rounded-xl bg-slate-200/70" />
+                  <Skeleton className="h-10 rounded-xl" />
+                  <Skeleton className="h-10 rounded-xl" />
+                  <Skeleton className="h-10 rounded-xl" />
+                  <Skeleton className="h-10 rounded-xl" />
                 </div>
-                <div className="mt-4 h-11 w-full rounded-2xl bg-slate-200/70" />
+                <Skeleton className="mt-4 h-11 w-full rounded-2xl" />
               </div>
             </aside>
           </div>
@@ -147,4 +111,3 @@ export default function Loading() {
     </div>
   );
 }
-

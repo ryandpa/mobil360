@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizePowertrain, normalizeVehicleCondition } from "./car-enums";
 
 const phoneRegex = /^[0-9+(). -]{8,20}$/;
 const safeString = (max: number) => z.string().trim().max(max);
@@ -12,11 +13,52 @@ export const carSchema = z.object({
   name: z.string().min(2).max(100),
   brand: z.string().min(2).max(100),
   model: z.string().min(1).max(100),
-  year: z.coerce.number().int().gte(1990),
+  year: z.coerce
+    .number()
+    .int()
+    .gte(1900)
+    .lte(new Date().getFullYear() + 1),
   priceOtr: z.coerce.number().int().positive(),
-  transmission: z.string().min(3).max(50),
+  vehicleCondition: z.preprocess(
+    (v) => normalizeVehicleCondition(v) ?? v,
+    z.enum(["BARU", "BEKAS"]).optional().default("BEKAS")
+  ),
+  powertrain: z.preprocess(
+    (v) => normalizePowertrain(v) ?? v,
+    z.enum(["BENSIN", "LISTRIK"]).optional().default("BENSIN")
+  ),
+  mileageKm: z.coerce.number().int().min(0).optional().nullable(),
+  engineCapacityCc: z.coerce.number().int().min(0).optional().nullable(),
+  transmission: z.enum(["MANUAL", "AUTOMATIC"]).optional().nullable(),
+  passengerCount: z.coerce.number().int().min(1).max(20).optional().nullable(),
   color: z.string().max(80).optional().nullable(),
   description: z.string().max(800).optional().nullable(),
+  sellerNotes: z.string().max(5000).optional().nullable(),
+  specs: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(80),
+        items: z
+          .array(
+            z.object({
+              label: z.string().trim().min(1).max(50),
+              value: z.string().trim().min(1).max(120)
+            })
+          )
+          .default([])
+      })
+    )
+    .optional()
+    .nullable(),
+  equipments: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(80),
+        items: z.array(z.string().trim().min(1).max(80)).default([])
+      })
+    )
+    .optional()
+    .nullable(),
   imageUrl: z.string().url().optional().nullable(),
   isAvailable: z.coerce.boolean().optional().default(true)
 });

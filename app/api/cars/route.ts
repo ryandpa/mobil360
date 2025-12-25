@@ -8,6 +8,7 @@ import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { Powertrain } from "@prisma/client";
 
 export async function GET(req: Request) {
   const api = createApiResponder(req);
@@ -43,6 +44,12 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return api.json({ error: parsed.error.flatten() }, { status: 400 });
   }
+
+  const data = {
+    ...parsed.data,
+    engineCapacityCc:
+      parsed.data.powertrain === Powertrain.LISTRIK ? null : parsed.data.engineCapacityCc ?? null
+  };
 
   const salesId =
     session.user.role === "admin" && body.salesId
@@ -83,7 +90,7 @@ export async function POST(req: Request) {
   const car = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const createdCar = await tx.car.create({
       data: {
-        ...parsed.data,
+        ...(data as any),
         salesId
       }
     });
