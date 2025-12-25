@@ -205,7 +205,7 @@ export default function CarQuickSpecs({
     ...(color ? [{ key: "color", label: "Warna", value: color, icon: "palette" as const }] : []),
     {
       key: "powertrain",
-      label: "Powertrain",
+      label: "Tipe Bahan Bakar",
       value: powertrainLabel(powertrain),
       icon: powertrain === Powertrain.LISTRIK ? "zap" : "fuel"
     },
@@ -257,7 +257,8 @@ export default function CarQuickSpecs({
     <div className="relative min-w-0">
       <div
         ref={scrollerRef}
-        className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 scroll-smooth snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        data-allow-x-scroll
+        className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain touch-pan-x pb-1 scroll-smooth snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item) => (
           <div

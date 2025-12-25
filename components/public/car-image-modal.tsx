@@ -156,7 +156,10 @@ export default function CarImageModal({
             <p className="mb-3 text-sm text-slate-700">{current.caption}</p>
           ) : null}
 
-          <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            data-allow-x-scroll
+            className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain touch-pan-x pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {images.map((img, idx) => (
               <button
                 key={`${img.url}-${idx}`}

@@ -1000,6 +1000,99 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
   - Ensure no horizontal overflow on mobile.
   - Ensure skeleton matches the final layout.
 
+### P3.14
+- [x] Fix mobile car detail responsiveness (zero horizontal overflow)
+
+  Requirements (MOBILE):
+  - No horizontal page scroll at all.
+  - Content must fit viewport width (w-full) and stack cleanly.
+  - Only intended scrollers (gallery thumbnails, quick specs row) may scroll horizontally INSIDE their containers.
+  - Everything else must wrap/truncate and never force width.
+
+  Do this:
+  1) Find the real overflow sources:
+    - Inspect all main wrappers/components used on the mobile detail page (header, gallery, thumbs strip, quick specs scroller, tabs, sales card, “Kendaraan lain…” list, modal).
+    - Remove any `w-screen`, `min-w-*`, `max-w-*`, fixed widths, or negative margins that affect mobile layout outside intended scrollers.
+    - Ensure every flex/grid parent that contains long text has `min-w-0`.
+
+  2) Lock responsive layout:
+    - Mobile: single column (stack). No desktop grid columns active on small screens.
+    - Ensure desktop grid classes are gated behind `lg:` only.
+    - Prevent any element from staying in 2-column layout on mobile.
+
+  3) Fix “Kendaraan lain…” rows:
+    - Row container: `flex gap-3 min-w-0 w-full`
+    - Text container: `min-w-0`
+    - Name: `truncate` or `line-clamp-1`
+    - Price: `truncate` if needed
+
+  4) Fix gallery + thumbnail scrollers:
+    - Main image: `w-full` + consistent aspect ratio, no fixed width.
+    - Thumbs: `flex w-full overflow-x-auto gap-2`, items `shrink-0`.
+    - Add `overscroll-x-contain` and `touch-pan-x` so finger swipe works and doesn’t fight page scroll.
+
+  5) Fix modal mobile whitespace:
+    - Modal content `w-full max-w-none`.
+    - Image container `w-full aspect-video` and use `object-contain` for modal to avoid awkward empty side space.
+    - Thumbs strip full width.
+
+  6) Add a dev-only quick check:
+    - Temporarily add an outline or console warning to detect overflow (e.g., scan for elements with scrollWidth > clientWidth on mobile) and fix those elements.
+    - Remove the dev-only code after identifying/fixing overflow.
+
+  Acceptance:
+  - On mobile, there is zero horizontal scroll.
+  - Layout is clean and consistent on multiple viewport widths.
+  - Only thumbnails/specs scrollers scroll horizontally with finger.
+  - No layout shift issues.
+
+### P3.15
+- [x] Fix mobile non-responsive width issue on car detail page (cards ~930px wide on mobile)
+
+  Do this:
+  1) Ensure the main layout grid is SINGLE COLUMN on mobile:
+  - Parent grid must be `grid grid-cols-1` by default, and only switch to desktop columns at `lg:` (e.g. `lg:grid-cols-[1fr_360px]`).
+  - Do NOT apply desktop grid template without `lg:`.
+
+  2) Remove any fixed width/min-width causing 930px on mobile:
+  - Search in the car detail page and its wrapper components for `w-[`, `min-w-[`, `max-w-[`, `w-screen`, `min-w-screen`, or inline styles setting width.
+  - Those wrappers (`overflow-hidden rounded-2xl...` gallery card and the `space-y-6...` content card) must be `w-full max-w-full` on mobile.
+  - If any `min-w-*` is needed, keep it ONLY inside intended horizontal scrollers, not on page cards.
+
+  3) Add `min-w-0` to grid/flex parents:
+  - Apply `min-w-0` to the container, the grid, and each grid column wrapper so children can shrink.
+  - Ensure both problematic wrappers include `min-w-0 w-full`.
+
+  Acceptance:
+  - In mobile viewport, those wrappers compute to ~100% viewport width (no 930px).
+  - No horizontal page scroll.
+  - Desktop layout unchanged.
+
+### P3.16
+- [x] Fix car detail skeleton loader to match responsive layout
+
+Problem:
+- Real page is now responsive, but skeleton is still wide/broken on mobile.
+
+Requirements:
+1) Skeleton must reuse the SAME outer wrappers and layout classes as the real page:
+   - Default mobile: `grid-cols-1 w-full max-w-full min-w-0`
+   - Desktop only: `lg:grid-cols-[1fr_360px]` (or the exact template used in real page)
+   - Ensure no desktop grid/template is applied without `lg:`.
+
+2) Remove any fixed width/min-width in skeleton:
+   - No `w-[...]`, `min-w-[...]`, `w-screen`, or computed widths > viewport on mobile.
+   - Add `min-w-0` on all skeleton wrappers, same as real layout.
+
+3) Skeleton structure matches real sections:
+   - Row A full width (header + gallery skeleton) span 2 cols on desktop, stack on mobile.
+   - Row B two columns on desktop (left content skeleton + right sidebar skeleton), stack on mobile.
+
+Acceptance:
+- In mobile viewport, skeleton elements compute to ~100% width (no overflow).
+- No horizontal scroll during loading.
+- Desktop skeleton unchanged and aligned.
+
 
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home

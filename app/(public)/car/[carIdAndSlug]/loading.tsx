@@ -3,9 +3,9 @@ export default function Loading() {
     <div className="bg-[var(--m360-bg-soft)] overflow-x-hidden">
       <section className="py-10">
         <div className="container min-w-0">
-          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 animate-pulse">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 animate-pulse">
             {/* Row A: header + gallery */}
-            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+            <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
               <div className="p-6">
                 <div className="h-3 w-20 rounded bg-slate-200" />
                 <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -44,7 +44,7 @@ export default function Loading() {
             </div>
 
             {/* Row B: main content */}
-            <div className="space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
+            <div className="w-full max-w-full min-w-0 space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
               {/* Quick specs scroller skeleton */}
               <div className="relative min-w-0">
                 <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -93,7 +93,7 @@ export default function Loading() {
             </div>
 
             {/* Sidebar skeleton */}
-            <div className="lg:col-start-2">
+            <div className="w-full max-w-full min-w-0 lg:col-start-2">
               <div className="space-y-4">
                 <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                   <div className="flex items-center gap-3">
@@ -134,4 +134,3 @@ export default function Loading() {
     </div>
   );
 }
-

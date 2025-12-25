@@ -55,7 +55,10 @@ export default function CarImageGrid({
           />
         </button>
 
-        <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          data-allow-x-scroll
+          className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain touch-pan-x pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {safeImages.map((img, idx) => (
             <button
               key={`${img.url}-${idx}`}

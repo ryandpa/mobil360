@@ -9,6 +9,7 @@ import CarShareButton from "../../../../components/public/car-share-button";
 import CarDetailTabs, { type EquipmentSection, type SpecSection } from "../../../../components/public/car-detail-tabs";
 import CarImageGrid from "../../../../components/public/car-image-grid";
 import CarQuickSpecs from "../../../../components/public/car-quick-specs";
+import OverflowCheck from "../../../../components/dev/overflow-check";
 
 export const revalidate = 60;
 
@@ -158,9 +159,9 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
       <div className="bg-[var(--m360-bg-soft)] overflow-x-hidden">
         <section className="py-10">
           <div className="container min-w-0">
-            <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+            <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
               {/* Row A (desktop): full width header + gallery */}
-              <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+              <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
                 <div className="p-6">
                   <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
                     {car.isAvailable ? "Tersedia" : "Tidak tersedia"}
@@ -175,7 +176,6 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                   </div>
                   <p className="mt-2 text-lg font-semibold text-red-600">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
                   <p className="mt-2 text-sm text-slate-600">Diperbarui pada: {updatedDate}</p>
-                  <p className="text-sm text-slate-600">{car.name}</p>
                 </div>
 
                 <div className="px-6 pb-6">
@@ -184,7 +184,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
               </div>
 
               {/* Row B: main content + sidebar */}
-              <div className="space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
+              <div className="w-full max-w-full min-w-0 space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
                 <CarQuickSpecs
                   vehicleCondition={(car as any).vehicleCondition ?? null}
                   year={car.year}
@@ -212,8 +212,8 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 </div>
               </div>
 
-              <div className="lg:col-start-2">
-                <div className="space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+              <div className="w-full max-w-full min-w-0 lg:col-start-2">
+                <div className="w-full max-w-full space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                 <div className="flex items-center gap-3">
                   <img
                     src={car.sales?.photoUrl || "https://placehold.co/64x64?text=Sales"}
@@ -257,7 +257,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 )}
               </div>
 
-              <div className="mt-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+              <div className="mt-4 w-full max-w-full min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                 <p className="text-sm font-semibold text-slate-900">Kendaraan lain dari sales ini</p>
 
                 {otherCars.length ? (
@@ -297,6 +297,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
             </div>
           </div>
         </section>
+        {process.env.NODE_ENV === "development" ? <OverflowCheck /> : null}
       </div>
     </>
   );
