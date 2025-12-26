@@ -436,7 +436,7 @@ export default function SalesDealerPage({
                     disabled={loadingMore}
                     className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-100 hover:bg-slate-50 disabled:opacity-60"
                   >
-                    {loadingMore ? "Memuat..." : "Muat lebih banyak"}
+                    {loadingMore ? "Memproses..." : "Muat lebih banyak"}
                   </button>
                 </div>
               )}

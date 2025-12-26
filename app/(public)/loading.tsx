@@ -1,6 +1,3 @@
-import PageLoader from "../../components/ui/page-loader";
-
 export default function Loading() {
-  return <PageLoader className="min-h-screen" />;
+  return null;
 }
-

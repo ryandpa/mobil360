@@ -1744,6 +1744,58 @@ Acceptance:
 
   This is the FINAL source of truth for account activation & password security.
 
+### P3.C3 - Bugs
+Remove the remaining global spinner loader on public sales pages (e.g. /[slug]) and rely on skeleton ONLY.
+
+Goal:
+- No circular spinner + “Memuat…” should ever appear on public sales pages.
+- Only skeleton placeholders are allowed during loading.
+
+Do:
+1) Search and remove/replace ALL occurrences of the spinner loader UI:
+   - text: "Memuat..." / "Memuat…"
+   - role="status"
+   - class containing "animate-spin"
+2) Check App Router loading files:
+   - app/**/loading.tsx (especially public sales routes like app/(public)/[slug]/loading.tsx or app/sales/[slug]/loading.tsx)
+   - If they render spinner, either delete the file or replace content with the existing skeleton component for that page.
+3) Check Suspense fallbacks:
+   - Replace any <Suspense fallback={<Spinner/>}> with fallback={null} OR fallback={<Skeleton.../>}.
+4) Ensure no early-return blocking UI:
+   - Remove patterns like `if (isLoading) return <Spinner />` on public sales pages.
+   - Instead render skeleton inside the normal layout while data is pending.
+
+Acceptance:
+- Opening /dicky on slow network shows skeleton sections, no spinner, no “Memuat…”.
+- No changes to business logic, only loading UI.
+
+### P3.C4 - Bugs Skeleton tidak langsung tampil saat load page sales
+Fix blank white screen (2-3s) when navigating to public sales page; skeleton must render immediately.
+
+Observation:
+- Car detail page shows skeleton instantly.
+- Sales page shows blank white before content appears.
+
+Tasks:
+1) Ensure the sales public route has App Router loading boundary:
+   - Add/Update loading.tsx under the exact sales route segment (e.g. app/(public)/[slug]/loading.tsx OR app/sales/[slug]/loading.tsx depending on repo routing).
+   - loading.tsx MUST render the existing SalesPageSkeleton (same layout as real sections). No spinner.
+
+2) Remove any "return null" / blank gating while data loads:
+   - Search sales page components for patterns:
+     if (!data) return null;
+     if (isLoading) return null;
+     {data && <...>}
+   - Replace with rendering skeleton components while data is undefined/loading.
+
+3) Check Suspense usage on sales page:
+   - If wrapped in <Suspense fallback={null}>, replace fallback with <SalesPageSkeleton />.
+
+Acceptance:
+- Navigating to /{slug} shows skeleton immediately (no white blank).
+- No spinner usage.
+- No business logic changes, only loading UI boundaries.
+
 
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home
