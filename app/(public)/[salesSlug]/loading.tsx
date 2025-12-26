@@ -28,7 +28,7 @@ export default function Loading() {
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
             <div className="animate-pulse space-y-6">
               {/* Desktop: profile section is #1 */}
-              <section id="profil" className="hidden rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
+              <section id="profil" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex items-center gap-3">
                     <Skeleton className="h-14 w-14 rounded-2xl" />
@@ -68,7 +68,7 @@ export default function Loading() {
 
               {/* Mobile: listing first, then profile */}
               <div className="mt-4 grid gap-5 lg:hidden">
-                <section id="katalog" className="space-y-4">
+                <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
                   <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
                     <SkeletonFilterBar filters={4} />
                     <div className="mt-3 min-w-[190px]">
@@ -85,7 +85,7 @@ export default function Loading() {
                   </div>
                 </section>
 
-                <section id="profil" className="space-y-4">
+                <section id="profil" className="scroll-mt-24 space-y-4">
                   <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                     <div className="flex items-center gap-3">
                       <Skeleton className="h-12 w-12 rounded-2xl" />
@@ -127,7 +127,7 @@ export default function Loading() {
 
               {/* Desktop: listing section is #2 */}
               <div className="hidden space-y-4 lg:block">
-                <section id="katalog" className="space-y-4">
+                <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
                   <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
                     <SkeletonFilterBar filters={4} />
                     <div className="mt-3 min-w-[190px]">
@@ -149,7 +149,7 @@ export default function Loading() {
         </div>
 
         {/* PROMO & TESTIMONI (skeleton) */}
-        <section id="promo-testimoni" className="section bg-[var(--m360-bg)] pt-8 sm:pt-16">
+        <section id="promo-testimoni" className="section scroll-mt-24 bg-[var(--m360-bg)] pt-8 sm:pt-16">
           <div className="container space-y-6 animate-pulse">
             <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">
               <div className="flex items-center justify-between">

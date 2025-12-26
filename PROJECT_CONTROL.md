@@ -492,6 +492,90 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 ---
 
 ### P3 — Product Improvements (UX / Clarity / Workflow)
+### P3.0 — SEO
+    You are Codex working on MobilHub (Next.js App Router). Implement SEO architecture for Sales pages WITHOUT changing existing business flow: subdomain remains the premium/professional URL users share.
+
+    GOAL
+    - Users (premium) keep accessing: https://{salesSlug}.mobilhub.id
+    - SEO “primary/canonical” URL is: https://mobilhub.id/sales/{salesSlugOrSeoSlug}
+    - No visible UX changes for users.
+    - Avoid duplicate content & consolidate ranking signals.
+
+    REQUIREMENTS
+    1) Canonical & Robots rules
+    - For ALL sales pages rendered on subdomain host (e.g., andi.mobilhub.id):
+      - Add `<link rel="canonical" href="https://mobilhub.id/sales/{seoSlug}" />`
+      - Add `<meta name="robots" content="noindex,follow" />` (recommended) to avoid indexation of subdomains.
+      - Ensure OpenGraph/Twitter tags still reflect the public brand (MobilHub) but can include sales name.
+
+    - For path-based sales pages on main domain (mobilhub.id/sales/{seoSlug}):
+      - Indexable: allow default robots (do NOT noindex)
+      - Canonical should point to itself (same URL).
+
+    2) Routing / Host-based rendering (App Router)
+    - Detect host in Next.js App Router using `headers()` from `next/headers`.
+    - If host matches `*.mobilhub.id` (excluding `mobilhub.id` and `www.mobilhub.id`):
+      - Treat subdomain label as `salesSlug` (e.g., "andi" from andi.mobilhub.id)
+      - Fetch sales profile by `salesSlug` (existing lookup logic; do NOT change business logic)
+      - Render the SAME Sales page component as path route uses.
+
+    - Ensure the existing path route `/sales/[slug]` continues working.
+
+    3) Mapping to `seoSlug`
+    - Implement a deterministic mapping from sales entity → seoSlug used on the canonical URL:
+      - If DB already has `seoSlug` / `publicSlug` / `username`, use it.
+      - If not, generate from {name + brand + city} ONLY for canonical URL generation, but DO NOT write back to DB unless there is already a field; keep read-only if no field.
+      - Prefer an existing stable slug field. Avoid breaking existing URLs.
+
+    4) Sitemap
+    - Ensure sitemap includes ONLY main-domain path URLs:
+      - `https://mobilhub.id/sales/{seoSlug}`
+    - Do NOT include subdomain URLs in sitemap.
+    - If there is already a sitemap route, extend it. If not, create `/sitemap.xml` using Next.js route handler.
+
+    5) Metadata implementation
+    - Use `generateMetadata()` in App Router for both:
+      - `/sales/[slug]`
+      - `/{subdomain}` host-rendered sales route (if you implement as middleware rewrite or shared layout)
+    - Metadata must include:
+      - title (unique per sales)
+      - description (unique per sales)
+      - canonical (as described)
+      - robots (as described)
+      - openGraph + twitter
+      - JSON-LD schema (basic)
+        - type: AutoDealer (or LocalBusiness) + ContactPoint (whatsapp/phone if available)
+    - Keep copy minimal & safe fallback if data missing.
+
+    6) Middleware strategy (choose best minimal-risk)
+    - Preferred: Middleware rewrites subdomain requests to a hidden internal path that uses the same page:
+      - Example: request host `andi.mobilhub.id` path `/` → rewrite to `/sales/andi` (or `/sales/_subdomain/andi`) without redirect.
+      - BUT do NOT change what user sees in the address bar (rewrite only).
+    - Make sure this does not cause the “Cannot update Router while rendering” bug; no client-side router manipulation during render.
+
+    7) Verification checklist (must include in PR notes)
+    - Visiting `andi.mobilhub.id`:
+      - page loads normally
+      - view-source shows canonical to `https://mobilhub.id/sales/{seoSlug}`
+      - robots meta is `noindex,follow`
+    - Visiting `mobilhub.id/sales/{seoSlug}`:
+      - canonical self
+      - indexable
+    - `/sitemap.xml` contains only main-domain sales URLs.
+    - No redirect loops, no 500s.
+    - No hydration warnings introduced.
+
+    CONSTRAINTS
+    - Do NOT change package/business flow or UI/UX wording.
+    - Do NOT require manual per-sales setup; everything auto from existing sales data.
+    - Keep changes small, clean, and well-tested.
+    - Use TypeScript, Next.js best practices.
+
+    DELIVERABLES
+    - Code changes implementing host-based sales rendering and metadata rules.
+    - Sitemap implementation or update.
+    - Short notes explaining what was done and how to test.
+
 
 ### P3.1
 - [x] tambah favicon disemua page, baik itu dashboard, home, atau sales page dengan favicon ini
@@ -1796,6 +1880,159 @@ Acceptance:
 - No spinner usage.
 - No business logic changes, only loading UI boundaries.
 
+### P3.C5 - Bugs reset filter + tuning performance
+  Fix filtering bugs + performance on car listing filters.
+
+  BUG 1 (state reset):
+  - Repro: select brand=Honda, then fuel=Bensin → brand resets to ALL.
+  - Cause likely: setFilters(newObj) replacing entire state, or query param builder overwriting missing keys.
+
+  Fix:
+  1) Ensure filter state updates are MERGE, not replace.
+    - Use a single source of truth object, e.g. filters = { brand, fuel, transmission, ... }
+    - Update with functional setState:
+      setFilters(prev => ({ ...prev, fuel: nextFuel }))
+      setFilters(prev => ({ ...prev, brand: nextBrand }))
+  2) When syncing to URL/searchParams, preserve existing params:
+    - Build nextParams from current params, then set only changed key.
+    - Do not drop other keys.
+
+  BUG 2 (slow toggling):
+  - Even with 2 items, changing filters feels slow.
+
+  Tune:
+  3) Avoid unnecessary refetch:
+    - If data is already loaded and filters are client-side, filter locally with useMemo:
+      const filtered = useMemo(() => applyFilters(items, filters), [items, filters])
+    - If server-side filtering is required, add debounce (200–300ms) before firing fetch, and cancel previous request via AbortController.
+  4) Prevent re-render storms:
+    - Memoize heavy components (CarCard) with React.memo
+    - Ensure list key is stable (car.id)
+    - Avoid recreating handler functions: useCallback for onChange handlers
+  5) Ensure filter options UI does not reset selection:
+    - Inputs must be controlled (value={filters.brand}) not defaultValue.
+    - Select component should not remount; keep stable keys.
+
+  Acceptance:
+  - Selecting multiple filters never resets previous selections.
+  - Switching filters rapidly feels instant for small datasets.
+  - No behavior change besides correctness + performance.
+
+### P3.C6 - Faceted filters sinkron, tetap cepat
+    Implement faceted filters so filter options stay synchronized and impossible options are disabled (not causing bugs like BYD + Bekas).
+
+    Requirements:
+    - Filters: brand, condition, fuel, transmission, etc.
+    - When user selects some filters, other filter option lists must update:
+      - options with 0 matching cars become disabled (or hidden; choose disabled).
+      - show counts per option if easy.
+
+    Performance:
+    - Must be fast and NOT refetch on every click for small datasets.
+    - Compute everything client-side from already-loaded cars list.
+
+    Implementation approach:
+    1) Keep single source of truth:
+      const [filters, setFilters] = useState({ brand:null, condition:null, fuel:null, transmission:null, ... })
+
+    2) Compute filteredCars via useMemo:
+      filteredCars = useMemo(() => applyFilters(cars, filters), [cars, filters])
+
+    3) Compute facets (available options) via useMemo:
+      For each filter dimension D:
+        - Create "base" set by applying all filters EXCEPT D
+        - Count options for D from that base set
+      Example:
+        baseForCondition = applyFilters(cars, { ...filters, condition:null })
+        conditionCounts = countBy(baseForCondition, 'condition')
+      Then render condition select options as:
+        - enabled if count > 0
+        - disabled if count == 0
+
+    4) If current selected value becomes invalid (count==0 after another filter change):
+      - auto-clear it (set to null) OR keep selected but show "0 results" state (choose auto-clear for better UX).
+
+    5) Ensure state updates merge (functional setState) and selects are controlled.
+
+    Acceptance:
+    - Selecting brand that has no "Bekas" disables option Bekas in condition selector.
+    - Changing filters does not reset unrelated selections unless they become invalid.
+    - No lag when toggling filters on small datasets.
+
+### P3.C7 - Fix “router.replace during render”
+    Fix React error: "Cannot update a component (Router) while rendering a different component (SalesDealerPage)".
+
+    Cause:
+    - router.replace() is called during render (syncUrlFromFilters called inside render or in a function executed during render).
+
+    Do:
+    1) Ensure router.replace is executed ONLY inside useEffect (or event handlers), never during render.
+      - Remove any direct call to updateFilters()/syncUrlFromFilters from the component body/render path.
+
+    2) Refactor pattern:
+    - updateFilters should ONLY update state:
+      const updateFilters = useCallback((patch) => {
+        setFilters(prev => ({...prev, ...patch}));
+      }, []);
+    - Sync URL from filters in an effect:
+      useEffect(() => {
+        const qs = new URLSearchParams();
+        // set params from filters...
+        const next = qs.toString();
+        const url = next ? `?${next}` : "?";
+        // avoid redundant replace:
+        if (url !== window.location.search) router.replace(url, { scroll:false });
+      }, [filters, router]);
+
+    3) Avoid infinite loop when initializing filters from URL:
+    - On mount, read searchParams and set initial filters ONCE.
+    - Use a ref flag:
+      const didInit = useRef(false);
+      useEffect(() => {
+        if (didInit.current) return;
+        didInit.current = true;
+        setFilters(parsedFromUrl);
+      }, [searchParams]);
+    - In the URL-sync effect, skip until init is done (if needed).
+
+    Acceptance:
+    - No console error.
+    - Filters still update URL.
+    - Changing filters is instant; no render-time router calls.
+
+### P3.C8 - Fix navigasi header
+Fix header navigation anchor scroll on public sales page.
+Menu items: "Profil" and "Lihat Mobil" must scroll to correct sections.
+
+Tasks:
+1) Ensure target sections exist with stable ids:
+- Profile section wrapper must have id="profil"
+- Cars/listing section wrapper must have id="lihat-mobil" (or id="mobil")
+Pick ONE naming and make header links match exactly.
+
+2) Update header links to use hash anchors that work on both:
+- mobilhub.id/slug and slug.mobilhub.id
+Implementation:
+- Use href={`#profil`} and href={`#lihat-mobil`} (NO absolute path, NO /slug prefix)
+- On click, prevent default and run smooth scroll:
+  const el = document.getElementById(id); el?.scrollIntoView({behavior:'smooth', block:'start'})
+
+3) Fix sticky header offset:
+- Add scroll-margin-top on target sections:
+  className="scroll-mt-24" (adjust to your header height)
+So the section title is not hidden behind header.
+
+4) Close mobile menu after navigation (if exists).
+
+Acceptance:
+- Clicking "Profil" scrolls to profile section.
+- Clicking "Lihat Mobil" scrolls to listing section.
+- Works on both root path tenants and subdomain tenants.
+- Section headings are not covered by the sticky header.
+
+
+
+------------------------------------------------
 
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home

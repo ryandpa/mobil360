@@ -1,14 +1,21 @@
 import { notFound } from "next/navigation";
 import SalesDealerPage from "../../../components/public/sales-dealer-page";
 import SalesMobileMenu from "../../../components/public/sales-mobile-menu";
+import SalesHeaderLinks from "../../../components/public/sales-header-links";
 import LeadForm from "../../../components/forms/lead-form";
 import SEOHead from "../../../components/seo/seo-head";
 import { prisma } from "../../../lib/prisma";
 import { formatDate } from "../../../lib/utils";
+import { headers } from "next/headers";
+import { buildSalesJsonLd } from "../../../lib/seo";
 
 export const revalidate = 60;
 
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? "mobilhub.id";
+
+function hostnameFromHost(host: string) {
+  return (host || "").split(":")[0].toLowerCase();
+}
 
 export default async function SalesProfilePage({ params }: { params: Promise<{ salesSlug: string }> }) {
   const { salesSlug } = await params;
@@ -53,26 +60,22 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
   const cityLabel = sales.city ? ` ${sales.city}` : "";
   const title = `Sales Mobil${cityLabel} - ${sales.name}`;
   const description = `Hubungi ${sales.name}, sales mobil${cityLabel}. Lihat katalog mobil, promo, dan testimoni.`;
-  const canonicalUrl =
-    sales.plan === "growth" ? `https://${ROOT_DOMAIN}/${sales.slug}` : `https://${sales.slug}.${ROOT_DOMAIN}`;
+  const canonicalUrl = `https://${ROOT_DOMAIN}/sales/${sales.slug}`;
   const ogImage = sales.photoUrl || "/images/og-default.jpg";
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "AutoDealer",
-    name: `${sales.name} - Sales Mobil`,
-    url: canonicalUrl,
-    image: sales.photoUrl || undefined,
-    address: sales.city
-      ? {
-          "@type": "PostalAddress",
-          addressLocality: sales.city,
-          addressRegion: "Indonesia"
-        }
-      : undefined,
-    telephone: sales.phone || undefined,
-    areaServed: sales.city || undefined,
-    brand: sales.dealership || undefined
-  };
+  const jsonLd = buildSalesJsonLd({
+    name: sales.name,
+    city: sales.city,
+    slug: sales.slug,
+    phone: sales.phone,
+    whatsapp: sales.whatsapp,
+    photoUrl: sales.photoUrl,
+    brand: sales.dealership
+  });
+
+  const h = await headers();
+  const hostname = hostnameFromHost(h.get("host") || "");
+  const isRootDomainRequest = hostname === ROOT_DOMAIN || hostname === `www.${ROOT_DOMAIN}`;
+  const isSubdomainRequest = hostname.endsWith(`.${ROOT_DOMAIN}`) && !isRootDomainRequest;
 
   const whatsappMessage = encodeURIComponent(
     "Hi, saya dapat info dari web mobilhub.id dan tertarik dengan mobil yang Anda jual."
@@ -86,6 +89,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
         canonicalUrl={canonicalUrl}
         ogImage={ogImage}
         jsonLd={jsonLd}
+        noIndex={isSubdomainRequest}
       />
 
       <div className="min-h-screen bg-[var(--m360-bg)] text-[var(--m360-deep-black)] flex flex-col">
@@ -100,26 +104,22 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               <span className="hidden text-[11px] text-white/70 sm:inline">Profil sales resmi MobilHub</span>
             </div>
 
-            <nav className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex">
-              <a href="#profil" className="!text-white hover:!text-[var(--m360-primary)] transition">
-                Profil
-              </a>
-              <a href="#katalog" className="!text-white hover:!text-[var(--m360-primary)] transition">
-                Katalog Mobil
-              </a>
-              <a href="#promo-testimoni" className="!text-white hover:!text-[var(--m360-primary)] transition">
-                Promo &amp; Testimoni
-              </a>
-              <a href="#kontak" className="!text-white hover:!text-[var(--m360-primary)] transition">
-                Kontak
-              </a>
-            </nav>
+            <SalesHeaderLinks
+              className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex"
+              linkClassName="!text-white hover:!text-[var(--m360-primary)] transition"
+              items={[
+                { href: "#profil", label: "Profil" },
+                { href: "#lihat-mobil", label: "Lihat Mobil" },
+                { href: "#promo-testimoni", label: "Promo & Testimoni" },
+                { href: "#kontak", label: "Kontak" }
+              ]}
+            />
 
             <div className="sm:hidden">
               <SalesMobileMenu
                 items={[
                   { href: "#profil", label: "Profil" },
-                  { href: "#katalog", label: "Katalog" },
+                  { href: "#lihat-mobil", label: "Lihat Mobil" },
                   { href: "#promo-testimoni", label: "Promo & Testimoni" },
                   { href: "#kontak", label: "Kontak" }
                 ]}
@@ -149,7 +149,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
           />
 
           {/* PROMO & TESTIMONI */}
-          <section id="promo-testimoni" className="section bg-[var(--m360-bg)] pt-8 sm:pt-16">
+          <section id="promo-testimoni" className="section scroll-mt-24 bg-[var(--m360-bg)] pt-8 sm:pt-16">
             <div className="container space-y-6">
               {/* Promo */}
               <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">

@@ -17,24 +17,17 @@ function xmlResponse(xml: string) {
 
 export async function GET() {
   const salesList = await prisma.sales.findMany({
+    where: { paymentStatus: "paid" },
     select: { slug: true, updatedAt: true, createdAt: true },
     orderBy: { updatedAt: "desc" }
   });
 
   const entries: string[] = [];
 
-  // Root/landing page
-  entries.push(`<url>
-  <loc>${absoluteUrl("/")}</loc>
-  <lastmod>${new Date().toISOString()}</lastmod>
-  <changefreq>daily</changefreq>
-  <priority>1.0</priority>
-</url>`);
-
   for (const sales of salesList) {
     const lastmod = (sales.updatedAt || sales.createdAt)?.toISOString() || new Date().toISOString();
     entries.push(`<url>
-  <loc>${absoluteUrl(`/${sales.slug}`)}</loc>
+  <loc>${absoluteUrl(`/sales/${sales.slug}`)}</loc>
   <lastmod>${lastmod}</lastmod>
   <changefreq>weekly</changefreq>
   <priority>0.8</priority>

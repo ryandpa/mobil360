@@ -7,7 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
   title: "MobilHub | Platform Sales Mobil Indonesia",
-  description: "Profil sales, katalog mobil, promo, testimoni, dan lead tanpa fitur kredit.",
+  description: "Profil sales, katalog mobil, promo, testimoni, dan lead.",
   icons: {
     icon: [{ url: "/favicon.ico", type: "image/x-icon" }],
     apple: [{ url: "/img/favicon-gradation.png", type: "image/png" }]

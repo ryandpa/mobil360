@@ -91,7 +91,20 @@ export default function SalesMobileMenu({ items }: { items: Item[] }) {
                 <a
                   key={item.href}
                   href={item.href}
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    if (item.href.startsWith("#")) {
+                      e.preventDefault();
+                      const id = item.href.slice(1);
+                      const escaped = (globalThis as any).CSS?.escape
+                        ? (globalThis as any).CSS.escape(id)
+                        : id.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
+                      const candidates = Array.from(document.querySelectorAll<HTMLElement>(`#${escaped}`));
+                      const el = candidates.find((c) => c.getClientRects().length > 0) ?? candidates[0] ?? null;
+                      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      window.history.replaceState(null, "", item.href);
+                    }
+                    setOpen(false);
+                  }}
                   className="rounded-2xl bg-white/10 px-4 py-3 text-sm font-semibold !text-white transition hover:bg-white/15 hover:!text-[var(--m360-primary)]"
                 >
                   {item.label}
@@ -104,4 +117,3 @@ export default function SalesMobileMenu({ items }: { items: Item[] }) {
     </>
   );
 }
-

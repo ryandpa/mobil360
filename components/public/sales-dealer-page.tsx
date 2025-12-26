@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CarCard, { type CarWithImages } from "../sales/car-card";
 import LeadForm from "../forms/lead-form";
@@ -49,6 +49,42 @@ function carInterestLabel(car: CarWithImages) {
   return `${car.brand} ${car.model} ${car.year}`;
 }
 
+type Filters = {
+  brand: string;
+  transmission: string;
+  sort: SortKey;
+  condition: ConditionFilter;
+  powertrain: PowertrainFilter;
+};
+
+function applyFilters(cars: CarWithImages[], filters: Filters, exclude?: keyof Filters) {
+  return cars.filter((car) => {
+    if (exclude !== "condition" && filters.condition !== "all") {
+      if (car.vehicleCondition !== filters.condition) return false;
+    }
+    if (exclude !== "powertrain" && filters.powertrain !== "all") {
+      if (car.powertrain !== filters.powertrain) return false;
+    }
+    if (exclude !== "brand" && filters.brand !== "all") {
+      if (car.brand !== filters.brand) return false;
+    }
+    if (exclude !== "transmission" && filters.transmission !== "all") {
+      if (car.transmission !== filters.transmission) return false;
+    }
+    return true;
+  });
+}
+
+function countBy(list: CarWithImages[], getKey: (car: CarWithImages) => string | null | undefined) {
+  const map = new Map<string, number>();
+  for (const item of list) {
+    const raw = getKey(item);
+    if (!raw) continue;
+    map.set(raw, (map.get(raw) ?? 0) + 1);
+  }
+  return map;
+}
+
 export default function SalesDealerPage({
   sales,
   salesSlug,
@@ -62,6 +98,11 @@ export default function SalesDealerPage({
   const searchParams = useSearchParams();
 
   const urlKey = searchParams.toString();
+  const lastSearchParamsRef = useRef<URLSearchParams>(new URLSearchParams(urlKey));
+  useEffect(() => {
+    lastSearchParamsRef.current = new URLSearchParams(searchParams.toString());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlKey]);
   const initialBrand = (() => {
     const v = searchParams.get("brand");
     return v ? v : "all";
@@ -81,6 +122,14 @@ export default function SalesDealerPage({
     return parsePowertrain(searchParams.get("powertrain") ?? undefined) ?? "all";
   })();
 
+  const [filters, setFilters] = useState<Filters>(() => ({
+    brand: initialBrand,
+    transmission: initialTransmission,
+    sort: initialSort,
+    condition: initialCondition,
+    powertrain: initialPowertrain
+  }));
+
   const [messageOpen, setMessageOpen] = useState(false);
   const [prefillNonce, setPrefillNonce] = useState(0);
   const [prefill, setPrefill] = useState<{ carInterest?: string; message?: string } | null>(null);
@@ -91,21 +140,11 @@ export default function SalesDealerPage({
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [brand, setBrand] = useState<string>(initialBrand);
-  const [transmission, setTransmission] = useState<string>(initialTransmission);
-  const [sort, setSort] = useState<SortKey>(initialSort);
-  const [condition, setCondition] = useState<ConditionFilter>(initialCondition);
-  const [powertrain, setPowertrain] = useState<PowertrainFilter>(initialPowertrain);
+  const didInitFromUrlRef = useRef(false);
 
-  const syncUrl = (patch: Record<string, string | null>) => {
-    const qs = new URLSearchParams(searchParams.toString());
-    for (const [key, value] of Object.entries(patch)) {
-      if (!value || value === "all" || value === "newest") qs.delete(key);
-      else qs.set(key, value);
-    }
-    const next = qs.toString();
-    router.replace(next ? `?${next}` : "?", { scroll: false });
-  };
+  const updateFilters = useCallback((patch: Partial<Filters>) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+  }, []);
 
   useEffect(() => {
     const nextBrand = searchParams.get("brand") || "all";
@@ -118,50 +157,110 @@ export default function SalesDealerPage({
     const p = searchParams.get("powertrain");
     const nextPowertrain: PowertrainFilter = parsePowertrain(p ?? undefined) ?? "all";
 
-    setBrand(nextBrand);
-    setTransmission(nextTransmission);
-    setSort(nextSort);
-    setCondition(nextCondition);
-    setPowertrain(nextPowertrain);
+    setFilters((prev) => ({
+      ...prev,
+      brand: nextBrand,
+      transmission: nextTransmission,
+      sort: nextSort,
+      condition: nextCondition,
+      powertrain: nextPowertrain
+    }));
+    didInitFromUrlRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlKey]);
 
-  const brands = useMemo(() => {
-    const set = new Set<string>();
-    for (const c of cars) if (c.brand) set.add(c.brand);
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [cars]);
+  useEffect(() => {
+    if (!didInitFromUrlRef.current) return;
 
-  const transmissions = useMemo(() => {
-    const set = new Set<string>();
-    for (const c of cars) if (c.transmission) set.add(c.transmission);
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [cars]);
+    const base = lastSearchParamsRef.current;
+    const qs = new URLSearchParams(base.toString());
+    const nextValues: Record<string, string> = {
+      brand: filters.brand,
+      transmission: filters.transmission,
+      sort: filters.sort,
+      condition: filters.condition,
+      powertrain: filters.powertrain
+    };
+
+    for (const [key, value] of Object.entries(nextValues)) {
+      if (!value || value === "all" || value === "newest") qs.delete(key);
+      else qs.set(key, value);
+    }
+
+    const next = qs.toString();
+    const current = base.toString();
+    if (next === current) return;
+    router.replace(next ? `?${next}` : "?", { scroll: false });
+  }, [filters, router, urlKey]);
 
   const filteredCars = useMemo(() => {
-    let list = cars.slice();
-    if (brand !== "all") list = list.filter((c) => c.brand === brand);
-    if (transmission !== "all") list = list.filter((c) => c.transmission === transmission);
+    let list = applyFilters(cars, filters);
 
-    switch (sort) {
+    switch (filters.sort) {
       case "price_low":
-        list.sort((a, b) => a.priceOtr - b.priceOtr);
+        list = list.slice().sort((a, b) => a.priceOtr - b.priceOtr);
         break;
       case "price_high":
-        list.sort((a, b) => b.priceOtr - a.priceOtr);
+        list = list.slice().sort((a, b) => b.priceOtr - a.priceOtr);
         break;
       case "year_new":
-        list.sort((a, b) => b.year - a.year);
+        list = list.slice().sort((a, b) => b.year - a.year);
         break;
       case "year_old":
-        list.sort((a, b) => a.year - b.year);
+        list = list.slice().sort((a, b) => a.year - b.year);
         break;
       case "newest":
       default:
         break;
     }
     return list;
-  }, [cars, brand, transmission, sort]);
+  }, [cars, filters]);
+
+  const brandCounts = useMemo(() => countBy(applyFilters(cars, filters, "brand"), (c) => c.brand), [cars, filters]);
+  const transmissionCounts = useMemo(
+    () => countBy(applyFilters(cars, filters, "transmission"), (c) => c.transmission),
+    [cars, filters]
+  );
+  const conditionCounts = useMemo(
+    () => countBy(applyFilters(cars, filters, "condition"), (c) => c.vehicleCondition),
+    [cars, filters]
+  );
+  const powertrainCounts = useMemo(
+    () => countBy(applyFilters(cars, filters, "powertrain"), (c) => c.powertrain),
+    [cars, filters]
+  );
+
+  const allBrands = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of cars) if (c.brand) set.add(c.brand);
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [cars]);
+
+  const allTransmissions = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of cars) if (c.transmission) set.add(c.transmission);
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [cars]);
+
+  useEffect(() => {
+    const patches: Partial<Filters> = {};
+
+    if (filters.brand !== "all" && (brandCounts.get(filters.brand) ?? 0) === 0) {
+      patches.brand = "all";
+    }
+    if (filters.transmission !== "all" && (transmissionCounts.get(filters.transmission) ?? 0) === 0) {
+      patches.transmission = "all";
+    }
+    if (filters.condition !== "all" && (conditionCounts.get(filters.condition) ?? 0) === 0) {
+      patches.condition = "all";
+    }
+    if (filters.powertrain !== "all" && (powertrainCounts.get(filters.powertrain) ?? 0) === 0) {
+      patches.powertrain = "all";
+    }
+
+    if (Object.keys(patches).length === 0) return;
+    updateFilters(patches);
+  }, [brandCounts, conditionCounts, filters, powertrainCounts, transmissionCounts, updateFilters]);
 
   const waHref = sales.whatsapp ? `https://wa.me/${sales.whatsapp}?text=${whatsappMessage}` : null;
   const callHref = sales.phone ? `tel:${sales.phone}` : null;
@@ -190,52 +289,87 @@ export default function SalesDealerPage({
   }, [messageOpen]);
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
-    const load = async () => {
+
+    const loadAll = async () => {
       const started = performance.now();
       setLoadingInitial(true);
       setLoadError(null);
-      try {
-        const qs = new URLSearchParams({ limit: "12" });
-        if (condition !== "all") qs.set("condition", condition);
-        if (powertrain !== "all") qs.set("powertrain", powertrain);
+      setNextCursor(null);
 
-        const res = await fetch(`/api/public/sales/${encodeURIComponent(salesSlug)}/cars?${qs.toString()}`, {
-          cache: "force-cache"
-        });
-        const json = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(json?.error || "Gagal memuat listing");
+      try {
+        const baseUrl = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars`;
+        let cursor: string | null = null;
+        let pageCount = 0;
+        const maxPages = 6; // up to 144 items (MAX_LIMIT=24) for fast client-side filtering
+
+        const merged: CarWithImages[] = [];
+        const seen = new Set<number>();
+
+        while (!cancelled && pageCount < maxPages) {
+          const qs = new URLSearchParams({ limit: "24" });
+          if (cursor) qs.set("cursor", cursor);
+
+          const res = await fetch(`${baseUrl}?${qs.toString()}`, {
+            cache: "force-cache",
+            signal: controller.signal
+          });
+          const json = await res.json().catch(() => null);
+          if (!res.ok) throw new Error(json?.error || "Gagal memuat listing");
+
+          const items: CarWithImages[] = Array.isArray(json?.items) ? json.items : [];
+          for (const c of items) {
+            if (seen.has(c.id)) continue;
+            seen.add(c.id);
+            merged.push(c);
+          }
+
+          cursor = typeof json?.nextCursor === "string" ? json.nextCursor : null;
+          pageCount += 1;
+
+          // update UI as soon as first page lands (no blank listing)
+          if (pageCount === 1) {
+            setCars(merged);
+            setNextCursor(cursor);
+            setLoadingInitial(false);
+          }
+
+          if (!cursor) break;
+        }
+
         if (cancelled) return;
-        setCars(Array.isArray(json?.items) ? json.items : []);
-        setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
+        setCars(merged);
+        setNextCursor(cursor);
 
         if (process.env.NEXT_PUBLIC_PERF_LOG === "1") {
           const ms = performance.now() - started;
           // eslint-disable-next-line no-console
-          console.log("[perf] public sales initial cars fetch", { ms: Math.round(ms), count: json?.items?.length ?? 0 });
+          console.log("[perf] public sales initial cars preload", { ms: Math.round(ms), count: merged.length });
         }
       } catch (e: any) {
         if (cancelled) return;
+        if (controller.signal.aborted) return;
         setLoadError(e?.message || "Gagal memuat listing");
       } finally {
         if (cancelled) return;
         setLoadingInitial(false);
       }
     };
-    load();
+
+    loadAll();
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [salesSlug, condition, powertrain]);
+  }, [salesSlug]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     setLoadError(null);
     try {
-      const qs = new URLSearchParams({ limit: "12", cursor: nextCursor });
-      if (condition !== "all") qs.set("condition", condition);
-      if (powertrain !== "all") qs.set("powertrain", powertrain);
+      const qs = new URLSearchParams({ limit: "24", cursor: nextCursor });
       const url = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars?${qs.toString()}`;
       const res = await fetch(url, { cache: "force-cache" });
       const json = await res.json().catch(() => null);
@@ -256,82 +390,88 @@ export default function SalesDealerPage({
   };
 
   const listing = (
-    <section id="katalog" className="space-y-4">
+    <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
       <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Merek</label>
               <select
-                value={brand}
+                value={filters.brand}
                 onChange={(e) => {
-                  setBrand(e.target.value);
-                  syncUrl({ brand: e.target.value });
+                  updateFilters({ brand: e.target.value });
                 }}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               >
                 <option value="all">Semua</option>
-                {brands.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
+                {allBrands.map((b) => {
+                  const count = brandCounts.get(b) ?? 0;
+                  return (
+                    <option key={b} value={b} disabled={count === 0}>
+                      {b} ({count})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
             <div className="min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Transmisi</label>
               <select
-                value={transmission}
+                value={filters.transmission}
                 onChange={(e) => {
-                  setTransmission(e.target.value);
-                  syncUrl({ transmission: e.target.value });
+                  updateFilters({ transmission: e.target.value });
                 }}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               >
                 <option value="all">Semua</option>
-                {transmissions.map((t) => (
-                  <option key={t} value={t}>
-                    {transmissionLabel(t)}
-                  </option>
-                ))}
+                {allTransmissions.map((t) => {
+                  const count = transmissionCounts.get(t) ?? 0;
+                  return (
+                    <option key={t} value={t} disabled={count === 0}>
+                      {transmissionLabel(t)} ({count})
+                    </option>
+                  );
+                })}
               </select>
             </div>
             <div className="min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Kondisi</label>
               <select
-                value={condition}
+                value={filters.condition}
                 onChange={(e) => {
                   const v = (e.target.value as ConditionFilter) || "all";
-                  setCondition(v);
-                  setCars([]);
-                  setNextCursor(null);
-                  syncUrl({ condition: v });
+                  updateFilters({ condition: v });
                 }}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               >
                 <option value="all">Semua</option>
-                <option value={VehicleCondition.BARU}>Baru</option>
-                <option value={VehicleCondition.BEKAS}>Bekas</option>
+                <option value={VehicleCondition.BARU} disabled={(conditionCounts.get(VehicleCondition.BARU) ?? 0) === 0}>
+                  Baru ({conditionCounts.get(VehicleCondition.BARU) ?? 0})
+                </option>
+                <option value={VehicleCondition.BEKAS} disabled={(conditionCounts.get(VehicleCondition.BEKAS) ?? 0) === 0}>
+                  Bekas ({conditionCounts.get(VehicleCondition.BEKAS) ?? 0})
+                </option>
               </select>
             </div>
 
             <div className="min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Tipe Bahan Bakar</label>
               <select
-                value={powertrain}
+                value={filters.powertrain}
                 onChange={(e) => {
                   const v = (e.target.value as PowertrainFilter) || "all";
-                  setPowertrain(v);
-                  setCars([]);
-                  setNextCursor(null);
-                  syncUrl({ powertrain: v });
+                  updateFilters({ powertrain: v });
                 }}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
               >
                 <option value="all">Semua</option>
-                <option value={Powertrain.BENSIN}>Bensin</option>
-                <option value={Powertrain.LISTRIK}>Listrik</option>
+                <option value={Powertrain.BENSIN} disabled={(powertrainCounts.get(Powertrain.BENSIN) ?? 0) === 0}>
+                  Bensin ({powertrainCounts.get(Powertrain.BENSIN) ?? 0})
+                </option>
+                <option value={Powertrain.LISTRIK} disabled={(powertrainCounts.get(Powertrain.LISTRIK) ?? 0) === 0}>
+                  Listrik ({powertrainCounts.get(Powertrain.LISTRIK) ?? 0})
+                </option>
               </select>
             </div>
           </div>
@@ -339,11 +479,10 @@ export default function SalesDealerPage({
           <div className="min-w-[190px]">
             <label className="text-[11px] font-semibold text-slate-600">Urutkan</label>
             <select
-              value={sort}
+              value={filters.sort}
               onChange={(e) => {
                 const v = e.target.value as SortKey;
-                setSort(v);
-                syncUrl({ sort: v });
+                updateFilters({ sort: v });
               }}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
             >
@@ -360,7 +499,7 @@ export default function SalesDealerPage({
         </p>
 
         <div className="mt-4">
-          {loadingInitial ? (
+          {loadingInitial && cars.length === 0 ? (
             <SkeletonListingGrid />
           ) : loadError ? (
             <div className="rounded-2xl bg-white p-4 text-sm text-slate-700 ring-1 ring-slate-100">
@@ -380,6 +519,9 @@ export default function SalesDealerPage({
             </div>
           ) : (
             <>
+              {loadingInitial && cars.length > 0 ? (
+                <p className="mb-3 text-xs font-medium text-slate-500">Memfilter hasil...</p>
+              ) : null}
               <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
                 {filteredCars.map((car) => {
                   const carInterest = carInterestLabel(car);
@@ -433,7 +575,7 @@ export default function SalesDealerPage({
                   <button
                     type="button"
                     onClick={loadMore}
-                    disabled={loadingMore}
+                    disabled={loadingMore || loadingInitial}
                     className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-100 hover:bg-slate-50 disabled:opacity-60"
                   >
                     {loadingMore ? "Memproses..." : "Muat lebih banyak"}
@@ -451,7 +593,7 @@ export default function SalesDealerPage({
     <div className="bg-[linear-gradient(180deg,var(--m360-dark-purple)_0%,rgba(232,75,95,0.14)_36%,var(--m360-bg-soft)_100%)] pb-5 lg:pb-0">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
         {/* Desktop header card */}
-        <section id="profil" className="hidden rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
+        <section id="profil" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -522,7 +664,7 @@ export default function SalesDealerPage({
         <div className="mt-4 grid gap-5 lg:hidden">
           {listing}
 
-          <section id="profil" className="space-y-4">
+          <section id="profil" className="scroll-mt-24 space-y-4">
             <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

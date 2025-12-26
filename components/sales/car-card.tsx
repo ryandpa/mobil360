@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { memo, type ReactNode } from "react";
 import { formatCurrencyIDR } from "../../lib/utils";
 import { toSlug } from "../../lib/slug";
 import { CarImageSlider } from "./car-image-slider";
@@ -37,7 +37,7 @@ export interface CarCardProps {
   actions?: ReactNode;
 }
 
-export default function CarCard({ car, showBrandLinks = true, actions }: CarCardProps) {
+function CarCard({ car, showBrandLinks = true, actions }: CarCardProps) {
   const rawImages = [
     ...(car.imageUrl ? [{ url: car.imageUrl }] : []),
     ...(car.images?.map((img) => ({ url: img.url })) ?? [])
@@ -66,6 +66,8 @@ export default function CarCard({ car, showBrandLinks = true, actions }: CarCard
     </div>
   );
 }
+
+export default memo(CarCard);
 
 function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: boolean }) {
   const chips = (() => {

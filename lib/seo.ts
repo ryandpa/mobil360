@@ -19,12 +19,31 @@ export function buildSalesJsonLd(sales: {
   phone?: string | null;
   photoUrl?: string | null;
   brand?: string | null;
+  whatsapp?: string | null;
 }) {
+  const contactPoints: any[] = [];
+  if (sales.whatsapp) {
+    contactPoints.push({
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      telephone: `+${sales.whatsapp.replace(/[^0-9]/g, "")}`,
+      availableLanguage: ["id"]
+    });
+  }
+  if (sales.phone) {
+    contactPoints.push({
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      telephone: sales.phone,
+      availableLanguage: ["id"]
+    });
+  }
+
   return {
     "@context": "https://schema.org",
     "@type": "AutoDealer",
     name: `${sales.name}${sales.brand ? ` - Sales ${sales.brand}` : " - Sales Mobil"}`,
-    url: absoluteUrl(`/${sales.slug}`),
+    url: absoluteUrl(`/sales/${sales.slug}`),
     image: sales.photoUrl || undefined,
     address: sales.city
       ? {
@@ -34,6 +53,7 @@ export function buildSalesJsonLd(sales: {
         }
       : undefined,
     telephone: sales.phone || undefined,
+    contactPoint: contactPoints.length ? contactPoints : undefined,
     areaServed: sales.city || undefined,
     brand: sales.brand || undefined
   };
