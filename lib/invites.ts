@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { prisma } from "./prisma";
 import { getSiteBaseUrl } from "./env";
 
-export type InvitePurpose = "set-password";
+export type InvitePurpose = "set-password" | "reset-password";
 
 function base64Url(input: Buffer) {
   return input
@@ -45,4 +45,3 @@ export async function createSalesInvite(params: {
   const inviteUrl = `${getSiteBaseUrl()}/dashboard/invite?token=${encodeURIComponent(token)}`;
   return { token, tokenHash, inviteUrl, expiresAt };
 }
-

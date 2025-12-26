@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "../../lib/prisma";
 import { absoluteUrl } from "../../lib/seo";
 
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
 function xmlResponse(xml: string) {
   return new NextResponse(xml, {
     status: 200,

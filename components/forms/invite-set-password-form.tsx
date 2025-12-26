@@ -16,7 +16,15 @@ async function safeJson(res: Response) {
   }
 }
 
-export default function InviteSetPasswordForm({ token }: { token: string }) {
+export default function InviteSetPasswordForm({
+  token,
+  email,
+  purpose = "set-password"
+}: {
+  token: string;
+  email: string;
+  purpose?: "set-password" | "reset-password";
+}) {
   const router = useRouter();
   const { csrfToken, loading: csrfLoading, refresh } = useCsrfToken();
 
@@ -36,17 +44,13 @@ export default function InviteSetPasswordForm({ token }: { token: string }) {
 
     setStatus("loading");
     try {
-      // IMPORTANT: kalau csrfToken belum ada, refresh dan STOP.
-      // User tinggal klik submit lagi setelah token ready (atau kita auto-retry sekali).
       let tokenToSend = csrfToken;
-
       if (!tokenToSend) {
         await refresh();
-        // state update async -> jangan lanjut pakai token lama
         throw new Error("CSRF token belum siap. Silakan coba klik 'Simpan Password' sekali lagi.");
       }
 
-      const res = await fetch("/api/invites/accept", {
+      const res = await fetch("/api/auth/accept-invite", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -58,13 +62,12 @@ export default function InviteSetPasswordForm({ token }: { token: string }) {
       const data = await safeJson(res);
 
       if (!res.ok) {
-        const msg =
-          data && typeof data === "object" && "error" in data ? (data as any).error : null;
+        const msg = data && typeof data === "object" && "error" in data ? (data as any).error : null;
         throw new Error(msg || (typeof data === "string" ? data : "") || "Gagal menyimpan password");
       }
 
       setStatus("success");
-      router.push("/dashboard/login");
+      router.push(purpose === "reset-password" ? "/dashboard/login?reset=1" : "/dashboard/login?activated=1");
       router.refresh();
     } catch (err: any) {
       setStatus("error");
@@ -74,6 +77,11 @@ export default function InviteSetPasswordForm({ token }: { token: string }) {
 
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-slate-700">Email</label>
+        <Input value={email} readOnly />
+      </div>
+
       <div className="space-y-2">
         <label className="text-sm font-medium text-slate-700">Password baru</label>
         <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />

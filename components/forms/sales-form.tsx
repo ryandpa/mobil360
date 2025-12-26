@@ -73,7 +73,7 @@ export default function SalesForm() {
         bio: "",
         slug: ""
       });
-      // Admin dapat menyalin password lalu refresh tabel jika perlu.
+      // Admin dapat menyalin tautan set password lalu refresh tabel jika perlu.
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       setStatus("error");

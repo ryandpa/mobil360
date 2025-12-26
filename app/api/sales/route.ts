@@ -58,6 +58,11 @@ export async function POST(req: Request) {
       }
     });
 
+    await prisma.inviteToken.updateMany({
+      where: { salesId: sales.id, purpose: "set-password", usedAt: null },
+      data: { usedAt: new Date() }
+    });
+
     const invite = await createSalesInvite({ salesId: sales.id, email: salesData.email });
 
     return api.json(

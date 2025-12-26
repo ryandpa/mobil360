@@ -3,6 +3,7 @@ import Card from "../../../../../components/ui/card";
 import { prisma } from "../../../../../lib/prisma";
 import { requireAuth } from "../../../../../lib/auth";
 import SalesForm from "../../../../../components/forms/sales-form";
+import SalesInviteActions from "../../../../../components/admin/sales-invite-actions";
 
 export default async function SalesAdminPage() {
   const session = await requireAuth();
@@ -46,6 +47,7 @@ export default async function SalesAdminPage() {
                 <th className="px-3 py-2">Slug</th>
                 <th className="px-3 py-2">Profil</th>
                 <th className="px-3 py-2">Paket</th>
+                <th className="px-3 py-2">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -63,6 +65,9 @@ export default async function SalesAdminPage() {
                   </td>
                   <td className="px-3 py-2 text-blue-600 hover:text-blue-700">
                     <Link href={`/dashboard/sales/${s.id}/plan`}>Kelola paket</Link>
+                  </td>
+                  <td className="px-3 py-2">
+                    <SalesInviteActions salesId={s.id} email={s.email} />
                   </td>
                 </tr>
               ))}

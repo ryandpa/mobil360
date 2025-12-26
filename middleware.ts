@@ -8,6 +8,22 @@ export function middleware(req: NextRequest) {
   const host = req.headers.get("host") || "";
   const pathname = url.pathname;
 
+  // Never rewrite Next internals, APIs, or static assets from /public.
+  if (pathname.startsWith("/_next") || pathname.startsWith("/api")) return NextResponse.next();
+  if (
+    pathname === "/favicon.ico" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/site.webmanifest" ||
+    pathname === "/manifest.json"
+  ) {
+    return NextResponse.next();
+  }
+  if (pathname.startsWith("/img") || pathname.startsWith("/icons") || pathname.startsWith("/assets")) {
+    return NextResponse.next();
+  }
+  if (/\.[a-zA-Z0-9]+$/.test(pathname)) return NextResponse.next();
+
   /**
    * Multi-tenant routing (NO DB access here):
    * - Root domain: mobilhub.id/{slug}{rest} -> /sales/{slug}{rest}

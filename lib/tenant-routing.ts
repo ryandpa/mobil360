@@ -9,6 +9,9 @@ type RoutingInput = {
 const INTERNAL_PATH_PREFIXES = [
   "/api",
   "/_next",
+  "/img",
+  "/icons",
+  "/assets",
   "/dashboard",
   "/login",
   "/admin",
@@ -28,6 +31,7 @@ const INTERNAL_PATHS = new Set([
 
 function isInternalPath(pathname: string) {
   if (INTERNAL_PATHS.has(pathname)) return true;
+  if (/\.[a-zA-Z0-9]+$/.test(pathname)) return true;
   return INTERNAL_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
@@ -62,4 +66,3 @@ export function getTenantRewrite({ host, pathname, rootDomain }: RoutingInput): 
 
   return null;
 }
-

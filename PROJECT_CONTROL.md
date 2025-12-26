@@ -1551,6 +1551,199 @@ const leads = await prisma.lead.findMany({
 
 Do not change Summary blocks; only fix Leads sheet data completeness.
 
+### P3.C1 - Bugs
+Fix missing logo + favicon after enabling wildcard subdomain + middleware rewrites.
+
+Symptoms:
+- <img src="/img/logo-gradation-mobilhub.png"> not loading
+- favicon not showing on root + subdomains
+
+Goal:
+- Static assets in /public (e.g. /img/*, /favicon.ico, /icons/*, /manifest*) must resolve correctly on BOTH:
+  mobilhub.id and {slug}.mobilhub.id
+- Middleware must NOT rewrite static asset requests.
+
+Tasks:
+1) Update middleware.ts:
+   - Add early returns (NextResponse.next()) for:
+     a) Next internals: pathname startsWith "/_next" or "/api"
+     b) common public files: "/favicon.ico", "/robots.txt", "/sitemap.xml", "/site.webmanifest", "/manifest.json"
+     c) any request that looks like a file (has extension):
+        if (/\.[a-zA-Z0-9]+$/.test(pathname)) return NextResponse.next();
+     d) assets folders:
+        if pathname startsWith "/img" or "/icons" or "/assets" (match your repo folders) -> NextResponse.next()
+
+   - Ensure only tenant page routes are rewritten, not assets.
+
+2) Verify file locations:
+   - logo must be at /public/img/logo-gradation-mobilhub.png (case-sensitive)
+   - favicon must exist at /public/favicon.ico (or whatever path used)
+   - Fix any casing mismatches in filenames and references.
+
+3) Ensure head tags are absolute-path safe:
+   - In app layout/head, set:
+     <link rel="icon" href="/favicon.ico" sizes="any" />
+     (and apple-touch/icon links if used) using leading slash paths.
+   - If using Next metadata icons, ensure it points to /favicon.ico in /public.
+
+Acceptance:
+- Opening https://mobilhub.id and https://<anyslug>.mobilhub.id shows logo image (200) and favicon loads (200).
+- Network tab: requests to /img/... and /favicon.ico are NOT rewritten to /sales/... paths.
+- No changes to business logic beyond middleware/static assets handling.
+
+### P3.C2 - Bugs
+  Implement SECURE account activation & password management for Sales users.
+  This replaces old logic that showed/generated passwords directly.
+
+  GOALS:
+  - Admin can invite Sales via email/link.
+  - Sales sets their OWN password via invite link.
+  - Admin CANNOT see or retrieve Sales passwords.
+  - Passwords are NEVER stored or exposed in plaintext.
+  - Flow must be secure, single-use, and scalable.
+
+  ────────────────────────────────────────
+  1) DATA MODEL (use existing if already present)
+  ────────────────────────────────────────
+  Ensure there is a table/model for invite tokens, e.g.:
+
+  InviteToken:
+  - id
+  - token (unique, random, unguessable)
+  - userId (Sales user)
+  - expiresAt (DateTime)
+  - usedAt (DateTime | null)
+  - createdAt
+
+  Rules:
+  - Token is single-use.
+  - Token expires (use existing expiry logic if present).
+
+  ────────────────────────────────────────
+  2) ADMIN FLOW (INVITE SALES)
+  ────────────────────────────────────────
+  When admin activates or invites a Sales account:
+  - DO NOT generate or show password.
+  - Generate an invite token.
+  - Store token with expiry.
+  - Send invite link to Sales:
+    /dashboard/invite?token=XXXX
+
+  Admin UI:
+  - Show message:
+    "Akun diaktifkan. Kirim tautan ini ke sales untuk membuat password."
+  - Show email login (readonly).
+  - Admin actions allowed:
+    - Resend invite (invalidate old token, generate new).
+    - Send reset password link.
+
+  Admin MUST NOT:
+  - See Sales password.
+  - Set Sales password directly (unless optional force-reset flow is explicitly implemented).
+
+  ────────────────────────────────────────
+  3) INVITE PAGE (/dashboard/invite)
+  ────────────────────────────────────────
+  Page behavior:
+  - Read token from query string.
+  - Validate token SERVER-SIDE:
+    - exists
+    - not expired
+    - not used
+
+  If token INVALID:
+  - Show error message:
+    "Tautan tidak valid atau sudah kedaluwarsa."
+
+  If token VALID:
+  - Fetch invited Sales user.
+  - Render CREATE PASSWORD form:
+    - Email (readonly)
+    - Password
+    - Confirm Password
+  - Basic validation:
+    - min length (use existing rules)
+    - password === confirm password
+
+  UI:
+  - Centered card
+  - Clear title: "Buat Password"
+  - Simple instructions
+  - Loading & error states
+
+  ────────────────────────────────────────
+  4) ACCEPT INVITE API
+  ────────────────────────────────────────
+  Create POST /api/auth/accept-invite
+
+  Payload:
+  - token
+  - password
+
+  Logic:
+  - Validate token again (defensive).
+  - Hash password using existing auth utility (bcrypt/argon2).
+  - Update user.password with hash.
+  - Mark invite token as used (usedAt = now).
+  - Optionally set user.status = ACTIVE.
+  - DO NOT return password.
+  - Return success.
+
+  On success:
+  - Client redirects to /login
+  - Show toast/message:
+    "Akun berhasil diaktifkan. Silakan login."
+
+  ────────────────────────────────────────
+  5) RESET PASSWORD FLOW (ADMIN & USER)
+  ────────────────────────────────────────
+  Admin capabilities:
+  - Button: "Kirim reset password"
+  - Generates reset token (reuse invite/reset mechanism if possible).
+  - Sends reset link to Sales email.
+
+  Reset page behavior:
+  - Similar to invite page:
+    - validate token
+    - show set new password form
+    - invalidate token after use
+
+  ────────────────────────────────────────
+  6) SECURITY RULES (MUST ENFORCE)
+  ────────────────────────────────────────
+  - Passwords are stored HASHED only.
+  - No API/UI/log may expose passwords.
+  - Admin cannot view or retrieve passwords.
+  - Tokens are:
+    - random
+    - single-use
+    - time-limited
+  - Email field is readonly on invite/reset pages.
+  - All token validations are server-side.
+
+  Reject any implementation that:
+  - Shows password to admin or user in plaintext.
+  - Sends password via email/WhatsApp.
+  - Allows token reuse.
+
+  ────────────────────────────────────────
+  7) OPTIONAL (NICE TO HAVE, NOT REQUIRED)
+  ────────────────────────────────────────
+  - Account status badge for admin:
+    Invited / Active / Reset Pending
+  - Button: "Resend Invite"
+  - Auto-login after password creation (optional).
+
+  ────────────────────────────────────────
+  8) CONSTRAINTS
+  ────────────────────────────────────────
+  - Follow existing auth/session patterns in repo.
+  - Reuse existing UI components/styles.
+  - Do NOT change unrelated business logic.
+  - Do NOT introduce new auth systems.
+
+  This is the FINAL source of truth for account activation & password security.
+
 
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home
@@ -2011,6 +2204,7 @@ Notes:
   Middleware jangan query DB (biar cepat & stabil). Enforcement plan di layout server component.
 
   Redirect pakai 308 aman untuk preserve method (Vercel/Next sering pakai itu). 301 juga oke untuk GET.
+
 
 ---
 

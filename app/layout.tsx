@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "MobilHub | Platform Sales Mobil Indonesia",
   description: "Profil sales, katalog mobil, promo, testimoni, dan lead tanpa fitur kredit.",
   icons: {
-    icon: [{ url: "/img/favicon-gradation.png", type: "image/png" }],
+    icon: [{ url: "/favicon.ico", type: "image/x-icon" }],
     apple: [{ url: "/img/favicon-gradation.png", type: "image/png" }]
   }
 };
@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/img/favicon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/img/favicon-gradation.png" />
         {process.env.NEXT_PUBLIC_GA_ID && (

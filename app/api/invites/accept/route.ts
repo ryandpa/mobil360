@@ -29,7 +29,9 @@ export async function POST(req: Request) {
     if (!invite) return api.json({ error: "Invalid invite token" }, { status: 400 });
     if (invite.usedAt) return api.json({ error: "Invite token already used" }, { status: 400 });
     if (invite.expiresAt.getTime() < Date.now()) return api.json({ error: "Invite token expired" }, { status: 400 });
-    if (invite.purpose !== "set-password") return api.json({ error: "Invalid invite purpose" }, { status: 400 });
+    if (invite.purpose !== "set-password" && invite.purpose !== "reset-password") {
+      return api.json({ error: "Invalid invite purpose" }, { status: 400 });
+    }
 
     const sales = await prisma.sales.findUnique({ where: { id: invite.salesId } });
     if (!sales) return api.json({ error: "Sales not found" }, { status: 404 });

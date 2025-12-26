@@ -3,6 +3,9 @@ import { absoluteUrl } from "../../lib/seo";
 import { prisma } from "../../lib/prisma";
 import { toSlug } from "../../lib/slug";
 
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
 function xmlResponse(xml: string) {
   return new NextResponse(xml, {
     status: 200,
