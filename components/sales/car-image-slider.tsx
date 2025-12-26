@@ -50,7 +50,7 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
 
   if (!sliderImages.length) {
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-100" aria-label={alt}>
+      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-slate-100" aria-label={alt}>
         <div className="flex h-full w-full items-center justify-center text-xs text-slate-500">Foto menyusul</div>
       </div>
     );
@@ -107,7 +107,7 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
       <div className="relative">
         <div
           ref={scrollerRef}
-          className="relative flex aspect-video w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-2xl bg-slate-100 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative flex aspect-video w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-lg bg-slate-100 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {sliderImages.map((img, i) => (
             <div key={`${img.url}-${i}`} className="relative h-full w-full flex-shrink-0 snap-center">
@@ -184,4 +184,3 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
     </div>
   );
 }
-

@@ -1093,6 +1093,168 @@ Acceptance:
 - No horizontal scroll during loading.
 - Desktop skeleton unchanged and aligned.
 
+### P3.17
+- [x] Reduce border radius on car listing + gallery images (images only)
+
+Requirements:
+- Make image border radius more subtle (less rounded).
+- Apply to:
+  - image car in sales public page
+  - Main gallery image
+  - Gallery thumbnail images
+  - Mobile gallery slider images
+- Keep card/container border radius as-is.
+- Do NOT affect modal layout, grid, or responsiveness.
+
+Implementation hint:
+- Replace large radius (e.g. rounded-2xl / rounded-xl) with smaller one (e.g. rounded-lg or rounded-md) on image elements only.
+
+Finish when images look cleaner and less pill-shaped, while cards remain rounded.
+
+### P3.18
+- [x] Fix desktop gallery alignment (main image bottom aligns with thumbnails grid)
+
+  In CarDetailGallery component:
+  - Use parent grid: `lg:grid lg:grid-cols-[2fr_1fr] lg:items-stretch gap-3`
+  - Left(main) wrapper must be able to stretch height on desktop:
+    - keep mobile aspect: `aspect-[16/9]`
+    - on desktop disable aspect + stretch: `lg:aspect-auto lg:h-full`
+    - img: `h-full w-full object-cover`
+  - Right(thumbnails) column must match left height:
+    - wrapper: `h-full grid grid-rows-2 gap-3`
+    - each row: `grid grid-cols-2 gap-3`
+    - each thumb button/wrapper: `h-full overflow-hidden rounded-2xl`
+    - thumb img: `h-full w-full object-cover`
+
+  Do not change logic/data, only layout classes/structure. Ensure no horizontal overflow.
+
+### P3.19
+- [x] Keep gallery landscape while aligning thumbs (desktop)
+  Goal: keep main image landscape (aspect ratio) BUT make bottom of main image align with bottom of right thumbs on desktop.
+
+  In CarDetailGallery:
+  - Create a single HEIGHT SOURCE using a landscape aspect wrapper around BOTH columns:
+    Outer wrapper: `relative w-full overflow-hidden lg:rounded-2xl aspect-[16/9]` (or your current landscape aspect)
+  - Put the 2-col layout inside as an overlay that fills this aspect box:
+    Inner grid: `absolute inset-0 grid gap-3 lg:grid-cols-[2fr_1fr]`
+  - Main image tile: `relative h-full w-full overflow-hidden rounded-2xl bg-muted`
+    img: `h-full w-full object-cover`
+  - Right thumbs column: `grid h-full grid-rows-2 gap-3`
+    each row: `grid h-full grid-cols-2 gap-3`
+    each thumb: `relative h-full w-full overflow-hidden rounded-2xl bg-muted`
+    thumb img: `h-full w-full object-cover`
+  - Do NOT render empty placeholder boxes when thumbs < 4 (hide missing slots).
+
+  Only adjust layout/classes/render of empty slots; don’t change data logic.
+
+### P3.20
+- [x] Fix desktop gallery flex alignment (landscape + aligned thumbs)
+Fix desktop gallery: KEEP main image landscape (16/9) and make right thumbs column bottom align with main image bottom (no fixed height).
+
+Change desktop layout to FLEX (not grid):
+- Parent:
+  `class="flex flex-col gap-3 lg:flex-row lg:items-stretch"`
+- Left (main) column:
+  wrapper: `class="lg:flex-[2] w-full overflow-hidden rounded-2xl bg-muted aspect-[16/9]"`
+  img: `class="h-full w-full object-cover"`
+- Right (thumbs) column must stretch same height as left (flex does this):
+  wrapper: `class="lg:flex-1 w-full flex flex-col gap-3 lg:h-auto"`
+  two rows: `class="flex-1 flex gap-3"`
+  each thumb card/button: `class="flex-1 h-full overflow-hidden rounded-2xl bg-muted"`
+  thumb img: `class="h-full w-full object-cover"`
+- If thumbs < 4, do NOT render empty placeholder boxes (hide missing slots).
+
+Do not change data logic, only layout/classes.
+
+### P3.21
+- [x] Desktop gallery tweak (smaller main + landscape thumbs)
+  Desktop gallery tweak (NO logic changes):
+  1) Main image is too big on desktop → reduce its visual height while staying landscape.
+  2) 4 thumbnails must be LANDSCAPE too (same aspect).
+  3) Reduce border radius (not too rounded).
+
+  In CarDetailGallery:
+  - Use desktop flex row:
+    Parent: `flex flex-col gap-3 lg:flex-row lg:items-start`
+
+  - Main image tile:
+    Keep mobile: `aspect-[16/9] w-full`
+    On desktop: set width + cap height:
+      wrapper classes: `lg:w-[68%] lg:max-w-[900px] lg:aspect-[16/9] lg:max-h-[420px]`
+      also ensure wrapper is `overflow-hidden rounded-xl bg-muted`
+    img: `h-full w-full object-cover`
+
+  - Thumbs column:
+    wrapper: `lg:w-[32%] flex flex-col gap-3`
+    Make a 2x2 grid with LANDSCAPE tiles:
+      `grid grid-cols-2 gap-3`
+    Each thumb card/button:
+      `overflow-hidden rounded-xl bg-muted aspect-[16/9]` (IMPORTANT: landscape aspect)
+    thumb img: `h-full w-full object-cover`
+
+  - Replace any current thumb sizing that causes portrait (e.g. fixed heights or h-full without aspect).
+  - If thumbs < 4: render only existing thumbs (no empty grey placeholder).
+
+  Radius: use `rounded-xl` on desktop (keep rounded-2xl on mobile ok if desired).
+
+### P3.22
+- [x] Make desktop gallery 100% landscape (16:9)
+  MAKE DESKTOP GALLERY 100% LANDSCAPE.
+
+  Rules (must follow):
+  - Main tile AND every thumbnail tile MUST be landscape 16:9.
+  - Enforce with wrapper class `aspect-video` (or `aspect-[16/9]`).
+  - Inside each wrapper, the image MUST be `w-full h-full object-cover`.
+  - If using next/image, MUST use `fill` + parent `relative` + `sizes` + `className="object-cover"`.
+
+  Implementation:
+  1) Desktop layout:
+    Parent: `className="flex flex-col gap-3 lg:flex-row"`
+
+  2) LEFT (main) — LANDSCAPE:
+    Wrapper: `className="relative w-full overflow-hidden rounded-xl bg-muted aspect-video lg:flex-[2]"`
+    Image:
+    - next/image: `<Image fill ... className="object-cover" sizes="(min-width:1024px) 66vw, 100vw" />`
+    - img tag: `<img className="w-full h-full object-cover" />`
+
+  3) RIGHT (thumbs) — 2x2, ALL LANDSCAPE:
+    Column: `className="lg:flex-1 w-full"`
+    Grid: `className="grid grid-cols-2 gap-3 h-full"`
+    Each thumb button/card wrapper:
+      `className="relative w-full overflow-hidden rounded-xl bg-muted aspect-video"`
+    Thumb image inside wrapper MUST fill:
+    - next/image: `<Image fill ... className="object-cover" sizes="(min-width:1024px) 17vw, 50vw" />`
+    - img tag: `<img className="w-full h-full object-cover" />`
+
+  4) Remove/replace any of these from main/thumb tiles:
+    - `h-auto`, `object-contain`, `aspect-auto`, fixed heights on images, `layout="responsive"` without controlled wrapper,
+      or wrappers that depend on image natural size.
+    - Do NOT render empty placeholder boxes when thumbs < 4 (only render existing thumbs).
+
+  No data/logic changes. Only markup/classes for layout + image rendering.
+
+### P3.23
+- [x] Fix desktop gallery ratio 1:1 + stretch
+Fix desktop gallery: keep ALL tiles LANDSCAPE (aspect-video) + make bottoms aligned + make main not oversized.
+DO NOT change logic/data, only classes.
+
+In the desktop gallery wrapper:
+- Change column ratio from 2:1 to 1:1.
+Current:
+  main: `lg:flex-[2]`
+  right: (default)
+Replace with:
+  main button: add `lg:flex-1` and REMOVE `lg:flex-[2]`
+  right column wrapper: add `lg:flex-1`
+
+Also ensure parent stretches:
+- On the desktop parent flex row add: `lg:items-stretch`
+- Ensure right column wrapper has: `h-full`
+
+Keep thumbs as they are (each thumb stays `aspect-video` + `w-full h-full object-cover`).
+Optional: reduce radius on desktop:
+- replace `rounded-xl` -> `rounded-lg` for main + thumbs (desktop only via `lg:rounded-lg`).
+
 
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home

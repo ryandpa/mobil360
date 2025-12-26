@@ -33,12 +33,15 @@ export default function Loading() {
                 </div>
 
                 {/* Desktop: grid skeleton */}
-                <div className="hidden grid-cols-2 gap-2 lg:grid lg:grid-cols-[2fr_1fr_1fr] lg:grid-rows-2">
-                  <div className="col-span-2 aspect-video overflow-hidden rounded-3xl bg-slate-200 lg:col-span-1 lg:row-span-2" />
-                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
-                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
-                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
-                  <div className="aspect-video overflow-hidden rounded-3xl bg-slate-200" />
+                <div className="hidden flex-col gap-3 lg:flex lg:flex-row lg:items-stretch">
+                  <div className="relative w-full overflow-hidden rounded-xl bg-slate-200 aspect-video lg:flex-1" />
+                  <div className="w-full h-full lg:flex-1">
+                    <div className="grid grid-cols-2 gap-3 h-full">
+                      {Array.from({ length: 4 }).map((_, idx) => (
+                        <div key={idx} className="relative w-full overflow-hidden rounded-xl bg-slate-200 aspect-video" />
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

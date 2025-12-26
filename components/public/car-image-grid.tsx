@@ -26,7 +26,7 @@ export default function CarImageGrid({
 
   if (!visible.length) {
     return (
-      <div className="overflow-hidden rounded-3xl bg-slate-200/70 ring-1 ring-slate-100">
+      <div className="overflow-hidden rounded-xl bg-slate-200/70 ring-1 ring-slate-100">
         <div className="aspect-video" />
       </div>
     );
@@ -37,14 +37,14 @@ export default function CarImageGrid({
     setOpen(true);
   };
 
-      return (
-      <>
+  return (
+    <>
       {/* Mobile: slider */}
       <div className="w-full min-w-0 space-y-2 lg:hidden">
         <button
           type="button"
           onClick={() => openAt(clampedIndex)}
-          className="group relative w-full overflow-hidden rounded-3xl bg-slate-200/70 ring-1 ring-slate-100 aspect-video"
+          className="group relative w-full overflow-hidden rounded-xl bg-slate-200/70 ring-1 ring-slate-100 aspect-video"
           aria-label="Buka galeri foto"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -65,7 +65,7 @@ export default function CarImageGrid({
               type="button"
               onClick={() => setActiveIndex(idx)}
               className={cn(
-                "shrink-0 overflow-hidden rounded-2xl ring-2 transition",
+                "shrink-0 overflow-hidden rounded-lg ring-2 transition",
                 idx === clampedIndex ? "ring-[var(--m360-primary)]" : "ring-transparent hover:ring-slate-200"
               )}
               aria-label={`Pilih foto ${idx + 1}`}
@@ -77,39 +77,54 @@ export default function CarImageGrid({
         </div>
       </div>
 
-      {/* Desktop: grid */}
-      <div className="hidden grid-cols-2 gap-2 lg:grid lg:grid-cols-[2fr_1fr_1fr] lg:grid-rows-2">
-        {visible.map((img, idx) => {
-          const isMain = idx === 0;
-          const isLastVisible = idx === visible.length - 1;
-          const showMoreOverlay = extraCount > 0 && isLastVisible;
+      {/* Desktop: all tiles enforced landscape (16:9) */}
+      <div className="hidden flex-col gap-3 lg:flex lg:flex-row lg:items-stretch">
+        <button
+          type="button"
+          onClick={() => openAt(0)}
+          className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-slate-200/70 ring-1 ring-slate-100 aspect-video lg:flex-1"
+          aria-label="Buka foto utama"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={visible[0]?.url}
+            alt={alt}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+        </button>
 
-          return (
-            <button
-              key={`${img.url}-${idx}`}
-              type="button"
-              onClick={() => openAt(idx)}
-              className={cn(
-                "group relative overflow-hidden rounded-3xl bg-slate-200/70 ring-1 ring-slate-100",
-                isMain ? "col-span-2 aspect-video lg:col-span-1 lg:row-span-2" : "aspect-video"
-              )}
-              aria-label={isMain ? "Buka foto utama" : `Buka foto ${idx + 1}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={img.url}
-                alt={alt}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
+        <div className="w-full h-full lg:flex-1">
+          <div className="grid grid-cols-2 gap-3 h-full">
+            {visible.slice(1, 5).map((thumb, idx) => {
+              const visibleIndex = idx + 1;
+              const isLastVisible = visibleIndex === visible.length - 1;
+              const showMoreOverlay = extraCount > 0 && isLastVisible;
 
-              {showMoreOverlay ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-slate-950/55">
-                  <p className="text-lg font-bold text-white">+{extraCount}</p>
-                </div>
-              ) : null}
-            </button>
-          );
-        })}
+              return (
+                <button
+                  key={`${thumb.url}-${visibleIndex}`}
+                  type="button"
+                  onClick={() => openAt(visibleIndex)}
+                  className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-slate-200/70 ring-1 ring-slate-100 aspect-video"
+                  aria-label={`Buka foto ${visibleIndex + 1}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={thumb.url}
+                    alt={alt}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+
+                  {showMoreOverlay ? (
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950/55">
+                      <p className="text-lg font-bold text-white">+{extraCount}</p>
+                    </div>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       <CarImageModal
