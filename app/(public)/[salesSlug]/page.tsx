@@ -4,10 +4,11 @@ import SalesMobileMenu from "../../../components/public/sales-mobile-menu";
 import LeadForm from "../../../components/forms/lead-form";
 import SEOHead from "../../../components/seo/seo-head";
 import { prisma } from "../../../lib/prisma";
-import { absoluteUrl } from "../../../lib/seo";
 import { formatDate } from "../../../lib/utils";
 
 export const revalidate = 60;
+
+const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? "mobilhub.id";
 
 export default async function SalesProfilePage({ params }: { params: Promise<{ salesSlug: string }> }) {
   const { salesSlug } = await params;
@@ -25,6 +26,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
       whatsapp: true,
       phone: true,
       slug: true,
+      plan: true,
       promos: {
         orderBy: { createdAt: "desc" },
         select: { id: true, title: true, description: true, validUntil: true, createdAt: true }
@@ -51,13 +53,14 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
   const cityLabel = sales.city ? ` ${sales.city}` : "";
   const title = `Sales Mobil${cityLabel} - ${sales.name}`;
   const description = `Hubungi ${sales.name}, sales mobil${cityLabel}. Lihat katalog mobil, promo, dan testimoni.`;
-  const canonicalPath = `/${sales.slug}`;
+  const canonicalUrl =
+    sales.plan === "growth" ? `https://${ROOT_DOMAIN}/${sales.slug}` : `https://${sales.slug}.${ROOT_DOMAIN}`;
   const ogImage = sales.photoUrl || "/images/og-default.jpg";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "AutoDealer",
     name: `${sales.name} - Sales Mobil`,
-    url: absoluteUrl(canonicalPath),
+    url: canonicalUrl,
     image: sales.photoUrl || undefined,
     address: sales.city
       ? {
@@ -80,7 +83,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
       <SEOHead
         title={title}
         description={description}
-        canonicalPath={canonicalPath}
+        canonicalUrl={canonicalUrl}
         ogImage={ogImage}
         jsonLd={jsonLd}
       />

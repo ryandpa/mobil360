@@ -144,7 +144,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     powertrain: Powertrain;
     mileageKm: string;
     engineCapacityCc: string;
-    transmission: "" | "MANUAL" | "AUTOMATIC";
+    transmission: "MANUAL" | "AUTOMATIC";
     passengerCount: string;
     color: string;
     description: string;
@@ -160,15 +160,13 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     model: car?.model || "",
     year: car?.year?.toString() || "",
     priceOtr: car?.priceOtr ? formatIdThousands(String(car.priceOtr)) : "",
-    vehicleCondition: normalizeVehicleCondition(car?.vehicleCondition ?? null) ?? VehicleCondition.BEKAS,
+    vehicleCondition: car
+      ? normalizeVehicleCondition(car?.vehicleCondition ?? null) ?? VehicleCondition.BEKAS
+      : VehicleCondition.BARU,
     powertrain: normalizePowertrain(car?.powertrain ?? null) ?? Powertrain.BENSIN,
     mileageKm: typeof car?.mileageKm === "number" ? String(car.mileageKm) : "",
     engineCapacityCc: typeof car?.engineCapacityCc === "number" ? String(car.engineCapacityCc) : "",
-    transmission: car
-      ? car.transmission === "MANUAL" || car.transmission === "AUTOMATIC"
-        ? car.transmission
-        : ""
-      : "AUTOMATIC",
+    transmission: car?.transmission === "MANUAL" || car?.transmission === "AUTOMATIC" ? car.transmission : "AUTOMATIC",
     passengerCount: typeof car?.passengerCount === "number" ? String(car.passengerCount) : "",
     color: car?.color || "",
     description: car?.description || "",
@@ -196,7 +194,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       mileageKm: form.mileageKm ? Number(form.mileageKm) : null,
       engineCapacityCc: engineCc,
       passengerCount: form.passengerCount ? Number(form.passengerCount) : null,
-      transmission: form.transmission || null,
+      transmission: form.transmission,
       sellerNotes: form.sellerNotes || null,
       specs: cleanSpecs(form.specs),
       equipments: cleanEquipments(form.equipments),
@@ -321,9 +319,8 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
           <label className="text-sm font-medium text-slate-700">Transmisi</label>
           <Select
             value={form.transmission}
-            onChange={(e) => setForm({ ...form, transmission: e.target.value as any })}
+            onChange={(e) => setForm({ ...form, transmission: e.target.value as "MANUAL" | "AUTOMATIC" })}
           >
-            <option value="">-</option>
             {transmissionOptions.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}

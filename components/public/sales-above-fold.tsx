@@ -5,6 +5,7 @@ import LeadForm from "../forms/lead-form";
 import Button from "../ui/button";
 import CarCard, { type CarWithImages } from "../sales/car-card";
 import { cn } from "../../lib/utils";
+import WhatsAppTrackedLink from "./whatsapp-tracked-link";
 
 type SalesSummary = {
   id: number;
@@ -121,12 +122,14 @@ export default function SalesAboveFold({
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {waHref && (
-                  <a
-                    href={waHref}
+                  <WhatsAppTrackedLink
+                    salesId={sales.id}
+                    entrypoint="SALES_CARD"
+                    waUrl={waHref}
                     className="inline-flex items-center justify-center rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1EBE5D]"
                   >
                     WhatsApp
-                  </a>
+                  </WhatsAppTrackedLink>
                 )}
                 {callHref && (
                   <a
@@ -153,12 +156,14 @@ export default function SalesAboveFold({
                 <p className="mt-1 text-xs text-slate-600">WA/Telepon selalu siap untuk bantu.</p>
                 <div className="mt-4 grid gap-2">
                   {waHref && (
-                    <a
-                      href={waHref}
+                    <WhatsAppTrackedLink
+                      salesId={sales.id}
+                      entrypoint="SALES_CARD"
+                      waUrl={waHref}
                       className="inline-flex items-center justify-center rounded-2xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1EBE5D]"
                     >
                       WhatsApp
-                    </a>
+                    </WhatsAppTrackedLink>
                   )}
                   {callHref && (
                     <a
@@ -280,12 +285,14 @@ export default function SalesAboveFold({
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center gap-2">
           {waHref && (
-            <a
-              href={waHref}
+            <WhatsAppTrackedLink
+              salesId={sales.id}
+              entrypoint="FLOATING_WA"
+              waUrl={waHref}
               className="flex-1 rounded-2xl bg-[#25D366] px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#1EBE5D]"
             >
               WhatsApp
-            </a>
+            </WhatsAppTrackedLink>
           )}
           {callHref && (
             <a

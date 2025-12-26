@@ -1,40 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getTenantRewrite } from "./lib/tenant-routing";
 
 const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? "mobilhub.id";
-const LOCALHOSTS = new Set(["localhost", "127.0.0.1"]);
 
 export function middleware(req: NextRequest) {
   const url = req.nextUrl.clone();
-  const hostHeader = req.headers.get("host") || "";
-  const hostname = hostHeader.split(":")[0];
+  const host = req.headers.get("host") || "";
   const pathname = url.pathname;
 
-  // Lewati dashboard, API, dan aset
-  if (
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/api") ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/static") ||
-    pathname === "/favicon.ico"
-  ) {
-    return NextResponse.next();
-  }
+  /**
+   * Multi-tenant routing (NO DB access here):
+   * - Root domain: mobilhub.id/{slug}{rest} -> /sales/{slug}{rest}
+   * - Subdomain: {slug}.mobilhub.id{rest} -> /sales/{slug}{rest}
+   *
+   * Plan enforcement happens server-side in the tenant layout (`/sales/[slug]/layout.tsx`).
+   */
+  const rewritePath = getTenantRewrite({ host, pathname, rootDomain: ROOT_DOMAIN });
+  if (!rewritePath) return NextResponse.next();
 
-  // Abaikan jika host root atau localhost
-  if (LOCALHOSTS.has(hostname) || hostname === ROOT_DOMAIN || hostname === `www.${ROOT_DOMAIN}`) {
-    return NextResponse.next();
-  }
-
-  // Subdomain wildcard: {slug}.root-domain => /{slug}
-  if (hostname.endsWith(`.${ROOT_DOMAIN}`)) {
-    const subdomain = hostname.replace(`.${ROOT_DOMAIN}`, "");
-    if (subdomain && pathname === "/") {
-      url.pathname = `/${subdomain}`;
-      return NextResponse.rewrite(url);
-    }
-  }
-
-  return NextResponse.next();
+  url.pathname = rewritePath;
+  return NextResponse.rewrite(url);
 }
 
 export const config = {

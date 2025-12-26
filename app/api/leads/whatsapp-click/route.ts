@@ -1,0 +1,122 @@
+import { z } from "zod";
+import { prisma } from "../../../../lib/prisma";
+import { createApiResponder } from "../../../../lib/observability";
+import { Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
+
+const bodySchema = z.object({
+  salesId: z.string().trim().min(1).max(64),
+  carId: z
+    .union([z.string(), z.number()])
+    .nullable()
+    .optional()
+    .transform((v) => {
+      if (v == null) return null;
+      const s = String(v).trim();
+      if (!s) return null;
+      return s;
+    }),
+  entrypoint: z.string().min(1).max(64),
+  pagePath: z.string().max(512).nullable().optional(),
+  waUrl: z.string().max(1024).nullable().optional()
+});
+
+function getOrCreateSessionId(existing: string | undefined | null) {
+  if (existing && existing.length >= 8) return existing;
+  const c = globalThis.crypto as Crypto | undefined;
+  if (c?.randomUUID) return c.randomUUID();
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function getOrSetSessionId(req: Request) {
+  const cookieHeader = req.headers.get("cookie") || "";
+  const match = cookieHeader.match(/(?:^|;\s*)mh_sid=([^;]+)/);
+  const sessionId = getOrCreateSessionId(match?.[1] ? decodeURIComponent(match[1]) : null);
+  return { sessionId, shouldSetCookie: !match?.[1] };
+}
+
+export async function POST(req: Request) {
+  const api = createApiResponder(req);
+
+  try {
+    const body = await req.json().catch(() => null);
+    const parsed = bodySchema.safeParse(body);
+    if (!parsed.success) return api.json({ error: "Invalid body" }, { status: 400 });
+
+    const { sessionId, shouldSetCookie } = getOrSetSessionId(req);
+
+    const normalizedCarId = parsed.data.carId ?? null;
+
+    const referrer = req.headers.get("referer") ?? null;
+    const userAgent = req.headers.get("user-agent") ?? null;
+    const pagePath = parsed.data.pagePath ?? null;
+
+    const row = await prisma.$queryRaw<
+      Array<{
+        id: number;
+        click_count: number;
+        first_clicked_at: Date;
+        last_clicked_at: Date;
+      }>
+    >(
+      Prisma.sql`
+        INSERT INTO whatsapp_click (
+          sales_id,
+          car_id,
+          entrypoint,
+          page_path,
+          referrer,
+          user_agent,
+          session_id,
+          click_count,
+          first_clicked_at,
+          last_clicked_at
+        ) VALUES (
+          CAST(${parsed.data.salesId} AS text),
+          ${normalizedCarId === null ? Prisma.sql`NULL` : Prisma.sql`CAST(${normalizedCarId} AS text)`},
+          ${parsed.data.entrypoint},
+          ${pagePath},
+          ${referrer},
+          ${userAgent},
+          CAST(${sessionId} AS text),
+          1,
+          CURRENT_TIMESTAMP,
+          CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (sales_id, car_id, entrypoint, session_id)
+        DO UPDATE SET
+          click_count = whatsapp_click.click_count + 1,
+          last_clicked_at = CURRENT_TIMESTAMP
+        RETURNING id, click_count, first_clicked_at, last_clicked_at
+      `
+    );
+
+    const first = row[0];
+    if (!first) return api.json({ error: "Server error" }, { status: 500 });
+
+    const res = api.json(
+      {
+        ok: true,
+        id: first.id,
+        clickCount: first.click_count,
+        firstClickedAt: first.first_clicked_at.toISOString(),
+        lastClickedAt: first.last_clicked_at.toISOString(),
+        sessionId
+      },
+      { status: 200 }
+    ) as NextResponse;
+
+    if (shouldSetCookie) {
+      res.cookies.set("mh_sid", sessionId, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7
+      });
+    }
+    return res;
+  } catch {
+    return api.json({ error: "Server error" }, { status: 500 });
+  }
+}

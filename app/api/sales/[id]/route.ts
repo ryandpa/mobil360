@@ -3,14 +3,15 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "../../../../lib/auth";
 import { prisma } from "../../../../lib/prisma";
-import { profileSchema } from "../../../../lib/validation";
+import { profileSchema, salesSlugSchema } from "../../../../lib/validation";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
+import { Prisma } from "@prisma/client";
 
 const updateSalesSchema = profileSchema
   .partial()
   .extend({
-    slug: z.string().min(2).optional(),
+    slug: salesSlugSchema.optional(),
     email: z.string().email().optional(),
     plan: z.enum(["growth", "business", "enterprise"]).optional(),
     planExpiresAt: z.string().optional().nullable()
@@ -61,11 +62,21 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     }
   }
 
-  const sales = await prisma.sales.update({
-    where: { id },
-    data
-  });
-  return api.json(sales);
+  try {
+    const sales = await prisma.sales.update({
+      where: { id },
+      data
+    });
+    return api.json(sales);
+  } catch (err: unknown) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      const target = (err.meta as any)?.target as string[] | undefined;
+      if (Array.isArray(target) && target.includes("slug")) {
+        return api.json({ error: "Slug tidak tersedia, silakan pilih yang lain." }, { status: 409 });
+      }
+    }
+    return api.json({ error: "Server error" }, { status: 500 });
+  }
 }
 
 export async function DELETE(_: Request, context: { params: Promise<{ id: string }> }) {

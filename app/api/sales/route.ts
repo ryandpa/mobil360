@@ -2,17 +2,18 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "../../../lib/auth";
 import { prisma } from "../../../lib/prisma";
-import { profileSchema } from "../../../lib/validation";
+import { profileSchema, salesSlugSchema } from "../../../lib/validation";
 import { createSalesInvite } from "../../../lib/invites";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
 import { Prisma } from "@prisma/client";
+import { isReservedTenantSlug } from "../../../lib/tenant-slug";
 
 const salesSchema = profileSchema
   .omit({ email: true })
   .extend({
     email: z.string().email(),
-    slug: z.string().min(2),
+    slug: salesSlugSchema,
     dealership: z.string().optional().nullable(),
     csrfToken: z.string().optional().nullable()
   });
@@ -46,6 +47,9 @@ export async function POST(req: Request) {
     if (!parsed.success) return api.json({ error: parsed.error.flatten() }, { status: 400 });
 
     const { csrfToken: _csrf, ...salesData } = parsed.data;
+    if (isReservedTenantSlug(salesData.slug)) {
+      return api.json({ error: "Slug tidak tersedia, silakan pilih yang lain." }, { status: 400 });
+    }
 
     const sales = await prisma.sales.create({
       data: {
@@ -62,6 +66,10 @@ export async function POST(req: Request) {
     );
   } catch (err: unknown) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      const target = (err.meta as any)?.target as string[] | undefined;
+      if (Array.isArray(target) && target.includes("slug")) {
+        return api.json({ error: "Slug tidak tersedia, silakan pilih yang lain." }, { status: 409 });
+      }
       return api.json({ error: "Email atau slug sudah digunakan. Gunakan nilai lain." }, { status: 409 });
     }
 

@@ -1,8 +1,17 @@
 import { z } from "zod";
 import { normalizePowertrain, normalizeVehicleCondition } from "./car-enums";
+import { isReservedTenantSlug, isValidTenantSlug, normalizeTenantSlug } from "./tenant-slug";
 
 const phoneRegex = /^[0-9+(). -]{8,20}$/;
 const safeString = (max: number) => z.string().trim().max(max);
+const slugErrorMessage = "Slug tidak tersedia, silakan pilih yang lain.";
+
+export const salesSlugSchema = z
+  .string()
+  .transform((v) => normalizeTenantSlug(v))
+  .refine((v) => v.length >= 2, slugErrorMessage)
+  .refine((v) => isValidTenantSlug(v), slugErrorMessage)
+  .refine((v) => !isReservedTenantSlug(v), slugErrorMessage);
 
 export const loginSchema = z.object({
   email: z.string().email(),
@@ -21,7 +30,7 @@ export const carSchema = z.object({
   priceOtr: z.coerce.number().int().positive(),
   vehicleCondition: z.preprocess(
     (v) => normalizeVehicleCondition(v) ?? v,
-    z.enum(["BARU", "BEKAS"]).optional().default("BEKAS")
+    z.enum(["BARU", "BEKAS"]).optional().default("BARU")
   ),
   powertrain: z.preprocess(
     (v) => normalizePowertrain(v) ?? v,
@@ -29,7 +38,7 @@ export const carSchema = z.object({
   ),
   mileageKm: z.coerce.number().int().min(0).optional().nullable(),
   engineCapacityCc: z.coerce.number().int().min(0).optional().nullable(),
-  transmission: z.enum(["MANUAL", "AUTOMATIC"]).optional().nullable(),
+  transmission: z.enum(["MANUAL", "AUTOMATIC"]),
   passengerCount: z.coerce.number().int().min(1).max(20).optional().nullable(),
   color: z.string().max(80).optional().nullable(),
   description: z.string().max(800).optional().nullable(),

@@ -1255,6 +1255,302 @@ Keep thumbs as they are (each thumb stays `aspect-video` + `w-full h-full object
 Optional: reduce radius on desktop:
 - replace `rounded-xl` -> `rounded-lg` for main + thumbs (desktop only via `lg:rounded-lg`).
 
+### P3.A1
+- [x] Align mobile skeleton with real UI
+    Mobile skeleton must match REAL mobile UI section-by-section (same spacing, sizing, and order). Do not change data logic, only skeleton markup/classes.
+
+    In CarDetail page (mobile):
+    1) Identify the real sections order (title/status, price, updatedAt, gallery, quick specs scroller, tabs, seller card, etc).
+    2) Update Skeleton component to mirror the same DOM structure & Tailwind classes as the real UI:
+      - Use the same wrappers: px, gap, rounded, borders, grid/flex directions, min-w-0.
+      - Replace real content with skeleton blocks (`div` with `animate-pulse bg-slate-200/70` etc) BUT keep the same element sizes:
+        * Title: 2 lines (h-6 w-[70%], h-6 w-[45%])
+        * Price: h-5 w-[55%]
+        * Meta date: h-4 w-[40%]
+        * Main gallery: `aspect-video w-full rounded-xl`
+        * Thumb strip (if exists in real mobile): row of 5 squares `h-16 w-16 rounded-lg` inside `overflow-x-auto`
+        * Quick specs row: same count, each chip same height as real (e.g. h-10) and use `overflow-x-auto`
+        * Tabs: same number + same height (e.g. h-9)
+        * Section content blocks: match padding and min heights of real sections.
+
+    3) Ensure skeleton uses `w-full min-w-0 overflow-x-hidden` on the root to prevent horizontal overflow.
+
+    Acceptance:
+    - When switching from skeleton → loaded UI, no layout shift (CLS minimal).
+    - Mobile skeleton visually looks like the final page silhouette.
+
+### P3.A2
+  - [x] Done
+Form Mobil (create + edit):
+1) Default field "kondisi" = "Baru" untuk create.
+   - Jika edit: gunakan value dari data existing (jangan override).
+2) Field "transmisi" hanya 2 opsi: "Automatic" dan "Manual".
+   - Hapus opsi "-" / "strip" / empty option.
+   - Validasi: transmisi wajib salah satu dari 2 opsi itu.
+
+No change to business logic selain default value + opsi dropdown.
+
+### P3.A3
+Track WhatsApp leads for ALL WhatsApp entrypoints:
+- car detail "Chat WhatsApp"
+- sales card/button (any listing card CTA)
+- floating WhatsApp button
+- any other wa.me / api.whatsapp.com links in sales/public pages
+
+Goal: every WA click logs a lead event -> dashboard.
+
+Backend:
+- Create single endpoint POST /api/leads/whatsapp-click
+  body: { salesId, carId?: string|null, entrypoint: "CAR_DETAIL"|"CARD_CTA"|"FLOATING_WA"|"HEADER_WA"|string, pagePath?:string }
+  Server enrich: userAgent, referrer, sessionId cookie (create if missing), timestamp.
+  Dedupe within 24h for same (salesId, carId, entrypoint, sessionId). If exists: lastClickedAt=now, clickCount++ else create.
+
+Frontend:
+1) Create reusable helper:
+   `trackWhatsAppClick({ salesId, carId, entrypoint, waUrl })`
+   - fire fetch('/api/leads/whatsapp-click', {method:'POST', keepalive:true, headers..., body: JSON.stringify(...)})
+   - then navigate to waUrl (location.href) OR window.open if you currently do that.
+   - keep the original <a href={waUrl}> for no-JS fallback.
+   - Do NOT block navigation if tracking fails.
+
+2) Refactor all WA buttons to use this helper:
+   - Car detail button -> entrypoint="CAR_DETAIL" + carId
+   - Listing card WA button -> entrypoint="CARD_CTA" + carId (if card represents a car)
+   - Floating WA button -> entrypoint="FLOATING_WA" + carId=null
+   - Sales profile card WA -> entrypoint="SALES_CARD" + carId=null
+
+Dashboard:
+- Add filter/group by entrypoint + carId(optional)
+- Show: entrypoint, car title (if carId), clickCount, firstSeen, lastSeen, pagePath/referrer.
+
+Constraints:
+- No change to existing business logic except adding lead logging.
+- Must not introduce horizontal overflow or layout shifts.
+
+### P3.A4 - WHATSAPP CLICK
+Implement API endpoint to log WhatsApp click leads with DEDUPE (UPSERT). Next.js 16 App Router.
+
+Target: POST /api/leads/whatsapp-click
+- Create/ensure session cookie `mh_sid` (UUID) with Max-Age 7 days (httpOnly, sameSite=lax, secure in prod, path=/).
+- Request JSON body:
+  { salesId: string, carId?: string|null, entrypoint: string, pagePath?: string|null, waUrl?: string|null }
+- Server enrich:
+  referrer = request.headers.get('referer')
+  userAgent = request.headers.get('user-agent')
+- Validate: salesId + entrypoint required. Normalize carId to null if empty string.
+- DB table (already exists): whatsapp_click
+  columns: sales_id, car_id, entrypoint, page_path, referrer, user_agent, session_id, click_count,
+           first_clicked_at, last_clicked_at, created_at
+  unique index: (sales_id, car_id, entrypoint, session_id)
+
+UPSERT logic (atomic):
+INSERT INTO whatsapp_click (
+  sales_id, car_id, entrypoint, page_path, referrer, user_agent, session_id,
+  click_count, first_clicked_at, last_clicked_at
+) VALUES (
+  $1,$2,$3,$4,$5,$6,$7, 1, now(), now()
+)
+ON CONFLICT (sales_id, car_id, entrypoint, session_id)
+DO UPDATE SET
+  click_count = whatsapp_click.click_count + 1,
+  last_clicked_at = now()
+RETURNING id, click_count, first_clicked_at, last_clicked_at;
+
+Return JSON: { ok: true, id, clickCount, firstClickedAt, lastClickedAt, sessionId }
+- MUST be fast; no external calls.
+- Handle errors: return 400 for invalid body, 500 otherwise.
+- Do not change any existing business logic.
+
+Implementation notes:
+- Use existing DB client in repo (Prisma/sql/pg). If Prisma exists, use prisma.$executeRaw + prisma.$queryRaw (parameterized) OR the repo’s SQL helper; DO NOT use string interpolation.
+- Add small helper getOrSetSessionId(request, responseCookies) used by this route only.
+
+Files:
+- app/api/leads/whatsapp-click/route.ts (or equivalent)
+- any small util if needed.
+
+### P3.A5 - WHATSAPP CLICK
+Fix Prisma $queryRaw Postgres error: "operator does not exist: text = bigint" in LeadsPage.
+
+Cause: whatsapp_click.sales_id (text) compared with a bigint/number (salesId) in raw SQL.
+
+Do:
+1) Ensure salesId used in query is a STRING:
+   - If salesId comes from session/user id and is number/bigint, convert: String(salesId).
+   - Same for carId if needed.
+
+2) In all prisma.$queryRaw for whatsapp_click, explicitly cast parameter to text OR cast column:
+   Preferred: cast the param:
+     WHERE sales_id = ${String(salesId)}::text
+   or:
+     WHERE sales_id = CAST(${String(salesId)} AS text)
+
+3) If you join to cars and cars.id is bigint while whatsapp_click.car_id is text, cast consistently:
+   - Either store car_id as text always and compare with CAST(cars.id AS text)
+   - Or cast whatsapp_click.car_id::bigint when joining (only if always numeric)
+
+Update LeadsPage queries accordingly; no other logic changes.
+
+### P3.A6 - WHATSAPP CLICK
+  Update ALL WhatsApp buttons/links on PUBLIC sales pages to open in a new tab.
+
+  Requirements:
+  - WhatsApp must open in new tab/window (`target="_blank"`).
+  - Tracking (POST /api/leads/whatsapp-click) MUST still run before opening WhatsApp.
+  - Do NOT break no-JS fallback.
+
+  Implementation:
+  1) For anchor-based WA CTA:
+    - Ensure <a> has:
+      target="_blank"
+      rel="noopener noreferrer"
+      href={waUrl}
+
+  2) In the shared WhatsApp tracking helper:
+    - On click:
+      a) fire fetch('/api/leads/whatsapp-click', { method:'POST', keepalive:true })
+      b) then open WhatsApp using:
+          window.open(waUrl, '_blank', 'noopener,noreferrer')
+    - If window.open is blocked or fails, let default anchor behavior handle it.
+
+  3) Do NOT use location.href for public sales pages (keep user on site).
+  4) Do NOT await the fetch; tracking must be fire-and-forget.
+
+  Applies to:
+  - Car detail WA button
+  - Listing card WA button
+  - Floating WA button
+  - Sales profile/card WA button
+  - Any wa.me / api.whatsapp.com CTA on public sales pages
+
+  No changes to business logic or UI layout.
+
+### P3.B1 - EXPORT LEADS TO EXCEL
+  Implement Excel export for WhatsApp leads with AUTH REQUIRED (Codex must read existing auth pattern in repo; do NOT invent new auth).
+
+  Task:
+  - Add GET /api/leads/whatsapp-export (Next.js 16 App Router).
+  - Endpoint MUST require auth using the repo’s existing auth helpers/middleware (read the codebase and reuse).
+    - Sales role: export ONLY their own sales_id (derive from session/token), ignore any salesId param.
+    - Admin role: may export any sales_id if filter exists (optional).
+    - If unauthenticated: return 401.
+    - If unauthorized: return 403.
+
+  Query params:
+  - from=YYYY-MM-DD (optional), to=YYYY-MM-DD (optional), entrypoint=... (optional)
+  - default window: last 30 days by last_clicked_at.
+
+  DB:
+  - Table: whatsapp_click (lowercase).
+  - Select: id, sales_id, car_id, entrypoint, page_path, referrer, user_agent, session_id,
+            click_count, first_clicked_at, last_clicked_at, created_at
+  - Order: last_clicked_at DESC
+  - If joining cars and cars.id is bigint, join safely:
+    LEFT JOIN cars c ON c.id::text = wc.car_id
+    Include car_title if available.
+
+  Excel:
+  - Generate .xlsx server-side using ExcelJS (add dependency if missing).
+  - Sheet "Leads": raw rows + derived column lead_status:
+    Hot (click_count>=3), Warm (=2), New (else).
+    Freeze header row, bold headers, autofilter.
+  - Sheet "Summary":
+    - counts by lead_status
+    - totals by entrypoint (SUM(click_count), COUNT(rows))
+    - top 10 cars by SUM(click_count)
+  - Return as download:
+    Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    Content-Disposition: attachment; filename="whatsapp-leads-YYYYMMDD.xlsx"
+
+  UI:
+  - Add "Export Excel" button/link on LeadsPage pointing to /api/leads/whatsapp-export with current filters in querystring.
+
+  Constraints:
+  - Do not change lead tracking logic.
+  - Use parameterized queries (no string interpolation).
+  - MUST follow existing code style and auth flow in this repo.
+
+### P3.B2 - EXPORT LEADS TO EXCEL
+  Implement Export Excel with a lightweight dropdown selector (no modal).
+
+  UI (Leads page header):
+  - Replace single "Export Excel" button with a dropdown button labeled "Export".
+  - Dropdown options (single click = direct download):
+    • Harian   → groupBy=day (DEFAULT)
+    • Mingguan → groupBy=week
+    • Bulanan  → groupBy=month
+    • Tahunan  → groupBy=year
+
+  Behavior:
+  - Clicking an option navigates to:
+    /api/leads/export?groupBy=<value>&from=...&to=...
+  - Immediately triggers Excel download (no confirm dialog).
+  - Keep existing filters (from/to) in querystring.
+
+  Layout:
+  - Button group is placed to the RIGHT of the Leads title/subtitle header.
+  - Desktop: aligned right; Mobile: stacked below title.
+  - Use existing button/dropdown components in repo (read codebase, do not invent).
+
+  Constraints:
+  - Do NOT change export endpoint logic.
+  - Do NOT change Summary content/order in Excel.
+  - No modal, no extra steps.
+  - Keep default action (Harian) obvious.
+
+  Accessibility:
+  - Keyboard navigable dropdown.
+  - aria-labels where applicable.
+
+### P3.B3 - EXPORT LEADS TO EXCEL
+Fix Leads Excel export missing phone/email fields.
+
+In /api/leads/export:
+1) Ensure Leads fetch includes all columns shown in Leads table UI:
+   Lead: id, salesId, name, phone, email, city, carInterest, message, source, status, lastContactedAt, createdAt
+
+If current code uses `select`, update it to include phone/email/etc OR remove select and map explicitly.
+Example:
+const leads = await prisma.lead.findMany({
+  where: { salesId, createdAt: { gte: fromDate, lte: toDateEnd } },
+  orderBy: { createdAt: 'desc' },
+  select: {
+    id: true,
+    salesId: true,
+    name: true,
+    phone: true,
+    email: true,
+    city: true,
+    carInterest: true,
+    message: true,
+    source: true,
+    status: true,
+    lastContactedAt: true,
+    createdAt: true,
+  }
+});
+
+2) Ensure Excel row mapping uses correct keys:
+   row = {
+     id: lead.id,
+     salesId: lead.salesId,
+     name: lead.name,
+     phone: lead.phone,
+     email: lead.email ?? "",
+     city: lead.city ?? "",
+     carInterest: lead.carInterest ?? "",
+     message: lead.message ?? "",
+     source: lead.source,
+     status: lead.status,
+     lastContactedAt: lead.lastContactedAt ?? "",
+     createdAt: lead.createdAt,
+   }
+
+3) Make sure date filter for Leads uses Lead.createdAt (NOT lastContactedAt, NOT WhatsApp last_clicked_at).
+4) Confirm sheet "Leads" columns headers include Phone/Email etc and match the mapping order.
+
+Do not change Summary blocks; only fix Leads sheet data completeness.
+
 
 #### Home / Landing
 - [x] Add explanation of package name (e.g. “Growth”) on Home
@@ -1271,14 +1567,14 @@ Optional: reduce radius on desktop:
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
 - [X] add new menu 'Harga', diklik ke section harga
 - [X] switch section jadi, Header > Hero > Keunggulan > Harga > Sales Pilihan > Daftar Sales > Footer
-- [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
+- [x] Add loader page (CSS spinner via `PageLoader`)
 
 #### Admin Dashboard
 - [x] Fix bug: sales not activated by admin but still accessible via public domain
 - [x] Fix bug: error when admin adds new sales
 - [ ] Show package period information in Admin → Sales Management
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-redblue.png
-- [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
+- [x] Add loader page (CSS spinner via `PageLoader`)
 
 #### Sales Dashboard
 - [x] Replace infinity icon with text “Unlimited”
@@ -1317,7 +1613,7 @@ Optional: reduce radius on desktop:
   - [x] http://localhost:3000/dashboard/cars/new, Tambah Galeri foto ada error Invalid CSRF token
   - [x] http://localhost:3000/dashboard/cars/15, Edit image, lalu simpan ada error Gagal menyimpan data
   - [x] https://www.mobil360.web.id/dashboard/cars/15, dibusiness package > Edit image, lalu simpan ada error Gagal menyimpan data pas insert data image ke 9
-  - [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
+  - [x] Add loader page (CSS spinner via `PageLoader`)
   - [x] Add promo > Periksa kembali data promo.
     - Root cause: validasi FE terlalu ketat (min title/description) dan error message terlalu generik.
     - Fix:
@@ -1379,7 +1675,7 @@ Notes:
 - [x] Improve CTA text: “Hubungi langsung, silakan hubungi nomor di bawah”
 - [x] Change color text menu name like (Profil dll) to white and hover red (red like existing theme)
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
-- [x] Add loader page, use this loader R:\RDPA\Ryzens-hub\mobil360\public\img\loader.svg
+- [x] Add loader page (CSS spinner via `PageLoader`)
 - [x] di mobile version, menu tidak muncul
   - Fix: tambah mobile menu (horizontal scroll) untuk link section Profil/Katalog/Promo&Testimoni/Kontak.
   - Path: `app/(public)/[salesSlug]/page.tsx`
@@ -1595,8 +1891,127 @@ Notes:
         - Listing cards: row CTA ("Kontak"/"WhatsApp") sejajar walaupun field `Warna` kosong.
         - Mobile: tombol WhatsApp tampil sebagai "WA" (tidak terpotong) dan teks card lebih rapi.
         - `npm run typecheck` dan `npm test`.
-    #### P.0.3 - Public Sales Page
-    - 
+
+#### PACKAGE P1 - SETTING SLUG BASE ON PACKAGE
+
+    Implement multi-tenant routing with wildcard subdomain on Vercel.
+
+        Rules:
+        - Growth: mobilhub.id/{slug}
+        - Business/Enterprise: {slug}.mobilhub.id
+        (Enforcement by plan will be done server-side in /sales/[slug] layout.)
+
+        Middleware responsibilities (NO DB access):
+        1) Extract host from request headers.
+        2) Ignore internal routes:
+          - /api, /_next, /favicon.ico, /robots.txt, /sitemap.xml
+          - /dashboard, /login, /admin (and any existing internal areas)
+        3) Determine tenant slug:
+          A) If host is root (mobilhub.id or www.mobilhub.id):
+              - slug = first path segment (e.g. /budi -> slug=budi)
+              - if no segment -> allow homepage as-is
+          B) If host is subdomain *.mobilhub.id:
+              - slug = left-most subdomain (e.g. budi.mobilhub.id -> slug=budi)
+        4) Reserved slugs must NOT be treated as tenants:
+          ["www","app","admin","api","dashboard","login","static","cdn","assets","images"]
+          If slug is reserved, do not rewrite.
+        5) Rewrite tenant requests to internal canonical route:
+          - /sales/{slug}{restPath}
+          Examples:
+          - mobilhub.id/budi -> /sales/budi
+          - mobilhub.id/budi/mobil/123 -> /sales/budi/mobil/123
+          - budi.mobilhub.id/ -> /sales/budi
+          - budi.mobilhub.id/mobil/123 -> /sales/budi/mobil/123
+
+        Implementation details:
+        - Use Next.js middleware with NextResponse.rewrite.
+        - Keep querystring intact.
+        - Ensure it works in Next.js App Router + Vercel.
+
+        Deliver:
+        - Create/Update middleware.ts with matcher that avoids internal routes.
+        - Add comments explaining the routing.
+
+#### PACKAGE P1.1- cek plan + redirect 301 sesuai paket
+    Enforce plan-based domain rules in the Sales public tenant layout.
+
+    Target:
+    - app/sales/[slug]/layout.tsx (or equivalent App Router layout for tenant)
+    This layer MAY query DB.
+
+    Requirements:
+    1) Read tenant slug from route params.
+    2) Detect request host (headers()) and determine current access mode:
+      - isSubdomainRequest: host endsWith ".mobilhub.id" AND host is not "mobilhub.id"/"www.mobilhub.id"
+      - isRootDomainRequest: host is "mobilhub.id" or "www.mobilhub.id"
+
+    3) Fetch sales profile by slug from DB (Sales table):
+      - fields needed: id, slug, planKey (growth|business|enterprise) (or current plan representation)
+      - If slug not found: render 404 (notFound()).
+
+    4) Redirect rules (PERMANENT 301):
+      - If planKey == "growth" AND request is subdomain -> redirect to:
+        https://mobilhub.id/{slug}{tenantPath}
+      - If planKey in ("business","enterprise") AND request is root-domain path -> redirect to:
+        https://{slug}.mobilhub.id{tenantPathRest}
+      Notes:
+      - tenantPath = path after /sales/{slug} (e.g. /mobil/123)
+      - preserve querystring
+      - Use Next.js redirect() with permanent redirect if available; otherwise NextResponse redirect with 308.
+
+    5) Canonical SEO:
+      - Set metadata / <link rel="canonical"> based on plan:
+        - growth: https://mobilhub.id/{slug}{tenantPath}
+        - business/enterprise: https://{slug}.mobilhub.id{tenantPath}
+      Keep existing SEO logic; only add canonical if missing.
+
+    6) Do NOT slow down page: only 1 DB query for sales profile.
+
+    Deliver:
+    - Implement host detection using next/headers.
+    - Implement redirect logic.
+    - Ensure no redirects happen for internal non-tenant routes (middleware already handles).
+#### PACKAGE P1.2 - Reserved slug validation (create/edit sales)
+  Add reserved slug validation for Sales slug on create/update.
+
+  Reserved list (same as middleware):
+  ["www","app","admin","api","dashboard","login","static","cdn","assets","images"]
+
+  Rules:
+  - Slug must be lowercase alnum + hyphen only.
+  - Reject if slug in reserved list.
+  - Reject if slug already used (unique).
+
+  Update:
+  - Validation layer used by Sales creation/edit form + API.
+  - Return user-friendly error message:
+    "Slug tidak tersedia, silakan pilih yang lain."
+  No other business logic changes.
+#### PACKAGE P1.3 - Tests / sanity checks (manual + automated if you have)
+  Add verification steps (at least manual checklist in PR description or comments):
+
+  Assume 2 accounts:
+  - Growth: slug=andi
+  - Business: slug=budi
+
+  Expected:
+  1) https://mobilhub.id/andi loads tenant andi (200).
+  2) https://andi.mobilhub.id redirects (301/308) -> https://mobilhub.id/andi
+  3) https://budi.mobilhub.id loads tenant budi (200).
+  4) https://mobilhub.id/budi redirects (301/308) -> https://budi.mobilhub.id
+  5) Internal routes unaffected:
+    https://mobilhub.id/dashboard works
+    https://mobilhub.id/api/... works
+  6) Reserved slug not rewritten:
+    https://admin.mobilhub.id should NOT map to tenant; should behave as admin route or 404.
+
+#### PACKAGE P1.4
+  Catatan penting (biar nggak kejebak)
+
+  Middleware jangan query DB (biar cepat & stabil). Enforcement plan di layout server component.
+
+  Redirect pakai 308 aman untuk preserve method (Vercel/Next sering pakai itu). 301 juga oke untuk GET.
+
 ---
 
 ### P4 — Docs / Ops
@@ -1626,7 +2041,7 @@ A task is DONE only if:
 - 2025-12-14: Re-themed site to MobilHub-style navy/blue + red CTA (home/public/dashboard)
 - 2025-12-14: Updated public sales menu colors (white + red hover) and switched logos to new assets
 - 2025-12-17: Fixed intermittent `Invalid CSRF token` on image uploads by ensuring requests use the freshly fetched CSRF token (not stale state)
-- 2025-12-20: Added app loader pages (Next.js `loading.tsx`) using the shared `public/img/loader.svg`.
+- 2025-12-20: Added app loader pages (Next.js `loading.tsx`) using the shared `PageLoader` spinner (no SVG asset).
 - 2025-12-20: Fixed SSR crash on `/dashboard/promos/[id]` by validating params and guarding Prisma queries.
 - 2025-12-20: Fixed Turbopack dev invalid sourcemap warnings by running with `--disable-source-maps` (kept a webpack dev fallback script).
 - 2025-12-20: Fixed Add Promo client validation to be less strict and show specific field/API errors.

@@ -10,6 +10,7 @@ import CarDetailTabs, { type EquipmentSection, type SpecSection } from "../../..
 import CarImageGrid from "../../../../components/public/car-image-grid";
 import CarQuickSpecs from "../../../../components/public/car-quick-specs";
 import OverflowCheck from "../../../../components/dev/overflow-check";
+import WhatsAppTrackedLink from "../../../../components/public/whatsapp-tracked-link";
 
 export const revalidate = 60;
 
@@ -228,14 +229,17 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {car.sales?.whatsapp && (
-                    <a
-                      href={`https://wa.me/${car.sales.whatsapp}?text=Halo%20${encodeURIComponent(
+                    <WhatsAppTrackedLink
+                      salesId={car.salesId}
+                      carId={car.id}
+                      entrypoint="CAR_DETAIL"
+                      waUrl={`https://wa.me/${car.sales.whatsapp}?text=Halo%20${encodeURIComponent(
                         car.sales.name || ""
                       )}%2C%20saya%20tertarik%20dengan%20${encodeURIComponent(`${car.brand} ${car.model} ${car.year}`)}`}
                       className="flex-1 rounded-lg bg-[#25D366] px-4 py-2 text-center text-sm font-semibold text-white shadow hover:bg-[#1EBE5D]"
                     >
                       Chat WhatsApp
-                    </a>
+                    </WhatsAppTrackedLink>
                   )}
                   {car.sales?.phone && (
                     <a

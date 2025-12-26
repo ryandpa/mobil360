@@ -7,6 +7,7 @@ import LeadForm from "../forms/lead-form";
 import { SkeletonListingGrid } from "../ui/skeletons";
 import { Powertrain, VehicleCondition } from "@prisma/client";
 import { parsePowertrain, parseVehicleCondition } from "../../lib/car-enums";
+import WhatsAppTrackedLink from "./whatsapp-tracked-link";
 
 type SalesSummary = {
   id: number;
@@ -404,13 +405,16 @@ export default function SalesDealerPage({
                             Kontak
                           </button>
                           {waCarHref ? (
-                            <a
-                              href={waCarHref}
+                            <WhatsAppTrackedLink
+                              salesId={sales.id}
+                              carId={car.id}
+                              entrypoint="CARD_CTA"
+                              waUrl={waCarHref}
                               className="rounded-xl bg-[#25D366] px-2.5 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#1EBE5D] sm:px-3 sm:text-sm"
                             >
                               <span className="sm:hidden">WA</span>
                               <span className="hidden sm:inline">WhatsApp</span>
-                            </a>
+                            </WhatsAppTrackedLink>
                           ) : (
                             <span className="rounded-xl bg-slate-100 px-2.5 py-2 text-center text-xs font-semibold text-slate-400 sm:px-3 sm:text-sm">
                               <span className="sm:hidden">WA</span>
@@ -467,12 +471,14 @@ export default function SalesDealerPage({
 
             <div className="flex flex-wrap items-center gap-2">
               {waHref && (
-                <a
-                  href={waHref}
+                <WhatsAppTrackedLink
+                  salesId={sales.id}
+                  entrypoint="SALES_CARD"
+                  waUrl={waHref}
                   className="rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1EBE5D]"
                 >
                   WhatsApp
-                </a>
+                </WhatsAppTrackedLink>
               )}
               {callHref && (
                 <a
@@ -537,12 +543,14 @@ export default function SalesDealerPage({
 
               <div className="mt-4 grid gap-2">
                 {waHref && (
-                  <a
-                    href={waHref}
+                  <WhatsAppTrackedLink
+                    salesId={sales.id}
+                    entrypoint="SALES_CARD"
+                    waUrl={waHref}
                     className="inline-flex items-center justify-center rounded-2xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1EBE5D]"
                   >
                     WhatsApp
-                  </a>
+                  </WhatsAppTrackedLink>
                 )}
                 {callHref && (
                   <a
@@ -591,30 +599,34 @@ export default function SalesDealerPage({
 
       {/* Floating WhatsApp (desktop) */}
       {waHref && (
-        <a
-          href={waHref}
-          aria-label="WhatsApp"
+        <WhatsAppTrackedLink
+          salesId={sales.id}
+          entrypoint="FLOATING_WA"
+          waUrl={waHref}
           className="fixed bottom-6 right-6 z-40 hidden h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:bg-[#1EBE5D] motion-safe:animate-bounce lg:inline-flex"
         >
+          <span className="sr-only">WhatsApp</span>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
             <path
               fill="currentColor"
               d="M20.52 3.49A11.89 11.89 0 0012.06 0C5.5.03.18 5.37.2 11.93c0 2.1.56 4.15 1.62 5.95L0 24l6.28-1.65a11.88 11.88 0 005.73 1.46h.01c6.56 0 11.9-5.34 11.92-11.9a11.85 11.85 0 00-3.42-8.42zM12.01 21.8h-.01a9.9 9.9 0 01-5.05-1.39l-.36-.21-3.73.98.99-3.64-.23-.37a9.88 9.88 0 01-1.52-5.25c-.02-5.46 4.4-9.91 9.86-9.93a9.88 9.88 0 017.01 2.91 9.86 9.86 0 012.91 7.01c-.02 5.46-4.48 9.89-9.87 9.89zm5.73-7.83c-.31-.16-1.84-.91-2.13-1.02-.29-.11-.5-.16-.71.16-.21.31-.82 1.02-1 1.23-.19.21-.37.23-.68.08-.31-.16-1.32-.49-2.51-1.56-.93-.83-1.56-1.86-1.74-2.17-.18-.31-.02-.48.14-.64.14-.14.31-.37.47-.55.16-.18.21-.31.31-.52.11-.21.06-.39-.03-.55-.08-.16-.71-1.7-.97-2.33-.26-.63-.52-.54-.71-.55-.18-.01-.39-.01-.6-.01-.21 0-.55.08-.84.39-.29.31-1.1 1.07-1.1 2.61 0 1.54 1.13 3.03 1.29 3.24.16.21 2.22 3.39 5.37 4.75.75.32 1.33.51 1.78.65.75.24 1.44.21 1.98.13.6-.09 1.84-.75 2.1-1.47.26-.71.26-1.31.18-1.47-.08-.16-.29-.26-.6-.42z"
             />
           </svg>
-        </a>
+        </WhatsAppTrackedLink>
       )}
 
       {/* Mobile sticky bottom bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center gap-2">
           {waHref && (
-            <a
-              href={waHref}
+            <WhatsAppTrackedLink
+              salesId={sales.id}
+              entrypoint="FLOATING_WA"
+              waUrl={waHref}
               className="flex-1 rounded-2xl bg-[#25D366] px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#1EBE5D]"
             >
               WhatsApp
-            </a>
+            </WhatsAppTrackedLink>
           )}
           {callHref && (
             <a

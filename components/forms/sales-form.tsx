@@ -4,14 +4,14 @@ import { useState } from "react";
 import Input from "../ui/input";
 import Textarea from "../ui/textarea";
 import Button from "../ui/button";
-import { profileSchema } from "../../lib/validation";
+import { profileSchema, salesSlugSchema } from "../../lib/validation";
 import { z } from "zod";
 import ImageUpload from "./image-upload";
 import { useCsrfToken } from "../lib/use-csrf-token";
 
 const salesCreateSchema = profileSchema.extend({
   email: z.string().email(),
-  slug: z.string().min(2),
+  slug: salesSlugSchema,
   dealership: z.string().optional().nullable()
 });
 
