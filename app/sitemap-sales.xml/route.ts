@@ -26,12 +26,13 @@ export async function GET() {
 
   for (const sales of salesList) {
     const lastmod = (sales.updatedAt || sales.createdAt)?.toISOString() || new Date().toISOString();
+    const ROOT_DOMAIN = process.env.ROOT_DOMAIN ?? "mobilhub.id";
     entries.push(`<url>
-  <loc>${absoluteUrl(`/sales/${sales.slug}`)}</loc>
-  <lastmod>${lastmod}</lastmod>
-  <changefreq>weekly</changefreq>
-  <priority>0.8</priority>
-</url>`);
+      <loc>https://${sales.slug}.${ROOT_DOMAIN}/</loc>
+      <lastmod>${lastmod}</lastmod>
+      <changefreq>weekly</changefreq>
+      <priority>0.8</priority>
+    </url>`);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
