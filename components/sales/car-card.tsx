@@ -1,6 +1,8 @@
 "use client";
 
-import { memo, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { memo, type ReactNode, useCallback, useRef } from "react";
 import { formatCurrencyIDR } from "../../lib/utils";
 import { toSlug } from "../../lib/slug";
 import { CarImageSlider } from "./car-image-slider";
@@ -35,9 +37,12 @@ export interface CarCardProps {
   car: CarWithImages;
   showBrandLinks?: boolean;
   actions?: ReactNode;
+  listingStateKey?: string;
 }
 
-function CarCard({ car, showBrandLinks = true, actions }: CarCardProps) {
+function CarCard({ car, showBrandLinks = true, actions, listingStateKey }: CarCardProps) {
+  const router = useRouter();
+  const didPrefetchRef = useRef(false);
   const rawImages = [
     ...(car.imageUrl ? [{ url: car.imageUrl }] : []),
     ...(car.images?.map((img) => ({ url: img.url })) ?? [])
@@ -49,9 +54,31 @@ function CarCard({ car, showBrandLinks = true, actions }: CarCardProps) {
   const carSlug = toSlug(`${car.brand} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
   const detailHref = `/car/${car.id}-${carSlug}`;
 
+  const prefetch = useCallback(() => {
+    if (didPrefetchRef.current) return;
+    didPrefetchRef.current = true;
+    void router.prefetch(detailHref);
+  }, [detailHref, router]);
+
+  const handleClick = useCallback(() => {
+    if (!listingStateKey) return;
+    try {
+      sessionStorage.setItem(`${listingStateKey}:scrollY`, String(window.scrollY));
+      sessionStorage.setItem(`${listingStateKey}:restore`, "1");
+    } catch {}
+  }, [listingStateKey]);
+
   return (
     <div className="card flex h-full flex-col gap-3">
-      <a href={detailHref} className="block space-y-2 px-1 py-1">
+      <Link
+        href={detailHref}
+        prefetch={false}
+        className="block space-y-2 px-1 py-1"
+        onMouseEnter={prefetch}
+        onTouchStart={prefetch}
+        onFocus={prefetch}
+        onClick={handleClick}
+      >
         <CarImageSlider
           images={primaryImage}
           alt={`${car.brand} ${car.model} ${car.year}`}
@@ -60,7 +87,7 @@ function CarCard({ car, showBrandLinks = true, actions }: CarCardProps) {
           sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 50vw"
         />
         <CarTitle car={car} />
-      </a>
+      </Link>
       <CarInfo car={car} showBrandLinks={showBrandLinks} />
       {actions && <div className="mt-auto px-3 pb-3 sm:px-4 sm:pb-4">{actions}</div>}
     </div>
@@ -100,15 +127,15 @@ function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: 
       {showBrandLinks && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
           {car.brand && (
-            <a href={`/brand/${toSlug(car.brand)}`} className="hover:underline">
+            <Link href={`/brand/${toSlug(car.brand)}`} className="hover:underline" prefetch={false}>
               Lihat mobil {car.brand} lainnya
-            </a>
+            </Link>
           )}
           {car.brand && car.sales?.city && <span className="text-slate-400">•</span>}
           {car.sales?.city && (
-            <a href={`/area/${toSlug(car.sales.city)}`} className="hover:underline">
+            <Link href={`/area/${toSlug(car.sales.city)}`} className="hover:underline" prefetch={false}>
               Lihat mobil di {car.sales.city}
-            </a>
+            </Link>
           )}
         </div>
       )}

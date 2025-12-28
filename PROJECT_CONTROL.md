@@ -2497,6 +2497,243 @@ Notes:
 
 ---
 
+### [x] P3.3.1 - Samakan Style Foto Profil + Tambah Notif Success untuk Semua Action (Dashboard Sales)
+    Project: MobilHub (Next.js + React + Tailwind)
+    Scope: UI/UX only, jangan ubah logic/API.
+
+    1) Foto Profil
+
+    Samakan style & ukuran foto profil di Dashboard Sales dengan yang dipakai di Sales Page (public):
+
+    ukuran, aspect ratio, border radius, object-fit harus sama
+
+    Jika perlu, buat shared component / shared className agar tidak duplikasi.
+
+    Pastikan rapi di mobile, tidak overflow.
+
+    2) Notif Berhasil (Global)
+
+    Tambahkan toast/snackbar success & error.
+
+    Tampilkan notif SETIAP action sukses:
+
+    Simpan Profil
+
+    Upload Foto Profil
+
+    CRUD Promo
+
+    CRUD Testimoni
+
+    CRUD Mobil / update lead (jika ada)
+
+    Success contoh: “Berhasil disimpan”
+
+    Error: tampilkan message backend atau fallback.
+
+    Jangan ubah flow existing, hanya tambahkan feedback UI.
+
+    Rules
+
+    Desktop & mobile aman.
+
+    Tidak ubah business logic.
+
+    Gunakan toast global (jika sudah ada, pakai yang existing).
+
+    Output
+
+    Sebutkan file yang diubah.
+
+    Langkah verifikasi singkat.
+
+### [x] P3.3.2 - Fix Desktop Leads Layout (Sticky Sidebar + Export Button)
+    Project: MobilHub (Next.js + React + Tailwind)
+    Scope: Desktop UI only, jangan ubah logic/API.
+
+    Requirements
+
+    Desktop only
+
+    Sidebar HARUS FIXED / STICKY (tidak ikut scroll)
+
+    Hanya konten kanan (main content / leads table) yang bisa scroll vertical
+
+    Tidak ada double scrollbar
+
+    Layout
+
+    Gunakan struktur:
+
+    Sidebar: fixed/sticky, full height
+
+    Main content: overflow-y-auto, h-screen / calc(100vh - header)
+
+    Pastikan header tetap rapi & tidak overlap
+
+    Export Button
+
+    Ubah teks: “Export” → “Export Lead”
+
+    Beri warna (primary / accent, mis. hijau atau merah tema MobilHub)
+
+    Button tetap di posisi sekarang (top-right konten)
+
+    Rules
+
+    Desktop only (>= md)
+
+    Jangan ubah data fetching / logic leads
+
+    Fokus layout & styling saja
+
+    Output
+
+    File yang diubah
+
+    Ringkas perubahan
+
+    Steps verifikasi desktop
+
+    Implement now.
+
+### [x] P3.3.3 - Sales page ↔ Instant Nav + Fix Back to Sales URL
+    Project: MobilHub (Next.js + React)
+    Scope: perf & routing only, jangan ubah business logic/API.
+
+    Goal
+
+    Navigasi sales page ↔ detail mobil terasa instant (no loading) dan tombol “Kembali ke profil sales” mengarah ke URL yang benar.
+
+    Tasks
+
+    Prefetch
+
+    Semua link ke detail mobil & profil sales wajib pakai next/link.
+
+    Aktifkan prefetch + router.prefetch() onHover/onTouch.
+
+    Client cache
+
+    Cache listing sales & detail mobil pakai TanStack Query / SWR.
+
+    Set:
+
+    staleTime 2–5 menit
+
+    keepPreviousData: true
+
+    Saat back, render dari cache (tanpa skeleton/loading).
+
+    Persist state & scroll
+
+    Simpan filter/sort/page (URL or store).
+
+    Simpan & restore scrollY listing via sessionStorage.
+
+    Fix URL “Kembali ke profil sales”
+
+    Di halaman detail mobil, tombol “Kembali ke profil sales” HARUS menuju root sales domain, bukan append slug ganda.
+
+    Pastikan href = / (root), bukan /${salesSlug}.
+
+    Contoh salah: https://dicky.mobilhub.id/dicky
+
+    Benar: https://dicky.mobilhub.id/
+
+    Jika saat ini href dibangun dari router.query.slug, hapus append slug tersebut.
+
+    No refetch paksa
+
+    Hindari cache: 'no-store', revalidate: 0, atau router.refresh() pada flow ini.
+
+    Output
+
+    File yang diubah
+
+    Ringkas perubahan
+
+    Cara test:
+
+    Sales → Detail → Back (tanpa loading)
+
+    Detail → Kembali ke profil sales → ke root domain
+
+    Implement now.
+
+### [] P3.3.4 - Notif Lead Baru (Form + Klik WA) + Bell Badge
+    Project MobilHub (Next.js/React/TS). Scope: tambah notif layer, jangan ubah business logic inti.
+
+    Goal
+
+    Lead baru dari form dan dari klik tombol WhatsApp memicu:
+
+    push notif (tetap muncul walau user lagi buka YouTube) via Web Push + service worker/PWA
+
+    icon bell di dashboard dengan badge angka unreadCount (mis 2)
+
+    Implement
+
+    Track klik WA = buat lead
+
+    Saat user klik tombol WA di sales page/detail, sebelum redirect ke wa.me, call POST /api/leads/wa-click
+
+    Payload minimal: salesSlug/salesId, carId(optional), pageUrl, utm/ref(optional)
+
+    Server: insert lead record (type=WA_CLICK) + insert notification record (readAt=null)
+
+    DB/Prisma
+
+    Add models:
+
+    Notification { id, userId, type:'LEAD_NEW', leadId, createdAt, readAt }
+
+    PushSubscription { id, userId, endpoint, p256dh, auth, createdAt }
+
+    Realtime unread badge (dashboard)
+
+    Create SSE endpoint /api/notifications/stream (auth required) push {unreadCount, lastNotification}
+
+    Client dashboard:
+
+    Bell icon top-right + badge = unreadCount
+
+    Subscribe SSE on mount; fallback polling /api/notifications/unread-count tiap 15–30s jika SSE fail
+
+    Dropdown list latest notif (20) + “Mark all read” + mark per item (PATCH set readAt)
+
+    Web Push (idle notif)
+
+    Add endpoints:
+
+    POST /api/push/subscribe store browser subscription for sales
+
+    POST /api/push/unsubscribe
+
+    Add service worker (PWA) handle push + notificationclick open /dashboard/leads?highlight=<leadId>
+
+    On new notification: send Web Push to all subscriptions for that sales (VAPID). Payload title/body + url.
+
+    UX rules
+
+    Don’t block redirect WA: use navigator.sendBeacon or fire-and-forget fetch with timeout <= 300ms, then proceed to wa.me.
+
+    Dedup: prevent multiple leads from rapid double click (server rate limit per ip+sales+car within ~10s).
+
+    Output
+
+    List files changed
+
+    Manual test:
+
+    Click WA button → lead created + bell badge increments
+
+    Open dashboard in another tab/device → realtime badge updates
+
+    Enable push, close tab, trigger lead → push notif appears, click opens leads page
+
+    Implement now.
+
 ### P4 — Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)
 - [ ] Add Operations runbook (incident: “lemot”, error spikes, DB issues)

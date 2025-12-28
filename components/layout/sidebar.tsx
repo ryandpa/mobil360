@@ -106,7 +106,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
       </nav>
 
       {/* DESKTOP SIDEBAR: persis seperti versi lama */}
-      <aside className="hidden w-64 flex-shrink-0 border-r border-slate-200 bg-white lg:block">
+      <aside className="hidden w-64 flex-shrink-0 border-r border-slate-200 bg-white lg:block lg:sticky lg:top-0 lg:h-[calc(100vh-56px)] lg:overflow-y-hidden">
         <div className="px-4 py-6">
           <div className="mb-6">
             <Link href="/dashboard" className="inline-flex items-center gap-2 text-xl font-semibold text-slate-900">

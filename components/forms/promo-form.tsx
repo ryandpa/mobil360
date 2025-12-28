@@ -7,6 +7,7 @@ import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { promoSchema } from "../../lib/validation";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { useToast } from "../ui/toast";
 
 type PromoDto = {
   id: number;
@@ -27,6 +28,7 @@ type Props = {
 export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) {
   const router = useRouter();
   const { csrfToken, refresh } = useCsrfToken();
+  const toast = useToast();
   const [form, setForm] = useState({
     title: promo?.title || "",
     description: promo?.description || "",
@@ -77,10 +79,12 @@ export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) 
           data && typeof data === "object" && "error" in data ? (data as any).error : null;
         throw new Error(msg || (typeof data === "string" ? data : "") || "Gagal menyimpan promo");
       }
+      toast.success("Berhasil disimpan");
       router.push("/dashboard/promos");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
+      toast.error(err.message || "Terjadi kesalahan");
     } finally {
       setLoading(false);
     }

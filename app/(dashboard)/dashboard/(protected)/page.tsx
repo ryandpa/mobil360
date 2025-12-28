@@ -149,7 +149,7 @@ export default async function DashboardPage() {
                 Testimoni: {testimonials} / {planConfig.maxTestimonials === null ? "Unlimited" : planConfig.maxTestimonials}
               </div>
               <div>Promo: {planConfig.canUsePromos ? "Aktif" : "Terkunci"}</div>
-              <div>Subdomain: {planConfig.canUseCustomSubdomain ? "Boleh" : "Tidak tersedia"}</div>
+              <div>Subdomain: {planConfig.canUseCustomSubdomain ? "Aktif" : "Tidak aktif"}</div>
             </div>
           </div>
         </Card>

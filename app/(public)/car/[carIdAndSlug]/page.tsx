@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { prisma } from "../../../../lib/prisma";
 import SEOHead from "../../../../components/seo/seo-head";
-import { absoluteUrl } from "../../../../lib/seo";
+import { absoluteUrl, siteConfig } from "../../../../lib/seo";
 import { toSlug } from "../../../../lib/slug";
 import { formatCurrencyIDR } from "../../../../lib/utils";
 import CarShareButton from "../../../../components/public/car-share-button";
@@ -68,6 +69,11 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   const { carIdAndSlug } = await params;
   const carId = parseCarId(carIdAndSlug);
   if (!carId) notFound();
+
+  const requestHost = (await headers()).get("host") ?? "";
+  const hostname = requestHost.split(":")[0]?.toLowerCase() ?? "";
+  const rootDomain = siteConfig.domain.toLowerCase();
+  const isSubdomainHost = hostname.endsWith(`.${rootDomain}`) && hostname !== rootDomain && hostname !== `www.${rootDomain}`;
 
   const car = await prisma.car.findUnique({
     where: { id: carId },
@@ -135,7 +141,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
       ? {
           "@type": "AutoDealer",
           name: `${car.sales.name} - Sales Mobil`,
-          url: absoluteUrl(`/${car.sales.slug}`),
+          url: absoluteUrl(`/sales/${car.sales.slug}`),
           address: car.sales.city
             ? {
                 "@type": "PostalAddress",
@@ -147,6 +153,8 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
         }
       : undefined
   };
+
+  const backToSalesHref = isSubdomainHost ? "/" : car.sales?.slug ? `/sales/${car.sales.slug}` : "/";
 
   const specs = normalizeSpecs((car as any).specs);
   const equipments = normalizeEquipments((car as any).equipments);
@@ -252,12 +260,12 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 </div>
                 {car.sales?.email && <p className="text-xs text-slate-600">Email: {car.sales.email}</p>}
                 {car.sales?.slug && (
-                  <a
-                    href={`/${car.sales.slug}`}
+                  <Link
+                    href={backToSalesHref}
                     className="text-sm font-semibold text-blue-700 hover:underline"
                   >
                     ← Kembali ke profil sales
-                  </a>
+                  </Link>
                 )}
               </div>
 

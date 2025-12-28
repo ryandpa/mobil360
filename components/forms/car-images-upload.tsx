@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "../ui/button";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { useToast } from "../ui/toast";
 
 type CarImageItem = { id?: number; url: string; order: number };
 
@@ -17,6 +18,7 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { csrfToken, refresh } = useCsrfToken();
+  const toast = useToast();
 
   const updateImages = (next: CarImageItem[]) => {
     setImages(next);
@@ -54,8 +56,10 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
         { url: json.url, order: images.length }
       ];
       updateImages(next);
+      toast.success("Foto berhasil diunggah");
     } catch (err: any) {
       setError(err.message || "Gagal mengunggah gambar");
+      toast.error(err.message || "Gagal mengunggah gambar");
     } finally {
       setUploading(false);
     }

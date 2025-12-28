@@ -4,6 +4,7 @@ import "../styles/globals.css";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { ToastProvider } from "../components/ui/toast";
 
 export const metadata: Metadata = {
   title: "MobilHub | Platform Sales Mobil Indonesia",
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         )}
       </head>
       <body>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
         <Analytics />
         <SpeedInsights />
       </body>

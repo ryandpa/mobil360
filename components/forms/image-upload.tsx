@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "../ui/button";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { useToast } from "../ui/toast";
 
 type Props = {
   label: string;
@@ -16,6 +17,7 @@ type Props = {
 
 export default function ImageUpload({ label, name, value, onChange, folderType, helpText, required }: Props) {
   const { csrfToken, refresh } = useCsrfToken();
+  const toast = useToast();
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -48,8 +50,10 @@ export default function ImageUpload({ label, name, value, onChange, folderType, 
         throw new Error(json.error || "Gagal mengunggah gambar");
       }
       onChange(json.url);
+      toast.success(folderType === "sales" ? "Foto profil berhasil diunggah" : "Gambar berhasil diunggah");
     } catch (err: any) {
       setError(err.message || "Gagal mengunggah gambar");
+      toast.error(err.message || "Gagal mengunggah gambar");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -81,10 +85,25 @@ export default function ImageUpload({ label, name, value, onChange, folderType, 
       </div>
       {helpText && <p className="text-xs text-slate-500">{helpText}</p>}
       {value && (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt={label} className="h-48 w-full object-cover" />
-        </div>
+        folderType === "sales" ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={value}
+              alt={label}
+              className="h-14 w-14 flex-shrink-0 rounded-2xl object-cover ring-1 ring-slate-200"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">Foto profil</p>
+              <p className="text-xs text-slate-500">Tampilan mengikuti profil publik.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={value} alt={label} className="h-48 w-full object-cover" />
+          </div>
+        )
       )}
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

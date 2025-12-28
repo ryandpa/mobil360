@@ -18,13 +18,34 @@ export function trackWhatsAppClick({ salesId, carId, entrypoint, waUrl }: TrackW
       waUrl
     };
 
-    fetch("/api/leads/whatsapp-click", {
-      method: "POST",
-      keepalive: true,
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload)
-    }).catch(() => null);
+    const body = JSON.stringify(payload);
+    const canBeacon = typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function";
+    if (canBeacon) {
+      const ok = navigator.sendBeacon("/api/leads/wa-click", new Blob([body], { type: "application/json" }));
+      if (!ok) {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(), 300);
+        fetch("/api/leads/wa-click", {
+          method: "POST",
+          keepalive: true,
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body,
+          signal: controller.signal
+        }).catch(() => null);
+      }
+    } else {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), 300);
+      fetch("/api/leads/wa-click", {
+        method: "POST",
+        keepalive: true,
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body,
+        signal: controller.signal
+      }).catch(() => null);
+    }
   } catch {
     // Do not block navigation.
   }

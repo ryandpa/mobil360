@@ -40,6 +40,8 @@ model User {
   sales     Sales?   @relation(fields: [salesId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  notifications Notification[]
+  pushSubscriptions PushSubscription[]
 
   @@index([salesId])
 }
@@ -126,8 +128,40 @@ model Lead {
   lastContactedAt DateTime?
   createdAt   DateTime @default(now())
 
+  notifications Notification[]
+
   @@index([salesId, createdAt])
   @@index([createdAt])
+}
+
+enum NotificationType {
+  LEAD_NEW
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  leadId    Int?
+  lead      Lead?            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+  readAt    DateTime?
+
+  @@index([userId, readAt, createdAt])
+  @@index([leadId, createdAt])
+}
+
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 enum LeadStatus {

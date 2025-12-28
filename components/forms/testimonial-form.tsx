@@ -8,6 +8,7 @@ import Button from "../ui/button";
 import { testimonialSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { useToast } from "../ui/toast";
 
 type TestimonialDto = {
   id: number;
@@ -28,6 +29,7 @@ type Props = {
 export default function TestimonialForm({ testimonial, submitUrl, method = "POST" }: Props) {
   const router = useRouter();
   const { csrfToken, refresh } = useCsrfToken();
+  const toast = useToast();
   const [form, setForm] = useState({
     customerName: testimonial?.customerName || "",
     message: testimonial?.message || "",
@@ -81,10 +83,12 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
           data && typeof data === "object" && "error" in data ? (data as any).error : null;
         throw new Error(msg || (typeof data === "string" ? data : "") || "Gagal menyimpan testimoni");
       }
+      toast.success("Berhasil disimpan");
       router.push("/dashboard/testimonials");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
+      toast.error(err.message || "Terjadi kesalahan");
     } finally {
       setLoading(false);
     }

@@ -61,10 +61,11 @@ export default function ExportDropdown({
     <div ref={rootRef} className="relative inline-flex">
       <Button
         type="button"
-        variant="secondary"
+        variant="primary"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Export"
+        aria-label="Export Lead"
+        className="bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500/40"
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
@@ -74,7 +75,7 @@ export default function ExportDropdown({
           }
         }}
       >
-        Export
+        Export Lead
       </Button>
 
       {open && (

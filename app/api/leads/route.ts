@@ -8,6 +8,7 @@ import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
 import { z } from "zod";
 import { LeadStatus, Prisma } from "@prisma/client";
+import { createLeadNotification } from "../../../lib/notifications";
 
 function toLeadDto(lead: {
   id: number;
@@ -97,6 +98,8 @@ export async function POST(req: Request) {
         source: stripTags(parsed.data.source)
       }
     });
+
+    await createLeadNotification({ salesId: lead.salesId, leadId: lead.id });
 
     return api.json(
       {

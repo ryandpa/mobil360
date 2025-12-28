@@ -3,6 +3,9 @@ import { prisma } from "../../../../lib/prisma";
 import { createApiResponder } from "../../../../lib/observability";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "../../../../lib/rate-limit";
+import { stripTags } from "../../../../lib/sanitize";
+import { createLeadNotification } from "../../../../lib/notifications";
 
 const bodySchema = z.object({
   salesId: z.string().trim().min(1).max(64),
@@ -20,6 +23,17 @@ const bodySchema = z.object({
   pagePath: z.string().max(512).nullable().optional(),
   waUrl: z.string().max(1024).nullable().optional()
 });
+
+function toIntOrNull(input: string | null | undefined) {
+  if (!input) return null;
+  const n = Number(input);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+function buildWaLeadSource(entrypoint: string) {
+  const raw = `WA_CLICK:${entrypoint}`;
+  return raw.length > 50 ? raw.slice(0, 50) : raw;
+}
 
 function getOrCreateSessionId(existing: string | undefined | null) {
   if (existing && existing.length >= 8) return existing;
@@ -44,6 +58,9 @@ export async function POST(req: Request) {
     if (!parsed.success) return api.json({ error: "Invalid body" }, { status: 400 });
 
     const { sessionId, shouldSetCookie } = getOrSetSessionId(req);
+
+    const salesIdNum = toIntOrNull(parsed.data.salesId);
+    if (!salesIdNum) return api.json({ error: "Invalid salesId" }, { status: 400 });
 
     const normalizedCarId = parsed.data.carId ?? null;
 
@@ -94,6 +111,36 @@ export async function POST(req: Request) {
     const first = row[0];
     if (!first) return api.json({ error: "Server error" }, { status: 500 });
 
+    const ip = getClientIp(req);
+    const dedupKey = `wa-lead:${ip}:${salesIdNum}:${normalizedCarId ?? "null"}`;
+    const canCreateLead = await checkRateLimit(dedupKey, 1, 10_000);
+
+    let leadId: number | null = null;
+    if (canCreateLead) {
+      const messageParts = [
+        `WA click (${stripTags(parsed.data.entrypoint)})`,
+        pagePath ? `page: ${stripTags(pagePath)}` : null,
+        referrer ? `ref: ${stripTags(referrer)}` : null
+      ].filter(Boolean);
+
+      const lead = await prisma.lead.create({
+        data: {
+          salesId: salesIdNum,
+          name: "WhatsApp Click",
+          phone: "00000000",
+          email: null,
+          city: null,
+          carInterest: normalizedCarId ? `Car ID: ${String(normalizedCarId).slice(0, 64)}` : null,
+          message: messageParts.join(" | ").slice(0, 800),
+          source: buildWaLeadSource(parsed.data.entrypoint),
+          status: "NEW"
+        },
+        select: { id: true }
+      });
+      leadId = lead.id;
+      await createLeadNotification({ salesId: salesIdNum, leadId: lead.id });
+    }
+
     const res = api.json(
       {
         ok: true,
@@ -101,7 +148,8 @@ export async function POST(req: Request) {
         clickCount: first.click_count,
         firstClickedAt: first.first_clicked_at.toISOString(),
         lastClickedAt: first.last_clicked_at.toISOString(),
-        sessionId
+        sessionId,
+        leadId
       },
       { status: 200 }
     ) as NextResponse;

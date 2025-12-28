@@ -13,6 +13,7 @@ import { getMaxCarImagesForPlan } from "../../lib/planImages";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { Powertrain, VehicleCondition } from "@prisma/client";
 import { normalizePowertrain, normalizeVehicleCondition } from "../../lib/car-enums";
+import { useToast } from "../ui/toast";
 
 type CarImageItem = {
   id?: number;
@@ -122,6 +123,7 @@ function cleanEquipments(sections: EquipmentSection[]) {
 export default function CarForm({ car, submitUrl, method = "POST", plan }: Props) {
   const router = useRouter();
   const { csrfToken, refresh } = useCsrfToken();
+  const toast = useToast();
 
   const initialImages: CarImageItem[] =
     car?.images && car.images.length > 0
@@ -226,11 +228,13 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
             : null;
         throw new Error(serverError || "Gagal menyimpan data");
       }
+      toast.success("Berhasil disimpan");
       router.push("/dashboard/cars");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       setStatus("error");
+      toast.error(err.message || "Terjadi kesalahan");
     }
   };
 

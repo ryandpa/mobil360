@@ -13,12 +13,16 @@ function carTitle(car: { brand: string; model: string; year: number }) {
 export default async function LeadsPage({
   searchParams
 }: {
-  searchParams: Promise<{ waEntrypoint?: string; waCarId?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ waEntrypoint?: string; waCarId?: string; from?: string; to?: string; highlight?: string }>;
 }) {
   const session = await requireAuth();
   const salesId = session.user.role === "admin" ? undefined : session.user.salesId;
   const salesIdText = salesId ? String(salesId) : null;
-  const { waEntrypoint, waCarId, from: fromQuery, to: toQuery } = await searchParams;
+  const { waEntrypoint, waCarId, from: fromQuery, to: toQuery, highlight } = await searchParams;
+  const highlightLeadId = (() => {
+    const n = Number(highlight);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  })();
 
   const leads = await prisma.lead.findMany({
     where: salesId ? { salesId } : {},
@@ -122,6 +126,7 @@ export default async function LeadsPage({
       </div>
       <Card className="overflow-x-auto">
         <LeadsTable
+          highlightLeadId={highlightLeadId}
           initialLeads={leads.map((l) => ({
             id: l.id,
             name: l.name,

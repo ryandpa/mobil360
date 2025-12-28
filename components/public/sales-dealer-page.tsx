@@ -96,6 +96,10 @@ export default function SalesDealerPage({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const listingStateKey = `m360:sales:${salesSlug}`;
+  const listingCacheKey = `${listingStateKey}:carsCache`;
+  const listingScrollKey = `${listingStateKey}:scrollY`;
+  const listingRestoreKey = `${listingStateKey}:restore`;
 
   const urlKey = searchParams.toString();
   const lastSearchParamsRef = useRef<URLSearchParams>(new URLSearchParams(urlKey));
@@ -291,12 +295,46 @@ export default function SalesDealerPage({
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
+    const cacheTtlMs = 5 * 60 * 1000;
+
+    const hydrateFromCache = () => {
+      try {
+        const raw = sessionStorage.getItem(listingCacheKey);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw) as any;
+        const ts = typeof parsed?.ts === "number" ? parsed.ts : 0;
+        const items = Array.isArray(parsed?.cars) ? (parsed.cars as CarWithImages[]) : null;
+        if (!items || items.length === 0) return false;
+        if (ts && Date.now() - ts > cacheTtlMs) return false;
+
+        setCars(items);
+        setNextCursor(typeof parsed?.nextCursor === "string" ? parsed.nextCursor : null);
+        setLoadingInitial(false);
+        setLoadError(null);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const restoreScrollIfNeeded = () => {
+      try {
+        if (sessionStorage.getItem(listingRestoreKey) !== "1") return;
+        sessionStorage.removeItem(listingRestoreKey);
+        const y = Number(sessionStorage.getItem(listingScrollKey) ?? "NaN");
+        if (!Number.isFinite(y) || y < 0) return;
+        requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "auto" }));
+      } catch {}
+    };
+
+    const hasCached = hydrateFromCache();
+    restoreScrollIfNeeded();
 
     const loadAll = async () => {
       const started = performance.now();
-      setLoadingInitial(true);
+      if (!hasCached) setLoadingInitial(true);
       setLoadError(null);
-      setNextCursor(null);
+      if (!hasCached) setNextCursor(null);
 
       try {
         const baseUrl = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars`;
@@ -332,7 +370,7 @@ export default function SalesDealerPage({
           if (pageCount === 1) {
             setCars(merged);
             setNextCursor(cursor);
-            setLoadingInitial(false);
+            if (!hasCached) setLoadingInitial(false);
           }
 
           if (!cursor) break;
@@ -350,10 +388,10 @@ export default function SalesDealerPage({
       } catch (e: any) {
         if (cancelled) return;
         if (controller.signal.aborted) return;
-        setLoadError(e?.message || "Gagal memuat listing");
+        if (!hasCached) setLoadError(e?.message || "Gagal memuat listing");
       } finally {
         if (cancelled) return;
-        setLoadingInitial(false);
+        if (!hasCached) setLoadingInitial(false);
       }
     };
 
@@ -362,7 +400,21 @@ export default function SalesDealerPage({
       cancelled = true;
       controller.abort();
     };
-  }, [salesSlug]);
+  }, [listingCacheKey, listingRestoreKey, listingScrollKey, salesSlug]);
+
+  useEffect(() => {
+    if (cars.length === 0) return;
+    try {
+      sessionStorage.setItem(
+        listingCacheKey,
+        JSON.stringify({
+          ts: Date.now(),
+          cars,
+          nextCursor
+        })
+      );
+    } catch {}
+  }, [cars, listingCacheKey, nextCursor]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
@@ -537,6 +589,7 @@ export default function SalesDealerPage({
                       key={car.id}
                       car={car}
                       showBrandLinks={false}
+                      listingStateKey={listingStateKey}
                       actions={
                         <div className="grid grid-cols-2 gap-2">
                           <button

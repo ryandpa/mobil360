@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Button from "../ui/button";
 import Select from "../ui/select";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { useToast } from "../ui/toast";
 import type { LeadStatus } from "@prisma/client";
 
 export type LeadRow = {
@@ -58,8 +59,9 @@ function formatDateTime(iso: string) {
 
 const STATUS_OPTIONS = ["NEW", "CONTACTED", "FOLLOW_UP", "DEAL", "LOST"] as const satisfies ReadonlyArray<LeadStatus>;
 
-export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
+export default function LeadsTable({ initialLeads, highlightLeadId }: { initialLeads: LeadRow[]; highlightLeadId?: number | null }) {
   const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
+  const toast = useToast();
   const [leads, setLeads] = useState<LeadRow[]>(initialLeads);
   const [hydrated, setHydrated] = useState(false);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "">("");
@@ -70,6 +72,14 @@ export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }
   useEffect(() => {
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!highlightLeadId) return;
+    const el = document.getElementById(`lead-${highlightLeadId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlightLeadId, hydrated]);
 
   const queryString = useMemo(() => {
     const qs = new URLSearchParams();
@@ -119,8 +129,10 @@ export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }
       if (!res.ok) throw new Error(data?.error || text || res.statusText);
       if (!data?.lead) throw new Error("Server response invalid");
       setLeads((prev) => prev.map((l) => (l.id === data.lead!.id ? data.lead! : l)));
+      toast.success("Berhasil disimpan");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Terjadi kesalahan");
+      toast.error(e instanceof Error ? e.message : "Terjadi kesalahan");
     }
   };
 
@@ -182,7 +194,14 @@ export default function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }
           </thead>
           <tbody>
             {leads.map((lead) => (
-              <tr key={lead.id} className="border-t border-slate-100">
+              <tr
+                key={lead.id}
+                id={`lead-${lead.id}`}
+                className={[
+                  "border-t border-slate-100",
+                  highlightLeadId === lead.id ? "bg-amber-50 ring-1 ring-amber-200" : ""
+                ].join(" ")}
+              >
                 <td className="px-3 py-2 font-medium text-slate-900">{lead.name}</td>
                 <td className="px-3 py-2 text-slate-700">
                   {lead.phone}

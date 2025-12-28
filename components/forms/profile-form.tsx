@@ -8,6 +8,7 @@ import Button from "../ui/button";
 import { profileSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { useToast } from "../ui/toast";
 
 // Type lokal yang match dengan model Sales di schema.prisma
 type Sales = {
@@ -25,6 +26,7 @@ type Sales = {
 export default function ProfileForm({ sales }: { sales: Sales }) {
   const router = useRouter();
   const { csrfToken, refresh } = useCsrfToken();
+  const toast = useToast();
   const [form, setForm] = useState({
     name: sales.name,
     phone: sales.phone,
@@ -40,6 +42,7 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
     const parsed = profileSchema.safeParse({
       ...form,
       dealership: form.dealership || null,
@@ -63,10 +66,15 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
           csrfToken: token
         })
       });
-      if (!res.ok) throw new Error("Gagal memperbarui profil");
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(text || "Gagal memperbarui profil");
+      }
+      toast.success("Berhasil disimpan");
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
+      toast.error(err.message || "Terjadi kesalahan");
     } finally {
       setLoading(false);
     }
