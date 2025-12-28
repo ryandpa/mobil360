@@ -89,7 +89,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
         canonicalUrl={canonicalUrl}
         ogImage={ogImage}
         jsonLd={jsonLd}
-        noIndex={isSubdomainRequest}
+        noIndex={false}
       />
 
       <div className="min-h-screen bg-[var(--m360-bg)] text-[var(--m360-deep-black)] flex flex-col">

@@ -55,7 +55,7 @@ export default function SEOHead({
       <meta name="twitter:description" content={finalDescription} />
       <meta name="twitter:image" content={finalOgImage} />
 
-      {noIndex && <meta name="robots" content="noindex,follow" />}
+      <meta name="robots" content={noIndex ? "noindex,follow" : "index,follow"} />
       {jsonLdContent && (
         <script
           type="application/ld+json"
