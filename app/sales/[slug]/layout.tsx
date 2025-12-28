@@ -66,7 +66,8 @@ export async function generateMetadata({ params }: { params: Promise<any> }): Pr
   const isSubdomainRequest = hostname.endsWith(`.${ROOT_DOMAIN}`) && !isRootDomainRequest;
 
   const path = tenantPathFromParams(tenantPath);
-  const canonical = `https://${ROOT_DOMAIN}/sales/${sales.slug}${path}`;
+  const safePath = path?.startsWith("/") ? path : `/${path || ""}`;
+  const canonical = `https://${sales.slug}.${ROOT_DOMAIN}${safePath}`;
   const cityLabel = sales.city ? ` ${sales.city}` : "";
   const title = `Sales Mobil${cityLabel} - ${sales.name}`;
   const description = `Hubungi ${sales.name}, sales mobil${cityLabel}. Lihat katalog mobil, promo, dan testimoni.`;
