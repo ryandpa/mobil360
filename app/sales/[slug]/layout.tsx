@@ -79,7 +79,7 @@ export async function generateMetadata({ params }: { params: Promise<any> }): Pr
     alternates: {
       canonical
     },
-    robots: isSubdomainRequest ? { index: false, follow: true } : undefined,
+    robots: isSubdomainRequest ? { index: true, follow: true } : undefined,
     openGraph: {
       title,
       description,
