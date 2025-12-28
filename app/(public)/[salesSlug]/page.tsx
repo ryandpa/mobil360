@@ -60,7 +60,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
   const cityLabel = sales.city ? ` ${sales.city}` : "";
   const title = `Sales Mobil${cityLabel} - ${sales.name}`;
   const description = `Hubungi ${sales.name}, sales mobil${cityLabel}. Lihat katalog mobil, promo, dan testimoni.`;
-  const canonicalUrl = `https://${ROOT_DOMAIN}/sales/${sales.slug}`;
+  const canonicalUrl = `https://${sales.slug}.${ROOT_DOMAIN}/`;
   const ogImage = sales.photoUrl || "/images/og-default.jpg";
   const jsonLd = buildSalesJsonLd({
     name: sales.name,
