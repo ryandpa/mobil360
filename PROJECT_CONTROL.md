@@ -2661,7 +2661,7 @@ Notes:
 
     Implement now.
 
-### [] P3.3.4 - Notif Lead Baru (Form + Klik WA) + Bell Badge
+### [x] P3.3.4 - Notif Lead Baru (Form + Klik WA) + Bell Badge
     Project MobilHub (Next.js/React/TS). Scope: tambah notif layer, jangan ubah business logic inti.
 
     Goal
@@ -2733,6 +2733,57 @@ Notes:
     Enable push, close tab, trigger lead → push notif appears, click opens leads page
 
     Implement now.
+
+### [x] P3.3.5 - Fix iOS PWA support detection + SW register
+    Fix “browser tidak mendukung notifikasi” false-negative on iOS Safari PWA.
+
+    Update support check:
+
+    const hasApis = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window)
+
+    const isStandalone = (window.matchMedia?.('(display-mode: standalone)')?.matches) || (navigator.standalone === true)
+
+    Logic:
+
+    If !hasApis => show “Browser tidak mendukung”
+
+    Else if iOS && !isStandalone => show “iPhone: Add to Home Screen lalu buka dari ikon”
+
+    Else allow enable push flow.
+
+    Ensure service worker is registered client-side on dashboard load:
+
+    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+
+    Ensure permission request only on user click:
+
+    await Notification.requestPermission() inside click handler.
+
+    Add debug log (dev only) printing hasApis/isStandalone values.
+
+    Don’t change non-iOS behavior.
+
+### [] P3.3.6 - Debug hasApis di iOS
+    In notifications-bell.tsx, when !hasApis, show small debug text (dev only) listing which APIs missing:
+
+    swOk = 'serviceWorker' in navigator
+
+    pushOk = 'PushManager' in window
+
+    notifOk = 'Notification' in window
+
+    Render: Missing: ${!swOk?'serviceWorker ':''}${!pushOk?'PushManager ':''}${!notifOk?'Notification ':''}
+
+    Also in register-service-worker.tsx, after register, log:
+
+    reg.scope, navigator.serviceWorker.controller?.state
+
+    and await navigator.serviceWorker.ready success/fail.
+
+    Don’t affect prod UI (guard with process.env.NODE_ENV !== 'production').
+
+    Dengan itu kamu bakal langsung tau: yang hilang PushManager atau serviceWorker atau Notification.
+
 
 ### P4 — Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)

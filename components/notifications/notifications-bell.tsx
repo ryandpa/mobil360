@@ -38,6 +38,21 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
+function isIosDevice() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  const platform = (navigator as any).platform || "";
+  const maxTouchPoints = (navigator as any).maxTouchPoints || 0;
+  return /iPad|iPhone|iPod/.test(ua) || (platform === "MacIntel" && maxTouchPoints > 1);
+}
+
+function isStandalonePwa() {
+  if (typeof window === "undefined") return false;
+  const displayModeStandalone = window.matchMedia?.("(display-mode: standalone)")?.matches ?? false;
+  const iosStandalone = (navigator as any).standalone === true;
+  return Boolean(displayModeStandalone || iosStandalone);
+}
+
 export default function NotificationsBell() {
   const toast = useToast();
   const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
@@ -52,6 +67,17 @@ export default function NotificationsBell() {
   const esRef = useRef<EventSource | null>(null);
 
   const badgeText = useMemo(() => (unreadCount > 99 ? "99+" : String(unreadCount)), [unreadCount]);
+
+  const support = useMemo(() => {
+    if (typeof window === "undefined") return { hasApis: false, isStandalone: false, isIos: false };
+    const swOk = "serviceWorker" in navigator;
+    const pushOk = "PushManager" in window;
+    const notifOk = "Notification" in window;
+    const hasApis = swOk && pushOk && notifOk;
+    const isStandalone = isStandalonePwa();
+    const isIos = isIosDevice();
+    return { hasApis, isStandalone, isIos, swOk, pushOk, notifOk };
+  }, []);
 
   const ensureSw = async () => {
     if (typeof window === "undefined") return null;
@@ -103,6 +129,11 @@ export default function NotificationsBell() {
   };
 
   useEffect(() => {
+    if (process.env.NODE_ENV === "development") {
+      // eslint-disable-next-line no-console
+      console.debug("[pwa] push support", support);
+    }
+
     void refreshPushEnabled();
 
     try {
@@ -209,8 +240,13 @@ export default function NotificationsBell() {
     try {
       const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
       if (!publicKey) throw new Error("Missing NEXT_PUBLIC_VAPID_PUBLIC_KEY");
-      if (!("Notification" in window)) throw new Error("Browser tidak mendukung Notification");
-      if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("Browser tidak mendukung Web Push");
+
+      const hasApis = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+      const isStandalone = isStandalonePwa();
+      const ios = isIosDevice();
+
+      if (!hasApis) throw new Error("Browser tidak mendukung notifikasi");
+      if (ios && !isStandalone) throw new Error("iPhone: Add to Home Screen lalu buka dari ikon");
 
       const perm = await Notification.requestPermission();
       if (perm !== "granted") throw new Error("Izin notifikasi ditolak");
@@ -346,15 +382,29 @@ export default function NotificationsBell() {
                 <button
                   type="button"
                   onClick={enablePush}
-                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                  disabled={!support.hasApis || (support.isIos && !support.isStandalone)}
+                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Aktifkan
                 </button>
               )}
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              {pushEnabled ? "Aktif (akan muncul walau tab ditutup)" : "Nonaktif"}
+              {!support.hasApis
+                ? "Browser tidak mendukung"
+                : support.isIos && !support.isStandalone
+                  ? "iPhone: Add to Home Screen lalu buka dari ikon"
+                  : pushEnabled
+                    ? "Aktif (akan muncul walau tab ditutup)"
+                    : "Nonaktif"}
             </p>
+            {!support.hasApis && process.env.NODE_ENV !== "production" ? (
+              <p className="mt-1 text-[10px] font-semibold text-slate-500">
+                Missing: {!support.swOk ? "serviceWorker " : ""}
+                {!support.pushOk ? "PushManager " : ""}
+                {!support.notifOk ? "Notification " : ""}
+              </p>
+            ) : null}
           </div>
 
           <div className="max-h-[360px] overflow-auto">
@@ -393,4 +443,3 @@ export default function NotificationsBell() {
     </div>
   );
 }
-
