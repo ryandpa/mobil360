@@ -28,7 +28,7 @@ export default function CarDetailTabs({
   const [tab, setTab] = useState<TabKey>(initialTab);
 
   const tabs: Array<{ key: TabKey; label: string; enabled: boolean }> = [
-    { key: "notes", label: "Catatan Penjual", enabled: Boolean(sellerNotes && sellerNotes.trim()) },
+    { key: "notes", label: "Catatan", enabled: Boolean(sellerNotes && sellerNotes.trim()) },
     { key: "specs", label: "Spesifikasi", enabled: specs.length > 0 },
     { key: "equipments", label: "Kelengkapan", enabled: equipments.length > 0 }
   ];
@@ -42,7 +42,7 @@ export default function CarDetailTabs({
             type="button"
             onClick={() => setTab(t.key)}
             className={cn(
-              "rounded-xl px-4 py-2 text-sm font-semibold transition",
+              "rounded-xl px-3 py-2 text-sm font-semibold transition",
               tab === t.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-700 hover:bg-white/70"
             )}
             aria-current={tab === t.key ? "page" : undefined}
@@ -57,7 +57,7 @@ export default function CarDetailTabs({
           sellerNotes && sellerNotes.trim() ? (
             <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{sellerNotes}</p>
           ) : (
-            <p className="text-sm text-slate-600">Belum ada catatan penjual.</p>
+            <p className="text-sm text-slate-600">Belum ada catatan.</p>
           )
         ) : null}
 

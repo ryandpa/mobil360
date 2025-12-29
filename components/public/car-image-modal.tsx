@@ -28,6 +28,14 @@ export default function CarImageModal({
   const [visible, setVisible] = useState(false);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const swipeRef = useRef<{ startX: number; startY: number; dx: number; dy: number; active: boolean } | null>(null);
+
+  const safeIndex = useMemo(() => {
+    if (!images.length) return 0;
+    return Math.min(Math.max(activeIndex, 0), images.length - 1);
+  }, [activeIndex, images.length]);
+
+  const current = images[safeIndex];
 
   useEffect(() => {
     if (!open) {
@@ -53,22 +61,17 @@ export default function CarImageModal({
     if (!rendered) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") onSelect(Math.max(0, safeIndex - 1));
+      if (e.key === "ArrowRight") onSelect(Math.min(images.length - 1, safeIndex + 1));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [rendered, onClose]);
+  }, [images.length, onClose, onSelect, rendered, safeIndex]);
 
   useEffect(() => {
     if (!rendered) return;
     closeButtonRef.current?.focus();
   }, [rendered]);
-
-  const safeIndex = useMemo(() => {
-    if (!images.length) return 0;
-    return Math.min(Math.max(activeIndex, 0), images.length - 1);
-  }, [activeIndex, images.length]);
-
-  const current = images[safeIndex];
 
   useEffect(() => {
     if (!rendered) return;
@@ -98,6 +101,17 @@ export default function CarImageModal({
   }, [current?.url, rendered]);
 
   if (!rendered) return null;
+
+  const canPrev = safeIndex > 0;
+  const canNext = safeIndex < images.length - 1;
+  const prev = () => {
+    if (!canPrev) return;
+    onSelect(safeIndex - 1);
+  };
+  const next = () => {
+    if (!canNext) return;
+    onSelect(safeIndex + 1);
+  };
 
   return (
     <div className="fixed inset-0 z-50">
@@ -134,8 +148,34 @@ export default function CarImageModal({
           </button>
         </div>
 
-        <div className="mt-3 flex-1 overflow-hidden rounded-3xl bg-black/20 ring-1 ring-slate-900/10">
-          <div className="flex h-full w-full items-center justify-center p-0 sm:p-4">
+        <div className="relative mt-3 flex-1 overflow-hidden rounded-3xl bg-black/20 ring-1 ring-slate-900/10">
+          <div
+            className="relative flex h-full w-full items-center justify-center p-0 sm:p-4 touch-pan-y"
+            onPointerDown={(e) => {
+              swipeRef.current = { startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, active: true };
+            }}
+            onPointerMove={(e) => {
+              if (!swipeRef.current?.active) return;
+              swipeRef.current.dx = e.clientX - swipeRef.current.startX;
+              swipeRef.current.dy = e.clientY - swipeRef.current.startY;
+              const dx = Math.abs(swipeRef.current.dx);
+              const dy = Math.abs(swipeRef.current.dy);
+              if (dx > 12 && dx > dy * 1.2) e.preventDefault();
+            }}
+            onPointerUp={() => {
+              const state = swipeRef.current;
+              swipeRef.current = null;
+              if (!state) return;
+              const dx = state.dx;
+              const dy = Math.abs(state.dy);
+              if (Math.abs(dx) < 40 || Math.abs(dx) < dy * 1.2) return;
+              if (dx < 0) next();
+              else prev();
+            }}
+            onPointerCancel={() => {
+              swipeRef.current = null;
+            }}
+          >
             {current?.url ? (
               <Image
                 loader={passthroughLoader}
@@ -152,6 +192,53 @@ export default function CarImageModal({
               <div className="w-full max-w-screen aspect-video" />
             )}
           </div>
+
+          {images.length > 1 ? (
+            <>
+              <button
+                type="button"
+                onClick={prev}
+                disabled={!canPrev}
+                aria-label="Foto sebelumnya"
+                className={cn(
+                  "absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-black/55 lg:inline-flex",
+                  canPrev ? "" : "opacity-40"
+                )}
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                  <path
+                    d="M15 18l-6-6 6-6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={next}
+                disabled={!canNext}
+                aria-label="Foto berikutnya"
+                className={cn(
+                  "absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-black/55 lg:inline-flex",
+                  canNext ? "" : "opacity-40"
+                )}
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                  <path
+                    d="M9 6l6 6-6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </>
+          ) : null}
         </div>
 
         <div className="mt-3 rounded-2xl bg-white/95 p-3 ring-1 ring-slate-200 backdrop-blur">

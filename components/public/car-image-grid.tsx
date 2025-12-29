@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { cn } from "../../lib/utils";
@@ -21,6 +21,8 @@ export default function CarImageGrid({
     "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iOSIgdmlld0JveD0iMCAwIDE2IDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjkiIGZpbGw9IiNlMmU4ZjAiLz48L3N2Zz4=";
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const didSwipeRef = useRef(false);
+  const swipeRef = useRef<{ startX: number; startY: number; dx: number; dy: number; active: boolean } | null>(null);
 
   const safeImages = useMemo(() => images.filter((img) => Boolean(img?.url)), [images]);
   const clampedIndex = useMemo(() => {
@@ -43,30 +45,125 @@ export default function CarImageGrid({
     setOpen(true);
   };
 
+  const canPrev = clampedIndex > 0;
+  const canNext = clampedIndex < safeImages.length - 1;
+  const prev = () => {
+    if (!canPrev) return;
+    setActiveIndex((i) => Math.max(0, i - 1));
+  };
+  const next = () => {
+    if (!canNext) return;
+    setActiveIndex((i) => Math.min(safeImages.length - 1, i + 1));
+  };
+
   return (
     <>
       {/* Mobile: slider */}
       <div className="w-full min-w-0 space-y-2 lg:hidden">
-        <button
-          type="button"
-          onClick={() => openAt(clampedIndex)}
-          className="group relative w-full overflow-hidden rounded-xl bg-slate-200/70 ring-1 ring-slate-100 aspect-video"
-          aria-label="Buka galeri foto"
-        >
-          <Image
-            src={toSupabaseThumbUrl(safeImages[clampedIndex].url, 1200) || safeImages[clampedIndex].url}
-            alt={alt}
-            fill
-            sizes="(max-width: 1024px) 100vw, 720px"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            priority={clampedIndex === 0}
-            fetchPriority={clampedIndex === 0 ? "high" : "low"}
-            loading={clampedIndex === 0 ? "eager" : "lazy"}
-            placeholder="blur"
-            blurDataURL={TINY_BLUR}
-            unoptimized
-          />
-        </button>
+        <div className="relative w-full overflow-hidden rounded-xl bg-slate-200/70 ring-1 ring-slate-100 aspect-video">
+          <button
+            type="button"
+            onClick={(e) => {
+              if (didSwipeRef.current) {
+                didSwipeRef.current = false;
+                e.preventDefault();
+                return;
+              }
+              openAt(clampedIndex);
+            }}
+            className="group absolute inset-0 h-full w-full touch-pan-y"
+            aria-label="Buka galeri foto"
+            onPointerDown={(e) => {
+              if (e.pointerType !== "touch") return;
+              didSwipeRef.current = false;
+              swipeRef.current = { startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, active: true };
+            }}
+            onPointerMove={(e) => {
+              if (e.pointerType !== "touch") return;
+              if (!swipeRef.current?.active) return;
+              swipeRef.current.dx = e.clientX - swipeRef.current.startX;
+              swipeRef.current.dy = e.clientY - swipeRef.current.startY;
+              const dx = Math.abs(swipeRef.current.dx);
+              const dy = Math.abs(swipeRef.current.dy);
+              if (dx > 12 && dx > dy * 1.2) e.preventDefault();
+            }}
+            onPointerUp={() => {
+              const state = swipeRef.current;
+              swipeRef.current = null;
+              if (!state) return;
+              const dx = state.dx;
+              const dy = Math.abs(state.dy);
+              if (Math.abs(dx) < 40 || Math.abs(dx) < dy * 1.2) return;
+              didSwipeRef.current = true;
+              if (dx < 0) next();
+              else prev();
+            }}
+            onPointerCancel={() => {
+              swipeRef.current = null;
+            }}
+          >
+            <Image
+              src={toSupabaseThumbUrl(safeImages[clampedIndex].url, 1200) || safeImages[clampedIndex].url}
+              alt={alt}
+              fill
+              sizes="(max-width: 1024px) 100vw, 720px"
+              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              priority={clampedIndex === 0}
+              fetchPriority={clampedIndex === 0 ? "high" : "low"}
+              loading={clampedIndex === 0 ? "eager" : "lazy"}
+              placeholder="blur"
+              blurDataURL={TINY_BLUR}
+              unoptimized
+            />
+          </button>
+
+          {safeImages.length > 1 ? (
+            <>
+              <button
+                type="button"
+                onClick={prev}
+                disabled={!canPrev}
+                aria-label="Foto sebelumnya"
+                className={cn(
+                  "absolute left-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-black/55",
+                  canPrev ? "" : "opacity-40"
+                )}
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                  <path
+                    d="M15 18l-6-6 6-6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={next}
+                disabled={!canNext}
+                aria-label="Foto berikutnya"
+                className={cn(
+                  "absolute right-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-black/55",
+                  canNext ? "" : "opacity-40"
+                )}
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                  <path
+                    d="M9 6l6 6-6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </>
+          ) : null}
+        </div>
 
         <div
           data-allow-x-scroll

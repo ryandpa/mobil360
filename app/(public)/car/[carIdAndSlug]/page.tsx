@@ -13,6 +13,9 @@ import CarQuickSpecs from "../../../../components/public/car-quick-specs";
 import OverflowCheck from "../../../../components/dev/overflow-check";
 import WhatsAppTrackedLink from "../../../../components/public/whatsapp-tracked-link";
 import { getCarDetailById, getOtherCarsBySales } from "../../../../lib/car-detail-cache";
+import SalesMobileMenu from "../../../../components/public/sales-mobile-menu";
+import CarDetailStickyBar from "../../../../components/public/car-detail-sticky-bar";
+import { normalizePhoneToWaDigits } from "../../../../lib/phone";
 
 export const revalidate = 60;
 
@@ -153,12 +156,15 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   };
 
   const backToSalesHref = isSubdomainHost ? "/" : car.sales?.slug ? `/sales/${car.sales.slug}` : "/";
+  const salesNavBase = backToSalesHref || "/";
+  const waDigits = normalizePhoneToWaDigits(car.sales?.whatsapp ?? null);
 
   const specs = normalizeSpecs((car as any).specs);
   const equipments = normalizeEquipments((car as any).equipments);
   const sellerNotes = typeof (car as any).sellerNotes === "string" ? (car as any).sellerNotes : null;
   const aboutText = car.description || sellerNotes || null;
   const updatedDate = formatIndonesianDate(car.updatedAt);
+  const carInterest = `${car.brand} ${car.model} ${car.year}`;
 
   return (
     <>
@@ -172,8 +178,45 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
         preconnect={preconnectOrigins}
         preloadImages={sliderImages[0]?.url ? [sliderImages[0].url] : undefined}
       />
-      <div className="bg-[var(--m360-bg-soft)] overflow-x-hidden">
-        <section className="py-10">
+      <div className="min-h-screen bg-[var(--m360-bg-soft)] text-[var(--m360-deep-black)] flex flex-col overflow-x-hidden">
+        <header className="border-b border-white/10 bg-[var(--m360-dark-purple)] text-white sticky top-0 z-30 backdrop-blur">
+          <div className="container flex items-center justify-between gap-4 py-3">
+            <div className="flex items-center gap-3">
+              <a href={salesNavBase} className="hover:opacity-90 transition" aria-label="Profil sales">
+                <img src="/img/logo-white-mobilhub-new.png" alt="MobilHub" className="h-5 w-auto" />
+              </a>
+              <span className="hidden h-6 w-px bg-white/20 sm:inline-block" />
+              <span className="hidden text-[11px] text-white/70 sm:inline">Profil sales resmi MobilHub</span>
+            </div>
+
+            <nav className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex">
+              {[
+                { href: `${salesNavBase}#profil`, label: "Profil" },
+                { href: `${salesNavBase}#lihat-mobil`, label: "Lihat Mobil" },
+                { href: `${salesNavBase}#promo-testimoni`, label: "Promo & Testimoni" },
+                { href: `${salesNavBase}#kontak`, label: "Kontak" }
+              ].map((item) => (
+                <a key={item.href} href={item.href} className="!text-white hover:!text-[var(--m360-primary)] transition">
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+
+            <div className="sm:hidden">
+              <SalesMobileMenu
+                items={[
+                  { href: `${salesNavBase}#profil`, label: "Profil" },
+                  { href: `${salesNavBase}#lihat-mobil`, label: "Lihat Mobil" },
+                  { href: `${salesNavBase}#promo-testimoni`, label: "Promo & Testimoni" },
+                  { href: `${salesNavBase}#kontak`, label: "Kontak" }
+                ]}
+              />
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1">
+        <section className="py-10 pb-28 lg:pb-10">
           <div className="container min-w-0">
             <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
               {/* Row A (desktop): full width header + gallery */}
@@ -190,7 +233,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                       <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
                     </div>
                   </div>
-                  <p className="mt-2 text-lg font-semibold text-red-600">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
+                  <p className="mt-2 text-lg font-semibold text-slate-600">{formatCurrencyIDR(car.priceOtr)}</p>
                   <p className="mt-2 text-sm text-slate-600">Diperbarui pada: {updatedDate}</p>
                 </div>
 
@@ -243,19 +286,17 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {car.sales?.whatsapp && (
+                  {waDigits && car.sales?.name ? (
                     <WhatsAppTrackedLink
                       salesId={car.salesId}
                       carId={car.id}
                       entrypoint="CAR_DETAIL"
-                      waUrl={`https://wa.me/${car.sales.whatsapp}?text=Halo%20${encodeURIComponent(
-                        car.sales.name || ""
-                      )}%2C%20saya%20tertarik%20dengan%20${encodeURIComponent(`${car.brand} ${car.model} ${car.year}`)}`}
+                      waUrl={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Halo ${car.sales.name}, saya tertarik dengan ${carInterest}.`)}`}
                       className="flex-1 rounded-lg bg-[#25D366] px-4 py-2 text-center text-sm font-semibold text-white shadow hover:bg-[#1EBE5D]"
                     >
                       Chat WhatsApp
                     </WhatsAppTrackedLink>
-                  )}
+                  ) : null}
                   {car.sales?.phone && (
                     <a
                       href={`tel:${car.sales.phone}`}
@@ -307,7 +348,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                             <p className="text-sm font-semibold text-slate-900 line-clamp-1">
                               {other.year} {other.brand} {other.name} {other.model}
                             </p>
-                            <p className="mt-0.5 truncate text-xs font-semibold text-red-600">{formatCurrencyIDR(other.priceOtr)}</p>
+                            <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{formatCurrencyIDR(other.priceOtr)}</p>
                           </div>
                         </Link>
                       );
@@ -322,6 +363,16 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
           </div>
         </section>
         {process.env.NODE_ENV === "development" ? <OverflowCheck /> : null}
+
+        <CarDetailStickyBar
+          salesId={car.salesId}
+          salesName={car.sales?.name ?? "Sales"}
+          salesWhatsapp={car.sales?.whatsapp ?? null}
+          salesPhone={car.sales?.phone ?? null}
+          carId={car.id}
+          carInterest={carInterest}
+        />
+        </main>
       </div>
     </>
   );

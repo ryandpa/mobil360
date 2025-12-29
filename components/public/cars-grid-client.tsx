@@ -7,6 +7,7 @@ import { SkeletonListingGrid } from "../ui/skeletons";
 import { Powertrain, VehicleCondition } from "@prisma/client";
 import { parsePowertrain, parseVehicleCondition } from "../../lib/car-enums";
 import WhatsAppTrackedLink from "./whatsapp-tracked-link";
+import { normalizePhoneToWaDigits } from "../../lib/phone";
 
 type SortKey = "newest" | "price_low" | "price_high" | "year_new" | "year_old";
 type ConditionFilter = "all" | VehicleCondition;
@@ -96,11 +97,6 @@ export default function CarsGridClient({
   const listingRestoreKey = `${listingStateKey}:restore`;
 
   const urlKey = searchParams.toString();
-  const lastSearchParamsRef = useRef<URLSearchParams>(new URLSearchParams(urlKey));
-  useEffect(() => {
-    lastSearchParamsRef.current = new URLSearchParams(searchParams.toString());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlKey]);
 
   const initialBrand = searchParams.get("brand") || "all";
   const initialTransmission = normalizeTransmissionParam(searchParams.get("transmission")) || "all";
@@ -125,13 +121,18 @@ export default function CarsGridClient({
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const didInitFromUrlRef = useRef(false);
+  const suppressUrlSyncRef = useRef<string | null>(null);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
   }, []);
 
   useEffect(() => {
+    if (suppressUrlSyncRef.current === urlKey) {
+      suppressUrlSyncRef.current = null;
+      return;
+    }
+
     const nextBrand = searchParams.get("brand") || "all";
     const nextTransmission = normalizeTransmissionParam(searchParams.get("transmission")) || "all";
     const s = searchParams.get("sort");
@@ -142,22 +143,30 @@ export default function CarsGridClient({
     const p = searchParams.get("powertrain");
     const nextPowertrain: PowertrainFilter = parsePowertrain(p ?? undefined) ?? "all";
 
-    setFilters((prev) => ({
-      ...prev,
-      brand: nextBrand,
-      transmission: nextTransmission,
-      sort: nextSort,
-      condition: nextCondition,
-      powertrain: nextPowertrain
-    }));
-    didInitFromUrlRef.current = true;
+    setFilters((prev) => {
+      if (
+        prev.brand === nextBrand &&
+        prev.transmission === nextTransmission &&
+        prev.sort === nextSort &&
+        prev.condition === nextCondition &&
+        prev.powertrain === nextPowertrain
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        brand: nextBrand,
+        transmission: nextTransmission,
+        sort: nextSort,
+        condition: nextCondition,
+        powertrain: nextPowertrain
+      };
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlKey]);
 
   useEffect(() => {
-    if (!didInitFromUrlRef.current) return;
-
-    const base = lastSearchParamsRef.current;
+    const base = new URLSearchParams(searchParams.toString());
     const qs = new URLSearchParams(base.toString());
     const nextValues: Record<string, string> = {
       brand: filters.brand,
@@ -175,6 +184,7 @@ export default function CarsGridClient({
     const next = qs.toString();
     const current = base.toString();
     if (next === current) return;
+    suppressUrlSyncRef.current = next;
     router.replace(next ? `?${next}` : "?", { scroll: false });
   }, [filters, router, urlKey]);
 
@@ -384,15 +394,16 @@ export default function CarsGridClient({
     }
   };
 
-  const waHref = salesWhatsapp ? `https://wa.me/${salesWhatsapp}?text=${whatsappMessage}` : null;
+  const waDigits = normalizePhoneToWaDigits(salesWhatsapp);
+  const waHref = waDigits ? `https://wa.me/${waDigits}?text=${whatsappMessage}` : null;
   const callHref = salesPhone ? `tel:${salesPhone}` : null;
 
   return (
     <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
       <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="min-w-[170px]">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))] lg:flex lg:flex-row lg:items-end">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Brand</label>
               <select
                 value={filters.brand}
@@ -410,7 +421,7 @@ export default function CarsGridClient({
                 })}
               </select>
             </div>
-            <div className="min-w-[170px]">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Transmisi</label>
               <select
                 value={filters.transmission}
@@ -428,7 +439,7 @@ export default function CarsGridClient({
                 })}
               </select>
             </div>
-            <div className="min-w-[170px]">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Kondisi</label>
               <select
                 value={filters.condition}
@@ -444,7 +455,7 @@ export default function CarsGridClient({
                 </option>
               </select>
             </div>
-            <div className="min-w-[170px]">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Tipe Bahan Bakar</label>
               <select
                 value={filters.powertrain}
@@ -462,7 +473,7 @@ export default function CarsGridClient({
             </div>
           </div>
 
-          <div className="min-w-[190px]">
+          <div className="min-w-0 lg:min-w-[190px]">
             <label className="text-[11px] font-semibold text-slate-600">Urutkan</label>
             <select
               value={filters.sort}
@@ -507,8 +518,9 @@ export default function CarsGridClient({
               <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
                 {filteredCars.map((car, idx) => {
                   const carInterest = carInterestLabel(car);
-                  const waCarHref = salesWhatsapp
-                    ? `https://wa.me/${salesWhatsapp}?text=${encodeURIComponent(`Halo ${salesName}, saya tertarik dengan ${carInterest}.`)}`
+                  const waCarDigits = normalizePhoneToWaDigits(salesWhatsapp);
+                  const waCarHref = waCarDigits
+                    ? `https://wa.me/${waCarDigits}?text=${encodeURIComponent(`Halo ${salesName}, saya tertarik dengan ${carInterest}.`)}`
                     : null;
 
                   return (
@@ -592,4 +604,3 @@ export default function CarsGridClient({
     </section>
   );
 }
-

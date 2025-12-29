@@ -8,6 +8,7 @@ import { SkeletonListingGrid } from "../ui/skeletons";
 import { Powertrain, VehicleCondition } from "@prisma/client";
 import { parsePowertrain, parseVehicleCondition } from "../../lib/car-enums";
 import WhatsAppTrackedLink from "./whatsapp-tracked-link";
+import { normalizePhoneToWaDigits } from "../../lib/phone";
 
 type SalesSummary = {
   id: number;
@@ -102,11 +103,6 @@ export default function SalesDealerPage({
   const listingRestoreKey = `${listingStateKey}:restore`;
 
   const urlKey = searchParams.toString();
-  const lastSearchParamsRef = useRef<URLSearchParams>(new URLSearchParams(urlKey));
-  useEffect(() => {
-    lastSearchParamsRef.current = new URLSearchParams(searchParams.toString());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlKey]);
   const initialBrand = (() => {
     const v = searchParams.get("brand");
     return v ? v : "all";
@@ -144,13 +140,18 @@ export default function SalesDealerPage({
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const didInitFromUrlRef = useRef(false);
+  const suppressUrlSyncRef = useRef<string | null>(null);
 
   const updateFilters = useCallback((patch: Partial<Filters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
   }, []);
 
   useEffect(() => {
+    if (suppressUrlSyncRef.current === urlKey) {
+      suppressUrlSyncRef.current = null;
+      return;
+    }
+
     const nextBrand = searchParams.get("brand") || "all";
     const nextTransmission = normalizeTransmissionParam(searchParams.get("transmission")) || "all";
     const s = searchParams.get("sort");
@@ -161,22 +162,30 @@ export default function SalesDealerPage({
     const p = searchParams.get("powertrain");
     const nextPowertrain: PowertrainFilter = parsePowertrain(p ?? undefined) ?? "all";
 
-    setFilters((prev) => ({
-      ...prev,
-      brand: nextBrand,
-      transmission: nextTransmission,
-      sort: nextSort,
-      condition: nextCondition,
-      powertrain: nextPowertrain
-    }));
-    didInitFromUrlRef.current = true;
+    setFilters((prev) => {
+      if (
+        prev.brand === nextBrand &&
+        prev.transmission === nextTransmission &&
+        prev.sort === nextSort &&
+        prev.condition === nextCondition &&
+        prev.powertrain === nextPowertrain
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        brand: nextBrand,
+        transmission: nextTransmission,
+        sort: nextSort,
+        condition: nextCondition,
+        powertrain: nextPowertrain
+      };
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlKey]);
 
   useEffect(() => {
-    if (!didInitFromUrlRef.current) return;
-
-    const base = lastSearchParamsRef.current;
+    const base = new URLSearchParams(searchParams.toString());
     const qs = new URLSearchParams(base.toString());
     const nextValues: Record<string, string> = {
       brand: filters.brand,
@@ -194,6 +203,7 @@ export default function SalesDealerPage({
     const next = qs.toString();
     const current = base.toString();
     if (next === current) return;
+    suppressUrlSyncRef.current = next;
     router.replace(next ? `?${next}` : "?", { scroll: false });
   }, [filters, router, urlKey]);
 
@@ -266,7 +276,8 @@ export default function SalesDealerPage({
     updateFilters(patches);
   }, [brandCounts, conditionCounts, filters, powertrainCounts, transmissionCounts, updateFilters]);
 
-  const waHref = sales.whatsapp ? `https://wa.me/${sales.whatsapp}?text=${whatsappMessage}` : null;
+  const waDigits = normalizePhoneToWaDigits(sales.whatsapp);
+  const waHref = waDigits ? `https://wa.me/${waDigits}?text=${whatsappMessage}` : null;
   const callHref = sales.phone ? `tel:${sales.phone}` : null;
 
   const openMessage = (carInterest?: string) => {
@@ -444,9 +455,9 @@ export default function SalesDealerPage({
   const listing = (
     <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
       <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="min-w-[170px]">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))] lg:flex lg:flex-row lg:items-end">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Merek</label>
               <select
                 value={filters.brand}
@@ -467,7 +478,7 @@ export default function SalesDealerPage({
               </select>
             </div>
 
-            <div className="min-w-[170px]">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Transmisi</label>
               <select
                 value={filters.transmission}
@@ -487,7 +498,7 @@ export default function SalesDealerPage({
                 })}
               </select>
             </div>
-            <div className="min-w-[170px]">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Kondisi</label>
               <select
                 value={filters.condition}
@@ -507,7 +518,7 @@ export default function SalesDealerPage({
               </select>
             </div>
 
-            <div className="min-w-[170px]">
+            <div className="min-w-0 lg:min-w-[170px]">
               <label className="text-[11px] font-semibold text-slate-600">Tipe Bahan Bakar</label>
               <select
                 value={filters.powertrain}
@@ -528,7 +539,7 @@ export default function SalesDealerPage({
             </div>
           </div>
 
-          <div className="min-w-[190px]">
+          <div className="min-w-0 lg:min-w-[190px]">
             <label className="text-[11px] font-semibold text-slate-600">Urutkan</label>
             <select
               value={filters.sort}
@@ -578,8 +589,8 @@ export default function SalesDealerPage({
                 {filteredCars.map((car, idx) => {
                   const carInterest = carInterestLabel(car);
                   const waCarHref =
-                    sales.whatsapp
-                      ? `https://wa.me/${sales.whatsapp}?text=${encodeURIComponent(
+                    waDigits
+                      ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
                           `Halo ${sales.name}, saya tertarik dengan ${carInterest}.`
                         )}`
                       : null;
@@ -694,7 +705,7 @@ export default function SalesDealerPage({
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-4 gap-3">
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
               <p className="text-[11px] text-slate-500">Unit tersedia</p>
               <p className="text-lg font-semibold text-slate-900">{sales.carsCount}</p>
@@ -709,7 +720,7 @@ export default function SalesDealerPage({
             </div>
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
               <p className="text-[11px] text-slate-500">Kota</p>
-              <p className="truncate text-lg font-semibold text-slate-900">{sales.city || "-"}</p>
+              <p className="truncate text-sm font-semibold text-slate-900">{sales.city || "-"}</p>
             </div>
           </div>
         </section>
@@ -766,7 +777,7 @@ export default function SalesDealerPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Unit tersedia</p>
                 <p className="text-lg font-semibold text-slate-900">{sales.carsCount}</p>
@@ -781,7 +792,7 @@ export default function SalesDealerPage({
               </div>
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Kota</p>
-                <p className="truncate text-lg font-semibold text-slate-900">{sales.city || "-"}</p>
+                <p className="truncate text-sm font-semibold text-slate-900">{sales.city || "-"}</p>
               </div>
             </div>
           </section>

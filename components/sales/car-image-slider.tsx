@@ -77,6 +77,20 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
     };
   }, [index]);
 
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const snap = () => {
+      el.scrollTo({ left: index * (el.clientWidth || 1), behavior: "auto" });
+    };
+    window.addEventListener("resize", snap);
+    window.addEventListener("orientationchange", snap);
+    return () => {
+      window.removeEventListener("resize", snap);
+      window.removeEventListener("orientationchange", snap);
+    };
+  }, [index]);
+
   return (
     <div className="space-y-2">
       <div className="relative">
@@ -113,7 +127,7 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
               type="button"
               onClick={prev}
               aria-label="Sebelumnya"
-              className="absolute left-3 top-1/2 hidden -translate-y-1/2 rounded-full bg-black/45 p-2 text-white backdrop-blur transition hover:bg-black/55 sm:inline-flex"
+              className="absolute left-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-black/55"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
                 <path
@@ -130,7 +144,7 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
               type="button"
               onClick={next}
               aria-label="Berikutnya"
-              className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-full bg-black/45 p-2 text-white backdrop-blur transition hover:bg-black/55 sm:inline-flex"
+              className="absolute right-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-black/55"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
                 <path

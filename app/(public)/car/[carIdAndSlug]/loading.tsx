@@ -1,7 +1,22 @@
 export default function Loading() {
   return (
-    <div className="bg-[var(--m360-bg-soft)] overflow-x-hidden">
-      <section className="py-10">
+    <div className="min-h-screen bg-[var(--m360-bg-soft)] text-[var(--m360-deep-black)] flex flex-col overflow-x-hidden">
+      <header className="border-b border-white/10 bg-[var(--m360-dark-purple)] text-white sticky top-0 z-30 backdrop-blur">
+        <div className="container flex items-center justify-between gap-4 py-3">
+          <div className="flex items-center gap-3">
+            <a href="/" className="hover:opacity-90 transition" aria-label="MobilHub">
+              <img src="/img/logo-white-mobilhub-new.png" alt="MobilHub" className="h-5 w-auto" />
+            </a>
+            <span className="hidden h-6 w-px bg-white/20 sm:inline-block" />
+            <span className="hidden text-[11px] text-white/70 sm:inline">Profil sales resmi MobilHub</span>
+          </div>
+          <div className="h-9 w-9 rounded-xl bg-white/10 sm:hidden" aria-hidden="true" />
+          <div className="hidden h-5 w-56 rounded bg-white/10 sm:block" aria-hidden="true" />
+        </div>
+      </header>
+
+      <main className="flex-1">
+      <section className="py-10 pb-28 lg:pb-10">
         <div className="container min-w-0">
           <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 animate-pulse">
             {/* Row A: header + gallery */}
@@ -134,6 +149,15 @@ export default function Loading() {
           </div>
         </div>
       </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-7xl items-center gap-2">
+          <div className="h-11 flex-1 rounded-2xl bg-slate-200/70" />
+          <div className="h-11 w-24 rounded-2xl bg-slate-200/70" />
+          <div className="h-11 w-24 rounded-2xl bg-slate-200/70" />
+        </div>
+      </div>
+      </main>
     </div>
   );
 }

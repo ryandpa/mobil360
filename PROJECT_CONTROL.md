@@ -1,4 +1,4 @@
-# Mobil360 — PROJECT CONTROL (SSOT)
+﻿# Mobil360 â€” PROJECT CONTROL (SSOT)
 Status: ACTIVE
 Owner: Founder (Human)
 Executor: AI (Codex/Assistant)
@@ -12,7 +12,7 @@ Rule: This file is the single source of truth (SSOT). If it's not here, it doesn
 
 ## Project Goal
 Mobil360 = platform sales mobil: public sales profile + listing + lead capture + protected dashboard.  
-Priorities: **Security → Performance → Reliability → Product UX → Docs/Ops**.
+Priorities: **Security â†’ Performance â†’ Reliability â†’ Product UX â†’ Docs/Ops**.
 
 ## Stack (Locked)
 - Next.js App Router
@@ -36,25 +36,25 @@ Any stack change requires a task entry.
   - ISR + DB-fallback on home
   - Prisma indexes added
 - Live: **mobil360.web.id**
-  - Still intermittent slowness → needs production profiling (P1)
+  - Still intermittent slowness â†’ needs production profiling (P1)
 
 ## Task Board
 Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
 ---
 
-### P0 — Security (Must)
+### P0 â€” Security (Must)
 - [x] Replace plaintext password activation with one-time invite token + set-password flow
 - [x] Enforce CSRF on ALL POST/PATCH/PUT/DELETE API routes + update clients to send x-csrf-token
 - [x] Replace in-memory rate limiting with shared limiter (DB-backed)
 - [x] Add env validation + fail-fast startup + .env.example + ensure .env ignored
 - [x] Enable CSP safely (report-only dev, enforced prod) + HSTS only prod
 
-### P0 — Stability (Must)
+### P0 â€” Stability (Must)
 - [x] Fix SSR Prisma crash on dynamic routes
   - Validate dynamic route params (Number.isInteger)
   - Enforce Prisma singleton usage in App Router SSR
-  - Wrap Prisma queries with try/catch → notFound()
+  - Wrap Prisma queries with try/catch â†’ notFound()
   - Use explicit `select` to avoid overfetch
   - Target: app/(dashboard)/dashboard/(protected)/promos/[id]/page.tsx
   - Verification steps:
@@ -172,7 +172,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
 ---
 
-### P1 — Performance (Now)
+### P1 â€” Performance (Now)
 - [x] Add production-grade performance monitoring (Vercel Analytics/Speed Insights + server timings)
 - [ ] Identify top slow routes (p95) in prod and optimize one-by-one (query + caching + indexes)
 - [ ] Add caching strategy for hot public DB reads (ISR + server cache with TTL/tag)
@@ -218,9 +218,9 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
     TASKS (IMPLEMENTATION DETAILS):
 
-    A) PUBLIC SALES PAGE — INSTANT FIRST PAINT
+    A) PUBLIC SALES PAGE â€” INSTANT FIRST PAINT
     - If using Next.js App Router:
-      - Add /app/(public)/sales/loading.tsx (or correct route) rendering skeleton grid (8–12 cards).
+      - Add /app/(public)/sales/loading.tsx (or correct route) rendering skeleton grid (8â€“12 cards).
       - Use <Suspense> around listings component so layout/header/filter render immediately.
       - Ensure page does NOT block on fetching listings before returning HTML if possible; prefer RSC streaming.
     - If using Pages Router:
@@ -253,7 +253,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - For API route:
       - Set HTTP caching headers:
         - `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`
-      - Ensure it’s safe: only for public data (no auth).
+      - Ensure itâ€™s safe: only for public data (no auth).
     - If you already have an internal fetch wrapper, add these options there.
 
     D) IMAGE OPTIMIZATION (BIG IMPACT)
@@ -262,9 +262,9 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
       - `loading="lazy"` (default) + `placeholder="blur"` when blurDataUrl exists
     - Ensure cards use thumbnail sized asset, not original:
       - If you store images: create/use `thumbnailUrl` (e.g. from storage transform or pre-generated).
-      - If you can’t transform now: at least request smaller size via provider params (Cloudinary/imgix/etc).
+      - If you canâ€™t transform now: at least request smaller size via provider params (Cloudinary/imgix/etc).
     - Never load more than 1 image per card on initial grid.
-    - Confirm network payload: thumbnails should be small (<100–200KB typical).
+    - Confirm network payload: thumbnails should be small (<100â€“200KB typical).
 
     E) PERFORMANCE INSTRUMENTATION (LIGHTWEIGHT)
     - Add timing logs in API route:
@@ -275,7 +275,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
     ACCEPTANCE CRITERIA (VERIFY):
     1) Public sales page shows skeleton grid immediately (no long spinner).
-    2) API returns within ~200–500ms locally for limit=12 (or faster than before), and payload is smaller (confirm in DevTools).
+    2) API returns within ~200â€“500ms locally for limit=12 (or faster than before), and payload is smaller (confirm in DevTools).
     3) Repeat reload should be faster due to cache (verify response headers include s-maxage and revalidate behavior).
     4) Network: no full-size images loaded for cards; only thumbnails.
     5) Pagination works: `nextCursor` returns and loading more appends items without blocking.
@@ -283,10 +283,10 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     DELIVERABLES:
     - Code changes with clear commits.
     - Update any relevant docs or comments.
-    - Provide a short “Verification Steps” section in PR description:
+    - Provide a short â€œVerification Stepsâ€ section in PR description:
       - DevTools screenshots not needed; just steps and expected numbers.
 
-    Now implement it. Start by locating the public sales route/page and the public listings API endpoint, then apply changes A–E. Ensure TypeScript types are correct and add small helper types for cursor pagination.
+    Now implement it. Start by locating the public sales route/page and the public listings API endpoint, then apply changes Aâ€“E. Ensure TypeScript types are correct and add small helper types for cursor pagination.
    - [x] image listing mobil jadi tidak muncul
      - Root cause: listing memakai Supabase `render/image` thumbnail URL; jika fitur image transform belum aktif, request 404 sehingga gambar kosong.
      - Fix: fallback otomatis ke URL original jika thumbnail render gagal (`onError` -> use original).
@@ -335,7 +335,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
           You are Codex working inside the CURRENT repo/project. Implement skeleton loaders that MATCH the real page sections (structure-aware skeleton), so the UI looks identical in layout while data is loading. Do not change business logic.
 
           GOAL:
-          - Replace long spinner with “section-accurate” skeletons for:
+          - Replace long spinner with â€œsection-accurateâ€ skeletons for:
             1) Public Sales Page (listing grid)
             2) Sales Dashboard (KPIs + listings table + leads table)
             3) Admin Dashboard (KPIs + large tables)
@@ -352,36 +352,36 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
           A) CREATE REUSABLE SKELETON COMPONENTS
           Create components (or adapt existing ones) that mirror real UI:
           1) SkeletonFilterBar:
-            - Mimic actual filter row: search input pill + 2–4 dropdown chips + sort + view toggle if exists.
+            - Mimic actual filter row: search input pill + 2â€“4 dropdown chips + sort + view toggle if exists.
           2) SkeletonListingCard:
             - Same card container as real listing card
             - Image area ratio matches real (e.g. 16:9 or 4:3)
             - Title line, price line, meta line(s), and badge placeholders if real card has badges.
           3) SkeletonListingGrid:
             - Uses same grid classes as real page.
-            - Render 8–12 SkeletonListingCard depending on breakpoint (mobile fewer).
+            - Render 8â€“12 SkeletonListingCard depending on breakpoint (mobile fewer).
           4) SkeletonKPIWidgets:
-            - Render same KPI widget grid (count matches real, e.g. 3–6 boxes).
+            - Render same KPI widget grid (count matches real, e.g. 3â€“6 boxes).
           5) SkeletonTable:
             - Header row placeholders matching real columns width
-            - 8–12 body rows, each with cell placeholders sized like real text
+            - 8â€“12 body rows, each with cell placeholders sized like real text
             - Optional first column thumbnail placeholder if table shows images.
 
           Use existing Skeleton primitive if available (e.g. shadcn Skeleton). If not, implement a minimal one with pulse animation.
 
-          B) PUBLIC SALES PAGE — STRUCTURE-AWARE SKELETON
+          B) PUBLIC SALES PAGE â€” STRUCTURE-AWARE SKELETON
           - Identify actual public sales page layout sections (example):
             1) Page header (title + subtitle)
             2) Filter bar (search + dropdowns)
             3) Listing grid
-            4) Pagination / “Load more”
+            4) Pagination / â€œLoad moreâ€
           - Implement loading state:
             - Next.js App Router: add route-level loading.tsx that renders:
               - Header (real text optional) + SkeletonFilterBar + SkeletonListingGrid + SkeletonPagination
             - Ensure skeleton uses EXACT same container widths/padding as real page.
           - If list loads via Suspense: wrap listing component with <Suspense fallback={<SkeletonListingGrid/>}>.
 
-          C) SALES DASHBOARD — STRUCTURE-AWARE SKELETON
+          C) SALES DASHBOARD â€” STRUCTURE-AWARE SKELETON
           - Identify real dashboard sections:
             1) Header (page title + actions)
             2) KPI row (widgets)
@@ -397,10 +397,10 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
               - Listings fallback SkeletonTable(columns=listings)
               - Leads fallback SkeletonTable(columns=leads)
 
-          D) ADMIN DASHBOARD — STRUCTURE-AWARE SKELETON
+          D) ADMIN DASHBOARD â€” STRUCTURE-AWARE SKELETON
           - Same as sales but admin often has:
             - larger tables, extra filters, date range picker
-          - Skeleton must mirror admin’s filter row(s) + table columns.
+          - Skeleton must mirror adminâ€™s filter row(s) + table columns.
           - If there are tabs (Users/Listings/Payments/etc), each tab gets its own skeleton that matches that tab layout.
 
           E) COLUMN-ACCURATE TABLE SKELETONS (IMPORTANT)
@@ -418,7 +418,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
             - Mobile: 6 cards
             - md+: 8 cards
             - lg+: 12 cards
-          - Tables on mobile often become cards/stacked rows—skeleton must follow the same behavior.
+          - Tables on mobile often become cards/stacked rowsâ€”skeleton must follow the same behavior.
 
           G) VERIFY (NO REGRESSION)
           - Ensure no layout shift:
@@ -468,7 +468,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
              - `npm run typecheck` dan `npm test`.
 ---
 
-### P2 — Reliability & Quality
+### P2 â€” Reliability & Quality
 - [ ] Add better API error standardization + requestId correlation on all APIs
 - [ ] Add regression tests for:
   - invite token expiry & single-use
@@ -485,19 +485,19 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - `app/api/leads/[id]/status/route.ts` (or equivalent lead-status route)
     - Lead status UI fetch caller in `components/leads/*` and/or `app/dashboard/*`
   - Verification steps:
-    - Change lead status in UI (NEW → CONTACTED → FOLLOW_UP → DEAL → LOST) and confirm no console error
-    - DevTools → Network: PATCH returns `200` with JSON body `{ ok: true, lead: ... }`
+    - Change lead status in UI (NEW â†’ CONTACTED â†’ FOLLOW_UP â†’ DEAL â†’ LOST) and confirm no console error
+    - DevTools â†’ Network: PATCH returns `200` with JSON body `{ ok: true, lead: ... }`
     - Simulate failure (invalid status / missing CSRF): response still JSON `{ error: ... }`, UI shows message, no `res.json()` crash
     - `npm run typecheck` and `npm run build` pass
 ---
 
-### P3 — Product Improvements (UX / Clarity / Workflow)
-### P3.0 — SEO
+### P3 â€” Product Improvements (UX / Clarity / Workflow)
+### P3.0 â€” SEO
     You are Codex working on MobilHub (Next.js App Router). Implement SEO architecture for Sales pages WITHOUT changing existing business flow: subdomain remains the premium/professional URL users share.
 
     GOAL
     - Users (premium) keep accessing: https://{salesSlug}.mobilhub.id
-    - SEO “primary/canonical” URL is: https://mobilhub.id/sales/{salesSlugOrSeoSlug}
+    - SEO â€œprimary/canonicalâ€ URL is: https://mobilhub.id/sales/{salesSlugOrSeoSlug}
     - No visible UX changes for users.
     - Avoid duplicate content & consolidate ranking signals.
 
@@ -522,7 +522,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - Ensure the existing path route `/sales/[slug]` continues working.
 
     3) Mapping to `seoSlug`
-    - Implement a deterministic mapping from sales entity → seoSlug used on the canonical URL:
+    - Implement a deterministic mapping from sales entity â†’ seoSlug used on the canonical URL:
       - If DB already has `seoSlug` / `publicSlug` / `username`, use it.
       - If not, generate from {name + brand + city} ONLY for canonical URL generation, but DO NOT write back to DB unless there is already a field; keep read-only if no field.
       - Prefer an existing stable slug field. Avoid breaking existing URLs.
@@ -549,9 +549,9 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
     6) Middleware strategy (choose best minimal-risk)
     - Preferred: Middleware rewrites subdomain requests to a hidden internal path that uses the same page:
-      - Example: request host `andi.mobilhub.id` path `/` → rewrite to `/sales/andi` (or `/sales/_subdomain/andi`) without redirect.
+      - Example: request host `andi.mobilhub.id` path `/` â†’ rewrite to `/sales/andi` (or `/sales/_subdomain/andi`) without redirect.
       - BUT do NOT change what user sees in the address bar (rewrite only).
-    - Make sure this does not cause the “Cannot update Router while rendering” bug; no client-side router manipulation during render.
+    - Make sure this does not cause the â€œCannot update Router while renderingâ€ bug; no client-side router manipulation during render.
 
     7) Verification checklist (must include in PR notes)
     - Visiting `andi.mobilhub.id`:
@@ -586,8 +586,8 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - Open `/`, `/dashboard`, and `/{salesSlug}` and confirm favicon shows in browser tab.
     - `npm run typecheck` and `npm test`.
 - [x] Global refactor:
-    - Replace "mobil360" → "mobilhub"
-    - Replace "mobil360.web.id" → "mobilhub.id"
+    - Replace "mobil360" â†’ "mobilhub"
+    - Replace "mobil360.web.id" â†’ "mobilhub.id"
 
     IMPORTANT:
     - Do NOT change Supabase config
@@ -627,7 +627,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     Add:
     1) Vehicle condition: New / Used
     2) Powertrain: Gasoline / Electric
-    3) Detail “spec cards” like the screenshots (condition, year, mileage, color, cc, transmission, passengers)
+    3) Detail â€œspec cardsâ€ like the screenshots (condition, year, mileage, color, cc, transmission, passengers)
     4) Detail tabs: Seller Notes / Specifications / Equipments
     5) Share button on car detail (Web Share API + copy link fallback)
     Apply changes in:
@@ -665,7 +665,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     Update public listing query to support new filters:
     - condition (NEW/USED)
     - powertrain (GASOLINE/ELECTRIC)
-    Default filters = “All”.
+    Default filters = â€œAllâ€.
     Ensure responses include new fields for listing cards + detail.
 
     3) DASHBOARD: ADD + EDIT CAR
@@ -702,7 +702,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     B) Listing card:
     Show concise chips (max ~3-4) including condition/powertrain + optional color/transmission/passengers.
     C) Detail page:
-    - Add a “SpecCards” component rendering cards like the screenshots:
+    - Add a â€œSpecCardsâ€ component rendering cards like the screenshots:
       Condition, Year, Mileage, Color, CC, Transmission, Passengers (render only if value exists).
     - Add Tabs:
       1) SELLER NOTES -> sellerNotes (preserve line breaks)
@@ -713,7 +713,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     5) SHARE BUTTON (detail page)
     Add Share button:
     - If navigator.share exists -> use Web Share API with { title, url }
-    - Else fallback: copy link to clipboard + toast “Link copied”
+    - Else fallback: copy link to clipboard + toast â€œLink copiedâ€
     Use canonical detail URL (current route).
 
     6) QUALITY / NON-BREAKING REQUIREMENTS
@@ -735,7 +735,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - Files changed list
     - How to test (commands + manual steps)
 ### P3.3
-- [x] Refactor enum values: NEW→BARU, USED→BEKAS, GASOLINE→BENSIN, ELECTRIC→LISTRIK (full codebase)
+- [x] Refactor enum values: NEWâ†’BARU, USEDâ†’BEKAS, GASOLINEâ†’BENSIN, ELECTRICâ†’LISTRIK (full codebase)
   - Scope:
     - Update TypeScript types/unions/constants to use new enum values.
     - Replace string comparisons/filters/mappings across dashboard + public pages.
@@ -785,14 +785,14 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
       - Keep existing image URLs/CarImage structure. Do not break SSR/hydration:
         - Modal + slider must be Client Component.
         - Parent detail page can remain Server Component; only gallery modal logic in client.
-    3) Under the image gallery, add a new “Quick Specs + About + Tabs” section matching the attached screenshot layout:
+    3) Under the image gallery, add a new â€œQuick Specs + About + Tabsâ€ section matching the attached screenshot layout:
       - Top: Quick spec cards in a 2-column grid (desktop), 1-column on mobile:
         - Kondisi (BARU/BEKAS) with modern icon
         - Tahun with icon
         - Warna with icon
         - Powertrain (BENSIN/LISTRIK) with icon
         - Transmisi with icon
-        - (optional) Kilometer, Penumpang, CC if available — but keep layout clean and consistent
+        - (optional) Kilometer, Penumpang, CC if available â€” but keep layout clean and consistent
       - Below that: "Tentang mobil ini" section title, followed by description text (use existing description/sellerNotes summary if available).
       - Below that: Tabs like in screenshot:
         - Catatan Penjual
@@ -875,7 +875,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
     2) Desktop quick specs horizontal scroller must have slider buttons.
     - Keep quick specs as horizontal scroll row.
-    - On desktop only (>= lg), add left/right arrow buttons to scroll the specs container smoothly by ~1–2 cards per click.
+    - On desktop only (>= lg), add left/right arrow buttons to scroll the specs container smoothly by ~1â€“2 cards per click.
     - Buttons should be small, modern, and appear only when overflow exists.
     - Mobile remains finger-swipe (no buttons needed).
     - Ensure no hydration mismatch: buttons logic in client component only.
@@ -903,7 +903,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
       - Row A (full width): Header + Gallery (gallery spans across both columns; no sidebar shown in this row).
       - Row B (two columns): Left = Quick Specs + About + Tabs, Right = existing Sales sidebar card (unchanged content/styles).
     2) Do NOT change existing sidebar component styling/contents; only change where it is placed in layout.
-    3) Keep existing container padding. “Full width” means full content width inside container, not 100vw.
+    3) Keep existing container padding. â€œFull widthâ€ means full content width inside container, not 100vw.
     4) Reduce spacing between header and gallery so they feel like one section (remove extra margin/padding between them).
 
     Implementation hint:
@@ -987,9 +987,9 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
   3) Under car title, show: "Diperbarui pada: <date>" using car.updatedAt (format Indonesian date, deterministic to avoid hydration mismatch).
   4) Right sidebar: BELOW the existing sales contact card, add a new white card:
     Title: "Kendaraan lain dari sales ini"
-    Content: list other cars from the same sales (exclude current car, limit 4–6).
+    Content: list other cars from the same sales (exclude current car, limit 4â€“6).
     Each row layout:
-      - left: small thumbnail image (square-ish, 56–72px, rounded)
+      - left: small thumbnail image (square-ish, 56â€“72px, rounded)
       - right: car name (line-clamp 1) and below it the price (red, smaller)
     Rows should be clickable to open that car detail page.
 
@@ -1007,7 +1007,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
   8) Modal image looks pixelated/low-res:
     - Ensure Next/Image uses proper sizing: set `sizes` correctly and avoid forcing a small rendered width.
     - Use `quality={85-95}` for modal preview.
-    - If the source image is small, do not upscale beyond its natural size (use `object-contain` in modal) to avoid looking “pecah”.
+    - If the source image is small, do not upscale beyond its natural size (use `object-contain` in modal) to avoid looking â€œpecahâ€.
 
   IMPLEMENTATION NOTES:
   - Do not introduce heavy deps.
@@ -1021,7 +1021,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 ### P3.13
 - [x] Fix mobile layout inconsistency on car detail page (screenshot 2 messy) + update skeleton loader to match real sections.
 
-  PART A — MOBILE LAYOUT CONSISTENCY
+  PART A â€” MOBILE LAYOUT CONSISTENCY
   Goal:
   - On mobile, the page must NOT overflow horizontally.
   - Only intended horizontal scrollers (thumbnails strip, quick specs row) may scroll horizontally inside their own container.
@@ -1036,11 +1036,11 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - Thumbnails strip: must be `w-full overflow-x-auto` and children must not exceed container.
       Use `flex` + `gap` + `shrink-0` on thumbnail items, and keep the strip inside `w-full`.
     - Quick specs row: same (`w-full overflow-x-auto min-w-0`).
-    - Any “Kendaraan lain dari sales ini” list must be normal vertical list (no horizontal overflow).
+    - Any â€œKendaraan lain dari sales iniâ€ list must be normal vertical list (no horizontal overflow).
 
   3) Ensure flex/grid parents use `min-w-0`:
     - Any parent with `display:flex` containing long text must include `min-w-0`.
-    - Apply `truncate/line-clamp-1` to car name in “Kendaraan lain…” list.
+    - Apply `truncate/line-clamp-1` to car name in â€œKendaraan lainâ€¦â€ list.
     - Ensure price text wraps/truncates instead of forcing width.
 
   4) Remove fixed widths on mobile:
@@ -1052,7 +1052,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
   - No horizontal page scroll (except inside intended scrollers).
   - Thumbnails strip + quick specs strip remain finger-swipeable.
 
-  PART B — SKELETON LOADER MUST MATCH REAL SECTIONS
+  PART B â€” SKELETON LOADER MUST MATCH REAL SECTIONS
   Goal:
   - Skeleton/loading UI must mirror the final layout for BOTH desktop and mobile to avoid layout jumps.
 
@@ -1066,13 +1066,13 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
   - Header block (status/title/price/updatedAt)
   - Gallery block (same grid proportions)
   - Left Section 3 (quick specs row + about + tabs placeholders)
-  - Right sidebar skeleton card(s) + “Kendaraan lain…” skeleton list
+  - Right sidebar skeleton card(s) + â€œKendaraan lainâ€¦â€ skeleton list
   Mobile:
   - Header block
   - Mobile gallery slider skeleton (1 big image + thumbnail strip)
   - Quick specs horizontal row skeleton (scroll-like)
   - About + tabs skeleton
-  - Sales card skeleton + “Kendaraan lain…” skeleton list
+  - Sales card skeleton + â€œKendaraan lainâ€¦â€ skeleton list
 
   Acceptance (B):
   - While loading, skeleton looks like the final page sections (no generic unrelated blocks).
@@ -1095,7 +1095,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
 
   Do this:
   1) Find the real overflow sources:
-    - Inspect all main wrappers/components used on the mobile detail page (header, gallery, thumbs strip, quick specs scroller, tabs, sales card, “Kendaraan lain…” list, modal).
+    - Inspect all main wrappers/components used on the mobile detail page (header, gallery, thumbs strip, quick specs scroller, tabs, sales card, â€œKendaraan lainâ€¦â€ list, modal).
     - Remove any `w-screen`, `min-w-*`, `max-w-*`, fixed widths, or negative margins that affect mobile layout outside intended scrollers.
     - Ensure every flex/grid parent that contains long text has `min-w-0`.
 
@@ -1104,7 +1104,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
     - Ensure desktop grid classes are gated behind `lg:` only.
     - Prevent any element from staying in 2-column layout on mobile.
 
-  3) Fix “Kendaraan lain…” rows:
+  3) Fix â€œKendaraan lainâ€¦â€ rows:
     - Row container: `flex gap-3 min-w-0 w-full`
     - Text container: `min-w-0`
     - Name: `truncate` or `line-clamp-1`
@@ -1113,7 +1113,7 @@ Legend: [ ] TODO  [~] IN PROGRESS  [x] DONE  [!] BLOCKED
   4) Fix gallery + thumbnail scrollers:
     - Main image: `w-full` + consistent aspect ratio, no fixed width.
     - Thumbs: `flex w-full overflow-x-auto gap-2`, items `shrink-0`.
-    - Add `overscroll-x-contain` and `touch-pan-x` so finger swipe works and doesn’t fight page scroll.
+    - Add `overscroll-x-contain` and `touch-pan-x` so finger swipe works and doesnâ€™t fight page scroll.
 
   5) Fix modal mobile whitespace:
     - Modal content `w-full max-w-none`.
@@ -1229,7 +1229,7 @@ Finish when images look cleaner and less pill-shaped, while cards remain rounded
     thumb img: `h-full w-full object-cover`
   - Do NOT render empty placeholder boxes when thumbs < 4 (hide missing slots).
 
-  Only adjust layout/classes/render of empty slots; don’t change data logic.
+  Only adjust layout/classes/render of empty slots; donâ€™t change data logic.
 
 ### P3.20
 - [x] Fix desktop gallery flex alignment (landscape + aligned thumbs)
@@ -1253,7 +1253,7 @@ Do not change data logic, only layout/classes.
 ### P3.21
 - [x] Desktop gallery tweak (smaller main + landscape thumbs)
   Desktop gallery tweak (NO logic changes):
-  1) Main image is too big on desktop → reduce its visual height while staying landscape.
+  1) Main image is too big on desktop â†’ reduce its visual height while staying landscape.
   2) 4 thumbnails must be LANDSCAPE too (same aspect).
   3) Reduce border radius (not too rounded).
 
@@ -1295,13 +1295,13 @@ Do not change data logic, only layout/classes.
   1) Desktop layout:
     Parent: `className="flex flex-col gap-3 lg:flex-row"`
 
-  2) LEFT (main) — LANDSCAPE:
+  2) LEFT (main) â€” LANDSCAPE:
     Wrapper: `className="relative w-full overflow-hidden rounded-xl bg-muted aspect-video lg:flex-[2]"`
     Image:
     - next/image: `<Image fill ... className="object-cover" sizes="(min-width:1024px) 66vw, 100vw" />`
     - img tag: `<img className="w-full h-full object-cover" />`
 
-  3) RIGHT (thumbs) — 2x2, ALL LANDSCAPE:
+  3) RIGHT (thumbs) â€” 2x2, ALL LANDSCAPE:
     Column: `className="lg:flex-1 w-full"`
     Grid: `className="grid grid-cols-2 gap-3 h-full"`
     Each thumb button/card wrapper:
@@ -1360,7 +1360,7 @@ Optional: reduce radius on desktop:
     3) Ensure skeleton uses `w-full min-w-0 overflow-x-hidden` on the root to prevent horizontal overflow.
 
     Acceptance:
-    - When switching from skeleton → loaded UI, no layout shift (CLS minimal).
+    - When switching from skeleton â†’ loaded UI, no layout shift (CLS minimal).
     - Mobile skeleton visually looks like the final page silhouette.
 
 ### P3.A2
@@ -1446,7 +1446,7 @@ Return JSON: { ok: true, id, clickCount, firstClickedAt, lastClickedAt, sessionI
 - Do not change any existing business logic.
 
 Implementation notes:
-- Use existing DB client in repo (Prisma/sql/pg). If Prisma exists, use prisma.$executeRaw + prisma.$queryRaw (parameterized) OR the repo’s SQL helper; DO NOT use string interpolation.
+- Use existing DB client in repo (Prisma/sql/pg). If Prisma exists, use prisma.$executeRaw + prisma.$queryRaw (parameterized) OR the repoâ€™s SQL helper; DO NOT use string interpolation.
 - Add small helper getOrSetSessionId(request, responseCookies) used by this route only.
 
 Files:
@@ -1514,7 +1514,7 @@ Update LeadsPage queries accordingly; no other logic changes.
 
   Task:
   - Add GET /api/leads/whatsapp-export (Next.js 16 App Router).
-  - Endpoint MUST require auth using the repo’s existing auth helpers/middleware (read the codebase and reuse).
+  - Endpoint MUST require auth using the repoâ€™s existing auth helpers/middleware (read the codebase and reuse).
     - Sales role: export ONLY their own sales_id (derive from session/token), ignore any salesId param.
     - Admin role: may export any sales_id if filter exists (optional).
     - If unauthenticated: return 401.
@@ -1560,10 +1560,10 @@ Update LeadsPage queries accordingly; no other logic changes.
   UI (Leads page header):
   - Replace single "Export Excel" button with a dropdown button labeled "Export".
   - Dropdown options (single click = direct download):
-    • Harian   → groupBy=day (DEFAULT)
-    • Mingguan → groupBy=week
-    • Bulanan  → groupBy=month
-    • Tahunan  → groupBy=year
+    â€¢ Harian   â†’ groupBy=day (DEFAULT)
+    â€¢ Mingguan â†’ groupBy=week
+    â€¢ Bulanan  â†’ groupBy=month
+    â€¢ Tahunan  â†’ groupBy=year
 
   Behavior:
   - Clicking an option navigates to:
@@ -1686,9 +1686,9 @@ Acceptance:
   - Passwords are NEVER stored or exposed in plaintext.
   - Flow must be secure, single-use, and scalable.
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   1) DATA MODEL (use existing if already present)
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Ensure there is a table/model for invite tokens, e.g.:
 
   InviteToken:
@@ -1703,9 +1703,9 @@ Acceptance:
   - Token is single-use.
   - Token expires (use existing expiry logic if present).
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   2) ADMIN FLOW (INVITE SALES)
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   When admin activates or invites a Sales account:
   - DO NOT generate or show password.
   - Generate an invite token.
@@ -1725,9 +1725,9 @@ Acceptance:
   - See Sales password.
   - Set Sales password directly (unless optional force-reset flow is explicitly implemented).
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   3) INVITE PAGE (/dashboard/invite)
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Page behavior:
   - Read token from query string.
   - Validate token SERVER-SIDE:
@@ -1755,9 +1755,9 @@ Acceptance:
   - Simple instructions
   - Loading & error states
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   4) ACCEPT INVITE API
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Create POST /api/auth/accept-invite
 
   Payload:
@@ -1778,9 +1778,9 @@ Acceptance:
   - Show toast/message:
     "Akun berhasil diaktifkan. Silakan login."
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   5) RESET PASSWORD FLOW (ADMIN & USER)
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Admin capabilities:
   - Button: "Kirim reset password"
   - Generates reset token (reuse invite/reset mechanism if possible).
@@ -1792,9 +1792,9 @@ Acceptance:
     - show set new password form
     - invalidate token after use
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   6) SECURITY RULES (MUST ENFORCE)
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   - Passwords are stored HASHED only.
   - No API/UI/log may expose passwords.
   - Admin cannot view or retrieve passwords.
@@ -1810,17 +1810,17 @@ Acceptance:
   - Sends password via email/WhatsApp.
   - Allows token reuse.
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   7) OPTIONAL (NICE TO HAVE, NOT REQUIRED)
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   - Account status badge for admin:
     Invited / Active / Reset Pending
   - Button: "Resend Invite"
   - Auto-login after password creation (optional).
 
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   8) CONSTRAINTS
-  ────────────────────────────────────────
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   - Follow existing auth/session patterns in repo.
   - Reuse existing UI components/styles.
   - Do NOT change unrelated business logic.
@@ -1832,12 +1832,12 @@ Acceptance:
 Remove the remaining global spinner loader on public sales pages (e.g. /[slug]) and rely on skeleton ONLY.
 
 Goal:
-- No circular spinner + “Memuat…” should ever appear on public sales pages.
+- No circular spinner + â€œMemuatâ€¦â€ should ever appear on public sales pages.
 - Only skeleton placeholders are allowed during loading.
 
 Do:
 1) Search and remove/replace ALL occurrences of the spinner loader UI:
-   - text: "Memuat..." / "Memuat…"
+   - text: "Memuat..." / "Memuatâ€¦"
    - role="status"
    - class containing "animate-spin"
 2) Check App Router loading files:
@@ -1850,7 +1850,7 @@ Do:
    - Instead render skeleton inside the normal layout while data is pending.
 
 Acceptance:
-- Opening /dicky on slow network shows skeleton sections, no spinner, no “Memuat…”.
+- Opening /dicky on slow network shows skeleton sections, no spinner, no â€œMemuatâ€¦â€.
 - No changes to business logic, only loading UI.
 
 ### P3.C4 - Bugs Skeleton tidak langsung tampil saat load page sales
@@ -1884,7 +1884,7 @@ Acceptance:
   Fix filtering bugs + performance on car listing filters.
 
   BUG 1 (state reset):
-  - Repro: select brand=Honda, then fuel=Bensin → brand resets to ALL.
+  - Repro: select brand=Honda, then fuel=Bensin â†’ brand resets to ALL.
   - Cause likely: setFilters(newObj) replacing entire state, or query param builder overwriting missing keys.
 
   Fix:
@@ -1904,7 +1904,7 @@ Acceptance:
   3) Avoid unnecessary refetch:
     - If data is already loaded and filters are client-side, filter locally with useMemo:
       const filtered = useMemo(() => applyFilters(items, filters), [items, filters])
-    - If server-side filtering is required, add debounce (200–300ms) before firing fetch, and cancel previous request via AbortController.
+    - If server-side filtering is required, add debounce (200â€“300ms) before firing fetch, and cancel previous request via AbortController.
   4) Prevent re-render storms:
     - Memoize heavy components (CarCard) with React.memo
     - Ensure list key is stable (car.id)
@@ -1959,7 +1959,7 @@ Acceptance:
     - Changing filters does not reset unrelated selections unless they become invalid.
     - No lag when toggling filters on small datasets.
 
-### P3.C7 - Fix “router.replace during render”
+### P3.C7 - Fix â€œrouter.replace during renderâ€
     Fix React error: "Cannot update a component (Router) while rendering a different component (SalesDealerPage)".
 
     Cause:
@@ -2035,16 +2035,16 @@ Acceptance:
 ------------------------------------------------
 
 #### Home / Landing
-- [x] Add explanation of package name (e.g. “Growth”) on Home
+- [x] Add explanation of package name (e.g. â€œGrowthâ€) on Home
 - [ ] Leads from direct WhatsApp should be recorded into dashboard
 - [x] Sales signup flow (Home):
   - Show popup after successful signup submission
   - Popup content:
     - Minimum payment information
-    - Verification time: max 1x24h after clicking “Daftar Sekarang”
+    - Verification time: max 1x24h after clicking â€œDaftar Sekarangâ€
     - Instruction: send payment proof to admin
-    - Custom domain note: “additional + Rp xxxx”
-- [ ] Clarify custom domain pricing (“additional + Rp xxxx”)
+    - Custom domain note: â€œadditional + Rp xxxxâ€
+- [ ] Clarify custom domain pricing (â€œadditional + Rp xxxxâ€)
 - [x] Re-theme Mobil360 to MobilHub-style (navy/blue + red CTA) across Home + Public Sales + Dashboard + add modern icon
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
 - [X] add new menu 'Harga', diklik ke section harga
@@ -2054,12 +2054,12 @@ Acceptance:
 #### Admin Dashboard
 - [x] Fix bug: sales not activated by admin but still accessible via public domain
 - [x] Fix bug: error when admin adds new sales
-- [ ] Show package period information in Admin → Sales Management
+- [ ] Show package period information in Admin â†’ Sales Management
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-redblue.png
 - [x] Add loader page (CSS spinner via `PageLoader`)
 
 #### Sales Dashboard
-- [x] Replace infinity icon with text “Unlimited”
+- [x] Replace infinity icon with text â€œUnlimitedâ€
 - [ ] Allow subdomain format: `namasales.mobil360` (Growth plan)
 - [ ] Clarify Growth plan URL format: `mobil360/nama-sales`
 - [ ] Highlight active package: bold period date + active status icon
@@ -2134,17 +2134,17 @@ Acceptance:
       - `npm run typecheck` dan `npm test`.
   
 
-#### Leads (Sales Follow-up) — Phase 1 (Basic)
+#### Leads (Sales Follow-up) â€” Phase 1 (Basic)
 - [x] Add Lead Status field + UI:
   - Status: NEW, CONTACTED, FOLLOW_UP, DEAL, LOST
   - Default: NEW
   - Editable from leads list/detail (sales dashboard)
-- [x] Add WhatsApp “Contact” button on each lead:
+- [x] Add WhatsApp â€œContactâ€ button on each lead:
   - Opens WA with prefilled template message (name + context)
   - After click, auto-update status to CONTACTED and set lastContactedAt = now
-- [x] Add “Last contacted” timestamp:
+- [x] Add â€œLast contactedâ€ timestamp:
   - Store lastContactedAt
-  - Show in leads list (e.g., “Last contacted: 2h ago”)
+  - Show in leads list (e.g., â€œLast contacted: 2h agoâ€)
 - [x] Add basic filters for sales:
   - Filter by status (NEW/CONTACTED/FOLLOW_UP/DEAL/LOST)
   - Sort by newest and by oldest (createdAt)
@@ -2154,7 +2154,7 @@ Notes:
 
 #### Public Sales Page
 - [x] Fix unit status not syncing with backend on sales card/profile
-- [x] Improve CTA text: “Hubungi langsung, silakan hubungi nomor di bawah”
+- [x] Improve CTA text: â€œHubungi langsung, silakan hubungi nomor di bawahâ€
 - [x] Change color text menu name like (Profil dll) to white and hover red (red like existing theme)
 - [x] Change logo and use this R:\RDPA\Ryzens-hub\mobil360\public\img\logo-white.png
 - [x] Add loader page (CSS spinner via `PageLoader`)
@@ -2221,7 +2221,7 @@ Notes:
       - right sticky card: WhatsApp + Call + "Kirim pesan" button
       - "Kirim pesan" opens modal (or right-side panel), not a full tall form above listing
     2) Listing is main content directly under top area:
-      - grid 2–3 columns
+      - grid 2â€“3 columns
       - filters row above grid
     3) Promo/Testimoni below listing (can be side-by-side sections), not above.
 
@@ -2259,8 +2259,8 @@ Notes:
 
       B) 3-column main layout:
       LEFT (sidebar, fixed width):
-      - “Lokasi” card: city + address + google maps link (if address exists)
-      - Contact card: WhatsApp (primary), Call (secondary), “Kirim pesan” (opens modal)
+      - â€œLokasiâ€ card: city + address + google maps link (if address exists)
+      - Contact card: WhatsApp (primary), Call (secondary), â€œKirim pesanâ€ (opens modal)
       - Optional: badges/plan (small)
 
       CENTER (main):
@@ -2269,9 +2269,9 @@ Notes:
         - Model dropdown/chips (optional if data exists)
         - Sort dropdown (Terbaru / Harga rendah / Harga tinggi)
       - Listings grid:
-        - 3 columns cards (responsive 2–3)
+        - 3 columns cards (responsive 2â€“3)
         - Card shows: main photo, price, title (year+brand+model), condition, km, transmission
-        - Card CTA: “Kontak” + “WhatsApp”
+        - Card CTA: â€œKontakâ€ + â€œWhatsAppâ€
         - Favorite/Save icon optional
 
       RIGHT (optional narrow or hidden):
@@ -2287,15 +2287,15 @@ Notes:
       FUNCTIONAL REQUIREMENTS
       - Listings must be above-the-fold (at least 1 card visible without scroll on common mobile).
       - Filters/sort are client-side (based on initial list) unless server already supports query params.
-      - “Kontak/WhatsApp” buttons:
+      - â€œKontak/WhatsAppâ€ buttons:
         - WhatsApp opens wa.me with sales phone and optional prefilled text
-        - Message opens form; if opened from a listing card, auto-fill “Minat mobil”
+        - Message opens form; if opened from a listing card, auto-fill â€œMinat mobilâ€
       - Remove duplicated contact forms/sections; keep only ONE message form (modal/drawer).
 
       CONSTRAINTS
       - Use Mobil360 Tailwind theme/components (cards/buttons).
       - No schema changes, no new external APIs.
-      - Avoid hydration issues: don’t render relative time via Date.now() on SSR unless snapshot.
+      - Avoid hydration issues: donâ€™t render relative time via Date.now() on SSR unless snapshot.
 
       DELIVER
       - Files changed
@@ -2527,7 +2527,7 @@ Notes:
 
     CRUD Mobil / update lead (jika ada)
 
-    Success contoh: “Berhasil disimpan”
+    Success contoh: â€œBerhasil disimpanâ€
 
     Error: tampilkan message backend atau fallback.
 
@@ -2573,7 +2573,7 @@ Notes:
 
     Export Button
 
-    Ubah teks: “Export” → “Export Lead”
+    Ubah teks: â€œExportâ€ â†’ â€œExport Leadâ€
 
     Beri warna (primary / accent, mis. hijau atau merah tema MobilHub)
 
@@ -2597,13 +2597,13 @@ Notes:
 
     Implement now.
 
-### [x] P3.3.3 - Sales page ↔ Instant Nav + Fix Back to Sales URL
+### [x] P3.3.3 - Sales page â†” Instant Nav + Fix Back to Sales URL
     Project: MobilHub (Next.js + React)
     Scope: perf & routing only, jangan ubah business logic/API.
 
     Goal
 
-    Navigasi sales page ↔ detail mobil terasa instant (no loading) dan tombol “Kembali ke profil sales” mengarah ke URL yang benar.
+    Navigasi sales page â†” detail mobil terasa instant (no loading) dan tombol â€œKembali ke profil salesâ€ mengarah ke URL yang benar.
 
     Tasks
 
@@ -2619,7 +2619,7 @@ Notes:
 
     Set:
 
-    staleTime 2–5 menit
+    staleTime 2â€“5 menit
 
     keepPreviousData: true
 
@@ -2631,9 +2631,9 @@ Notes:
 
     Simpan & restore scrollY listing via sessionStorage.
 
-    Fix URL “Kembali ke profil sales”
+    Fix URL â€œKembali ke profil salesâ€
 
-    Di halaman detail mobil, tombol “Kembali ke profil sales” HARUS menuju root sales domain, bukan append slug ganda.
+    Di halaman detail mobil, tombol â€œKembali ke profil salesâ€ HARUS menuju root sales domain, bukan append slug ganda.
 
     Pastikan href = / (root), bukan /${salesSlug}.
 
@@ -2655,9 +2655,9 @@ Notes:
 
     Cara test:
 
-    Sales → Detail → Back (tanpa loading)
+    Sales â†’ Detail â†’ Back (tanpa loading)
 
-    Detail → Kembali ke profil sales → ke root domain
+    Detail â†’ Kembali ke profil sales â†’ ke root domain
 
     Implement now.
 
@@ -2698,9 +2698,9 @@ Notes:
 
     Bell icon top-right + badge = unreadCount
 
-    Subscribe SSE on mount; fallback polling /api/notifications/unread-count tiap 15–30s jika SSE fail
+    Subscribe SSE on mount; fallback polling /api/notifications/unread-count tiap 15â€“30s jika SSE fail
 
-    Dropdown list latest notif (20) + “Mark all read” + mark per item (PATCH set readAt)
+    Dropdown list latest notif (20) + â€œMark all readâ€ + mark per item (PATCH set readAt)
 
     Web Push (idle notif)
 
@@ -2716,7 +2716,7 @@ Notes:
 
     UX rules
 
-    Don’t block redirect WA: use navigator.sendBeacon or fire-and-forget fetch with timeout <= 300ms, then proceed to wa.me.
+    Donâ€™t block redirect WA: use navigator.sendBeacon or fire-and-forget fetch with timeout <= 300ms, then proceed to wa.me.
 
     Dedup: prevent multiple leads from rapid double click (server rate limit per ip+sales+car within ~10s).
 
@@ -2726,16 +2726,16 @@ Notes:
 
     Manual test:
 
-    Click WA button → lead created + bell badge increments
+    Click WA button â†’ lead created + bell badge increments
 
-    Open dashboard in another tab/device → realtime badge updates
+    Open dashboard in another tab/device â†’ realtime badge updates
 
-    Enable push, close tab, trigger lead → push notif appears, click opens leads page
+    Enable push, close tab, trigger lead â†’ push notif appears, click opens leads page
 
     Implement now.
 
 ### [x] P3.3.5 - Fix iOS PWA support detection + SW register
-    Fix “browser tidak mendukung notifikasi” false-negative on iOS Safari PWA.
+    Fix â€œbrowser tidak mendukung notifikasiâ€ false-negative on iOS Safari PWA.
 
     Update support check:
 
@@ -2745,9 +2745,9 @@ Notes:
 
     Logic:
 
-    If !hasApis => show “Browser tidak mendukung”
+    If !hasApis => show â€œBrowser tidak mendukungâ€
 
-    Else if iOS && !isStandalone => show “iPhone: Add to Home Screen lalu buka dari ikon”
+    Else if iOS && !isStandalone => show â€œiPhone: Add to Home Screen lalu buka dari ikonâ€
 
     Else allow enable push flow.
 
@@ -2761,7 +2761,7 @@ Notes:
 
     Add debug log (dev only) printing hasApis/isStandalone values.
 
-    Don’t change non-iOS behavior.
+    Donâ€™t change non-iOS behavior.
 
 ### [] P3.3.6 - Debug hasApis di iOS
     In notifications-bell.tsx, when !hasApis, show small debug text (dev only) listing which APIs missing:
@@ -2780,11 +2780,11 @@ Notes:
 
     and await navigator.serviceWorker.ready success/fail.
 
-    Don’t affect prod UI (guard with process.env.NODE_ENV !== 'production').
+    Donâ€™t affect prod UI (guard with process.env.NODE_ENV !== 'production').
 
     Dengan itu kamu bakal langsung tau: yang hilang PushManager atau serviceWorker atau Notification.
 
-### [x] P3.3.7 - MOBILHUB — SUPER NGEBUT PERFORMANCE PATCH (MOBILE-FIRST)
+### [x] P3.3.7 - MOBILHUB â€” SUPER NGEBUT PERFORMANCE PATCH (MOBILE-FIRST)
     Goal: Make public sales page + car detail feel INSTANT on first load.
     Target (mobile):
     - LCP < 2.5s, Speed Index < 4s, Performance > 90
@@ -2879,7 +2879,7 @@ Notes:
 
     LCP drops below 2.5s on mobile.
 
-    3) Kill “legacy JS” + reduce main-thread work
+    3) Kill â€œlegacy JSâ€ + reduce main-thread work
     Problem
     Too much JS loaded above-the-fold.
 
@@ -2905,7 +2905,7 @@ Notes:
 
     Acceptance:
 
-    Total JS reduced and Lighthouse “Reduce unused JS” improves.
+    Total JS reduced and Lighthouse â€œReduce unused JSâ€ improves.
 
     No hydration errors.
 
@@ -2921,7 +2921,7 @@ Notes:
 
     Acceptance:
 
-    Lighthouse “image elements do not have explicit width/height” must be resolved.
+    Lighthouse â€œimage elements do not have explicit width/heightâ€ must be resolved.
 
     5) Skeleton must match final layout (perceived speed)
     Tasks
@@ -2929,7 +2929,7 @@ Notes:
 
     number of lines, card height, image ratio, spacing
 
-    Use the SAME grid layout and spacing so when data arrives it doesn’t reflow.
+    Use the SAME grid layout and spacing so when data arrives it doesnâ€™t reflow.
 
     Acceptance:
 
@@ -2941,7 +2941,7 @@ Notes:
 
     dns-prefetch and preconnect to image CDN / API host if external
 
-    Preload the LCP image if it’s known:
+    Preload the LCP image if itâ€™s known:
 
     <link rel="preload" as="image" href="...">
 
@@ -3058,7 +3058,7 @@ Notes:
       Output:
       - Diff + files changed + manual verify steps (open 2 car detail pages: one with date, one without).
 
-### [x] P3.3.10 - MOBILHUB — DASHBOARD ZERO-LOADING ARCHITECTURE (EXTREME PERFORMANCE)
+### [x] P3.3.10 - MOBILHUB â€” DASHBOARD ZERO-LOADING ARCHITECTURE (EXTREME PERFORMANCE)
     MISSION:
     Dashboard (Sales + Admin) must feel INSTANT.
     User perception: NO loading, NO spinner, NO blank state.
@@ -3080,11 +3080,11 @@ Notes:
     ---
 
     ## 0) GOLDEN RULE (MANDATORY)
-    🚫 SSR MUST NEVER WAIT FOR DATA  
-    ✅ SSR = UI shell + skeleton only  
-    ✅ ALL real data = cached + prefetched + hydrated
+    ðŸš« SSR MUST NEVER WAIT FOR DATA  
+    âœ… SSR = UI shell + skeleton only  
+    âœ… ALL real data = cached + prefetched + hydrated
 
-    If any server component awaits Prisma/fetch → FIX IT.
+    If any server component awaits Prisma/fetch â†’ FIX IT.
 
     ---
 
@@ -3149,7 +3149,7 @@ Notes:
 
     MUST use cache or revalidate
 
-    Stats: revalidate 30–60s
+    Stats: revalidate 30â€“60s
 
     Tables: revalidate 30s
 
@@ -3169,7 +3169,7 @@ Notes:
 
     Acceptance:
 
-    Reload dashboard → data already there.
+    Reload dashboard â†’ data already there.
 
     No refetch storm.
 
@@ -3192,7 +3192,7 @@ Notes:
 
     Acceptance:
 
-    User never waits for data they’re about to open.
+    User never waits for data theyâ€™re about to open.
 
     5) HEAVY COMPONENT ISOLATION
     Rules:
@@ -3286,7 +3286,7 @@ Notes:
 
     Skeleton must look like final content.
 
-    Avoid spinners — use shimmer skeletons only.
+    Avoid spinners â€” use shimmer skeletons only.
 
     Never block interaction.
 
@@ -3326,7 +3326,7 @@ Notes:
     - Open `/dashboard` with slow network: skeleton appears instantly, data hydrates later.
     - Click all dashboard sidebar menus: no blank/white flash; skeleton+cached data reused.
     - Create/update/delete cars/promos/testimonials + edit profile: returns to list without full refresh; data updates via cache invalidation.
-    If user ever sees a blank screen or spinner → FAILED.
+    If user ever sees a blank screen or spinner â†’ FAILED.
 
 ### [x] P3.3.11 - Fix GLOBAL: all dashboard Edit pages stuck on skeleton / not opening data
     Goal:
@@ -3461,7 +3461,7 @@ Notes:
 
     ## E) Caching for API/routes (biggest win)
     1) For dashboard API endpoints:
-    - Stats: revalidate 30–60s
+    - Stats: revalidate 30â€“60s
     - Lists: revalidate 30s
     2) Avoid refetch storms:
     - dedupe requests
@@ -3722,10 +3722,199 @@ Notes:
     - `npm test`
     - `npm run build`
 
+### [x] P3.3.15 - MOBILE UI BUGFIX PACK (9 ITEMS)
 
-### P4 — Docs / Ops
+    Rules:
+    - Jangan ubah desain besar / style card (kecuali spacing yang diminta).
+    - Fokus mobile-first, desktop tidak boleh rusak.
+    - Pastikan tidak ada horizontal overflow (kecuali scroller yang memang boleh).
+
+    ---
+
+    ## 1) (Image 1) Tombol kiri/kanan di HP (gallery)
+    Add prev/next buttons overlay on mobile same like desktop:
+    - Show on mobile (>=sm? but also base) with proper z-index.
+    - Tap areas large (44px min), accessible.
+    Acceptance: di HP ada tombol kiri/kanan untuk foto utama.
+
+    ---
+
+    ## 2) (Image 2) Section jadi 3 kolom
+    Ubah grid pada section tersebut jadi 3 kolom di mobile:
+    - `grid grid-cols-3 gap-?`
+    - Jaga wrap & tidak overflow.
+    Acceptance: elemen tampil 3 kolom rapi di HP.
+
+    ---
+
+    ## 3) (Image 3) WhatsApp tidak bisa chat (format nomor)
+    Implement normalize phone -> E.164 +62:
+    - Remove spaces, dashes, parentheses.
+    - If starts with "0" => replace with "62"
+    - If starts with "+62" => keep
+    - If starts with "62" => keep
+    - Build WA link: `https://wa.me/{number}` (digits only, no "+")
+    Acceptance: klik WhatsApp selalu membuka chat valid.
+
+    ---
+
+    ## 4) (Image 4) Foto besar bisa swipe kiri/kanan
+    Enable touch swipe on main image viewer:
+    - Add pointer/touch handlers OR use lightweight swipe lib.
+    - Support:
+      - swipe left => next
+      - swipe right => prev
+    - Prevent vertical scroll lock unless horizontal gesture detected.
+    Acceptance: swipe foto besar bekerja halus di HP.
+
+    ---
+
+    ## 5) (Image 5) Detail page: sticky bottom menu + header sama seperti sales page
+    On car detail page (mobile):
+    - Add same header/nav as sales page (sections: Profil, Lihat Mobil, Promo & Testimoni, Kontak) if relevant.
+    - Add sticky bottom action bar (WhatsApp/Telepon/Pesan) like sales page.
+    - Ensure sticky bar doesn't cover content (add bottom padding).
+    Acceptance: detail page punya header + sticky bottom bar konsisten.
+
+    ---
+
+    ## 6) (Image 6) Spacing harga lebih mepet (tanpa ubah style card)
+    Only reduce vertical gap between title/model and price block:
+    - Adjust margins/padding ONLY around price area.
+    - Do not change font sizes or colors.
+    Acceptance: jarak price lebih rapat, card style sama.
+
+    ---
+
+    ## 7) (Image 7) Font size "Jakarta" kebesaran
+    Set city/location text to same typography scale as other metadata:
+    - Use same class as line below (dealership).
+    Acceptance: "Jakarta" tidak lebih besar dari teks lainnya.
+
+    ---
+
+    ## 8) (Image 8) Filter tidak konsisten (filter atas balik ke Semua)
+    Fix state sync bug between filters + URL:
+    Likely: updateFilters triggers router replace and rehydrates default values.
+
+    Tasks:
+    - Make filters single source of truth:
+      Option A: state -> URL (debounced) and never overwrite state from URL unless first mount.
+      Option B: URL -> state but only when URL changes externally, not during internal setState loop.
+    - Ensure changing filter C does NOT reset filter A/B.
+    - Add guard to prevent infinite sync:
+      - compare next vs current before pushing
+      - useRef flag `isSyncingRef` to avoid feedback loop
+    Acceptance: ubah filter manapun tidak mereset filter lain, konsisten.
+
+    ---
+
+    ## 9) (Image 9) Rotate HP layout tidak 100%
+    Fix responsive + viewport handling on orientation change:
+    - Ensure main containers use `w-full min-w-0`
+    - Avoid fixed widths based on initial `window.innerWidth`.
+    - If using JS to measure width, add listener for `resize/orientationchange` and update state.
+    - Ensure horizontal overflow hidden at page root, but allow intended scrollers.
+    Acceptance: setelah rotate, layout tetap full width dan rapi (tidak kepotong/zoom aneh).
+
+### [x] P3.3.16 - MOBILE ONLY FIXES (3 items) â€” do not affect desktop
+
+    Rules:
+    - Apply changes ONLY for mobile breakpoints (<= md).
+    - Desktop behavior must remain unchanged.
+    - No new heavy deps. Keep performance.
+
+    ---
+
+    ## 1) Detail page: Image MODAL must swipe left/right (NO icons)
+    Current issue:
+    Codex added left/right icons on main image. Thatâ€™s NOT desired.
+
+    Requirement:
+    - When user taps main image -> opens modal/lightbox.
+    - Inside modal: user can swipe left/right on the big image to navigate.
+    - NO left/right arrow icons in the modal (hide them on mobile).
+    - Keep thumbnails strip if already exists.
+
+    Tasks:
+    1) Remove/disable arrow icons in the modal on mobile (CSS `hidden md:block` or conditional render).
+    2) Add touch swipe handlers on the modal main image:
+    - swipe left => next image
+    - swipe right => prev image
+    - must not block vertical scroll unless horizontal gesture detected
+    - support pointer events (touch + mouse)
+    3) Ensure tapping still closes/uses existing close button; no UX regression.
+
+    Acceptance:
+    - Mobile modal: swipe works, no arrow icons visible.
+    - Desktop modal: existing arrows remain (if any).
+
+    ---
+
+    ## 2) Detail page: Quick specs row (Kondisi, Tahun, etc) needs left/right buttons on mobile (like desktop)
+    Context:
+    The horizontal quick specs row (chips/cards: Kondisi, Tahun, dll) on mobile should have visible left/right buttons (like desktop).
+
+    Tasks:
+    1) Identify the quick specs horizontal scroller section on car detail page.
+    2) On mobile ONLY:
+    - show small left/right overlay buttons to scroll the row container.
+    - Clicking buttons scrolls container by ~70% width (smooth).
+    - Buttons auto-hide/disable at edges (optional but preferred).
+    3) Keep touch horizontal scroll still working.
+
+    Acceptance:
+    - Mobile: quick specs row shows left/right buttons and scrolls.
+    - Desktop unchanged.
+
+    ---
+
+    ## 3) Sales public page: Landscape (rotate) filter section not responsive
+    Issue:
+    On mobile landscape, filter controls overflow / not 100% width / layout breaks.
+
+    Tasks:
+    1) Fix filter layout to be responsive in landscape:
+    - Ensure container uses `w-full min-w-0`
+    - Avoid fixed widths based on portrait
+    - Use responsive grid:
+      - portrait: 2 cols (or current)
+      - landscape: 2â€“4 cols depending width (use CSS grid auto-fit/minmax)
+    Example:
+    `grid grid-cols-2 md:grid-cols-4 gap-3`
+    OR
+    `grid [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]`
+    2) Ensure no horizontal page overflow:
+    - page wrapper `overflow-x-hidden`
+    - filter controls `min-w-0` so they shrink properly
+    3) If any JS measures width once, update on `resize/orientationchange`.
+
+    Acceptance:
+    - Rotate to landscape on mobile: filter section fills width and stays aligned, no clipping/overflow.
+
+    ---
+
+    Output:
+    - Diff + list files changed
+    - Manual verify steps:
+      - open detail -> tap image -> modal swipe works (no arrows)
+      - quick specs row shows arrows + scroll
+      - open sales public page -> rotate landscape -> filter responsive
+
+    Done:
+    - Mobile modal: swipe left/right works; arrow icons hidden on <=md (desktop arrows remain).
+    - Mobile quick specs row: left/right buttons overlay for the horizontal scroller (desktop unchanged).
+    - Mobile landscape sales filters: responsive auto-fit grid on <=md; desktop layout stays lg+. 
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+
+### P4 â€” Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)
-- [ ] Add Operations runbook (incident: “lemot”, error spikes, DB issues)
+- [ ] Add Operations runbook (incident: â€œlemotâ€, error spikes, DB issues)
 - [ ] Add Architecture overview (routes/modules/data)
 
 ---
@@ -3743,7 +3932,7 @@ A task is DONE only if:
 - 2025-12-14: Completed P0 Security baseline (invite, CSRF global, shared rate-limit, env validation, CSP)
 - 2025-12-14: Added P3 Product Improvements from founder notes (Home/Admin/Sales/Public)
 - 2025-12-14: P1.1 monitoring added (API `x-request-id` + `server-timing`, Vercel Analytics + Speed Insights)
-- 2025-12-14: P3 quick fixes (Home package explanation + signup popup + tagline, admin add-sales error, unpaid sales hidden on public page, dashboard “Unlimited”, public CTA copy)
+- 2025-12-14: P3 quick fixes (Home package explanation + signup popup + tagline, admin add-sales error, unpaid sales hidden on public page, dashboard â€œUnlimitedâ€, public CTA copy)
 - 2025-12-14: Leads follow-up Phase 1 (lead status + lastContactedAt, WhatsApp contact action, filters/sort)
 - 2025-12-14: Fixed public unit availability sync (show only isAvailable cars on home/profile + revalidate paths on car mutations)
 - 2025-12-14: Formatted OTR price input with thousand separators (dashboard car form)
@@ -3772,7 +3961,7 @@ A task is DONE only if:
 - 2025-12-20: Refactored public sales page to dealer-style layout (Mobil123-inspired structure) with sidebar lead form, client-side filters, and mobile sticky CTAs.
 - 2025-12-20: Fixed edit mobil image update transaction error by increasing Prisma interactive transaction timeout on `/api/cars/[id]`.
 - 2025-12-20: Added global favicon for all pages (home/dashboard/public) via `app/layout.tsx`.
-- 2025-12-20: Global branding refactor (Mobil360 → MobilHub, mobil360.web.id → mobilhub.id) without changing Supabase bucket config.
+- 2025-12-20: Global branding refactor (Mobil360 â†’ MobilHub, mobil360.web.id â†’ mobilhub.id) without changing Supabase bucket config.
 - 2025-12-22: P0 Sales Dashboard: open public profile in new tab + add sidebar icons.
 - 2025-12-22: P0 Public Sales Page: desktop layout adjustments (header/stats/listing/form), move CTAs into car card, add navy+red gradient background, remove duplicate "Hubungi langsung" section.
 - 2025-12-22: P0.1 Public Sales Page: header message popup, listing card unification, promo full width, testimonial+form split, floating WhatsApp, footer powered-by logo, dummy testimonial avatar.
@@ -3800,7 +3989,8 @@ A task is DONE only if:
 - 2025-12-29: P3.3.12 mobile dashboard perf/stuck fixes (retry 401 once, list pages show error+retry instead of infinite skeleton, touch prefetch on sidebar, prefetch car detail on Edit tap).
 - 2025-12-29: P3.3.13 dashboard perf hotfix (remove webpush/SW/permission, lightweight bell badge via unread leads count, optimize detail APIs to reduce DB roundtrips).
 - 2025-12-29: P3.3.14 leads badge clear + leads table status column width (mark seen endpoint + optimistic clear, prevent clipped status/action columns).
+- 2025-12-29: P3.3.15 mobile UI bugfix pack (gallery arrows+swipe, WA phone normalize, filter sync fix, car detail header+sticky actions, rotate width snap, spacing tweaks).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.
-- Navigate Dashboard pages (e.g. `/dashboard/cars` ⇄ `/dashboard/leads`) and confirm loader appears on route transitions when data is loading.
+- Navigate Dashboard pages (e.g. `/dashboard/cars` â‡„ `/dashboard/leads`) and confirm loader appears on route transitions when data is loading.

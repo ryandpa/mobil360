@@ -392,12 +392,12 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-slate-700">CATATAN PENJUAL (opsional)</label>
+        <label className="text-sm font-medium text-slate-700">CATATAN (opsional)</label>
         <Textarea
           rows={4}
           value={form.sellerNotes}
           onChange={(e) => setForm({ ...form, sellerNotes: e.target.value })}
-          placeholder="Catatan penjual, highlight kondisi unit, atau informasi penting."
+          placeholder="Catatan, highlight kondisi unit, atau informasi penting."
         />
       </div>
 

@@ -6,6 +6,7 @@ import Button from "../ui/button";
 import CarCard, { type CarWithImages } from "../sales/car-card";
 import { cn } from "../../lib/utils";
 import WhatsAppTrackedLink from "./whatsapp-tracked-link";
+import { normalizePhoneToWaDigits } from "../../lib/phone";
 
 type SalesSummary = {
   id: number;
@@ -92,7 +93,8 @@ export default function SalesAboveFold({
     setDrawerOpen(true);
   };
 
-  const waHref = sales.whatsapp ? `https://wa.me/${sales.whatsapp}?text=${whatsappMessage}` : null;
+  const waDigits = normalizePhoneToWaDigits(sales.whatsapp);
+  const waHref = waDigits ? `https://wa.me/${waDigits}?text=${whatsappMessage}` : null;
   const callHref = sales.phone ? `tel:${sales.phone}` : null;
 
   return (

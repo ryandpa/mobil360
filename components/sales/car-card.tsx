@@ -109,9 +109,9 @@ function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: 
   })();
 
   return (
-    <div className="flex-1 space-y-1 px-3 py-2 sm:px-4 sm:py-3">
+    <div className="flex-1 space-y-1 px-3 pt-1 pb-2 sm:px-4 sm:py-3">
       <p className="hidden text-xs uppercase tracking-wide text-slate-500 sm:block">{car.brand} | {car.model} | {car.year}</p>
-      <p className="text-sm font-semibold text-blue-700 sm:text-base">{formatCurrencyIDR(car.priceOtr)} (harga cash)</p>
+      <p className="text-sm font-semibold text-slate-700 sm:text-base">{formatCurrencyIDR(car.priceOtr)}</p>
       {chips.length ? (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {chips.map((c) => (
@@ -146,7 +146,7 @@ function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: 
 
 function CarTitle({ car }: { car: CarWithImages }) {
   return (
-    <div className="space-y-0.5 px-3 py-2 sm:px-4 sm:py-3">
+    <div className="space-y-0.5 px-3 pt-2 pb-1.5 sm:px-4 sm:py-3">
       <p className="line-clamp-2 text-[13px] font-semibold text-slate-900 sm:text-lg">
         {car.year} {car.brand} {car.name} {car.model}
       </p>
