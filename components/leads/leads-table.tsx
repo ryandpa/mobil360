@@ -74,6 +74,10 @@ export default function LeadsTable({ initialLeads, highlightLeadId }: { initialL
   }, []);
 
   useEffect(() => {
+    setLeads(initialLeads);
+  }, [initialLeads]);
+
+  useEffect(() => {
     if (!hydrated) return;
     if (!highlightLeadId) return;
     const el = document.getElementById(`lead-${highlightLeadId}`);

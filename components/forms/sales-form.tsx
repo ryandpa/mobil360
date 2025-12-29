@@ -8,6 +8,7 @@ import { profileSchema, salesSlugSchema } from "../../lib/validation";
 import { z } from "zod";
 import ImageUpload from "./image-upload";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { invalidateDashboardCache } from "../dashboard/data-cache";
 
 const salesCreateSchema = profileSchema.extend({
   email: z.string().email(),
@@ -62,6 +63,7 @@ export default function SalesForm() {
       setInviteUrl(json?.inviteUrl ?? null);
       setExpiresAt(json?.expiresAt || null);
       setStatus("success");
+      invalidateDashboardCache(["dash:sales:list", "dash:sales:unpaid"]);
       setForm({
         name: "",
         phone: "",

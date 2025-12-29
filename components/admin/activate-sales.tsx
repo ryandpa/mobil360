@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "../ui/button";
 import Input from "../ui/input";
 import { useCsrfToken } from "../lib/use-csrf-token";
+import { invalidateDashboardCache } from "../dashboard/data-cache";
 
 type Props = {
   salesId: number;
@@ -39,6 +40,7 @@ export default function ActivateSales({ salesId, email, defaultPlan }: Props) {
       setInviteUrl(json.inviteUrl);
       setExpiresAt(json.expiresAt || null);
       setStatus("success");
+      invalidateDashboardCache(["dash:sales:unpaid", "dash:sales:", "dash:sales:list"]);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       setStatus("error");

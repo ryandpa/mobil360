@@ -14,6 +14,7 @@ import { useCsrfToken } from "../lib/use-csrf-token";
 import { Powertrain, VehicleCondition } from "@prisma/client";
 import { normalizePowertrain, normalizeVehicleCondition } from "../../lib/car-enums";
 import { useToast } from "../ui/toast";
+import { invalidateDashboardCache } from "../dashboard/data-cache";
 
 type CarImageItem = {
   id?: number;
@@ -230,7 +231,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       }
       toast.success("Berhasil disimpan");
       router.push("/dashboard/cars");
-      router.refresh();
+      invalidateDashboardCache(["dash:cars:list", "dash:car:", "dash:stats"]);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       setStatus("error");

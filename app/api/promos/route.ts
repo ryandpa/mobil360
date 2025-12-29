@@ -16,7 +16,10 @@ export async function GET(req: Request) {
     where: session.user.role === "admin" ? {} : { salesId: session.user.salesId || -1 },
     orderBy: { createdAt: "desc" }
   });
-  return api.json(promos);
+  return api.json(promos, {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+  });
 }
 
 export async function POST(req: Request) {

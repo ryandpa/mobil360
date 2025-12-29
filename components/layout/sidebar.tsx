@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { dashboardNav } from "../../lib/constants";
 import { cn } from "../../lib/utils";
+import { prefetchJson } from "../dashboard/data-cache";
 
 function NavIcon({ name }: { name?: string }) {
   const className = "h-4 w-4 text-slate-500 group-hover:text-slate-700";
@@ -71,6 +72,7 @@ function NavIcon({ name }: { name?: string }) {
 
 export default function Sidebar({ role }: { role?: string | null }) {
   const pathname = usePathname();
+  const router = useRouter();
 
   const filteredNav = dashboardNav.filter((item) => {
     if (item.adminOnly && role !== "admin") return false;
@@ -79,6 +81,17 @@ export default function Sidebar({ role }: { role?: string | null }) {
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
+
+  const prefetchForHref = (href: string) => {
+    router.prefetch(href);
+    if (href === "/dashboard") void prefetchJson("dash:stats", "/api/dashboard/stats");
+    if (href === "/dashboard/cars") void prefetchJson("dash:cars:list", "/api/cars");
+    if (href === "/dashboard/leads") void prefetchJson("dash:leads:list", "/api/leads");
+    if (href === "/dashboard/promos") void prefetchJson("dash:promos:list", "/api/promos");
+    if (href === "/dashboard/testimonials") void prefetchJson("dash:testimonials:list", "/api/testimonials");
+    if (href === "/dashboard/profile") void prefetchJson("dash:me", "/api/me");
+    if (href === "/dashboard/sales") void prefetchJson("dash:sales:list", "/api/sales");
+  };
 
   return (
     <>
@@ -89,6 +102,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
             <Link
               key={item.href}
               href={item.href as any}
+              onMouseEnter={() => prefetchForHref(item.href)}
               className={cn(
                 "shrink-0 inline-flex items-center rounded-full px-3 py-1.5 font-medium transition",
                 isActive(item.href)
@@ -121,6 +135,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
                 <Link
                   key={item.href}
                   href={item.href as any}
+                  onMouseEnter={() => prefetchForHref(item.href)}
                   className={cn(
                     "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
                     active

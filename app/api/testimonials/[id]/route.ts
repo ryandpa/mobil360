@@ -18,6 +18,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const api = createApiResponder(req);
+  const session = await getServerSession(authOptions);
   const { id } = await context.params;
   const numericId = Number(id);
 
@@ -25,9 +26,16 @@ export async function GET(
     return api.json({ error: "Invalid id" }, { status: 400 });
   }
 
+  if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
+  const allowed = await ownsTestimonial(numericId, session.user.salesId, session.user.role === "admin" || session.user.role === "owner");
+  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
+
   const testimonial = await prisma.testimonial.findUnique({ where: { id: numericId } });
   if (!testimonial) return api.json({ error: "Not found" }, { status: 404 });
-  return api.json(testimonial);
+  return api.json(testimonial, {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+  });
 }
 
 export async function PATCH(

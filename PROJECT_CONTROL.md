@@ -3058,6 +3058,333 @@ Notes:
       Output:
       - Diff + files changed + manual verify steps (open 2 car detail pages: one with date, one without).
 
+### [x] P3.3.10 - MOBILHUB — DASHBOARD ZERO-LOADING ARCHITECTURE (EXTREME PERFORMANCE)
+    MISSION:
+    Dashboard (Sales + Admin) must feel INSTANT.
+    User perception: NO loading, NO spinner, NO blank state.
+    Data may arrive later, but UI must appear immediately.
+
+    Hard Targets:
+    - First Paint < 500ms
+    - Route change feels instant
+    - Zero blocking SSR
+    - Zero runtime crash
+    - Mobile & desktop equally fast
+
+    NON-NEGOTIABLE RULES:
+    - Do NOT change business logic.
+    - Do NOT change DB schema.
+    - UI look must remain identical.
+    - Only rendering, caching, prefetching, and scheduling allowed.
+
+    ---
+
+    ## 0) GOLDEN RULE (MANDATORY)
+    🚫 SSR MUST NEVER WAIT FOR DATA  
+    ✅ SSR = UI shell + skeleton only  
+    ✅ ALL real data = cached + prefetched + hydrated
+
+    If any server component awaits Prisma/fetch → FIX IT.
+
+    ---
+
+    ## 1) DASHBOARD FAST SHELL (CORE)
+    Refactor ALL dashboard pages into:
+
+    A) Server Shell (instant):
+    - Sidebar
+    - Topbar
+    - Page layout
+    - Cards placeholders
+    - Table skeletons
+
+    B) Client Hydration:
+    - Stats
+    - Tables
+    - Charts
+    - Detail panels
+
+    Tasks:
+    1. Server components must NOT await:
+      - Prisma
+      - fetch
+      - auth-dependent heavy data
+    2. Replace loaders with skeletons matching final layout.
+    3. Skeleton must be rendered on FIRST paint.
+
+    Acceptance:
+    - Dashboard visible instantly even on slow network.
+
+    ---
+
+    ## 2) ZERO-LOADING NAVIGATION (CRITICAL)
+    Goal: Clicking menu feels like SPA with memory cache.
+
+    Tasks:
+    1. Prefetch ALL dashboard routes on idle:
+    ```ts
+    router.prefetch("/dashboard/cars")
+    router.prefetch("/dashboard/leads")
+    router.prefetch("/dashboard/settings")
+    Prefetch data in background AFTER first paint:
+
+    Use requestIdleCallback / useEffect
+
+    Store result in cache (SWR / React Query)
+
+    On route change:
+
+    NEVER show spinner
+
+    Reuse cached skeleton + data
+
+    Acceptance:
+
+    Sidebar click feels instant (no white flash, no loader).
+
+    3) AGGRESSIVE DATA CACHING (NO MERCY)
+    Tasks:
+
+    All dashboard APIs:
+
+    MUST use cache or revalidate
+
+    Stats: revalidate 30–60s
+
+    Tables: revalidate 30s
+
+    Key cache by:
+
+    userId
+
+    role
+
+    page + filter
+
+    On mutation (create/update/delete):
+
+    Optimistically update UI
+
+    Revalidate in background
+
+    Acceptance:
+
+    Reload dashboard → data already there.
+
+    No refetch storm.
+
+    4) PREFETCH DATA BEFORE USER NEEDS IT
+    Tasks:
+
+    When dashboard loads:
+
+    Prefetch:
+
+    cars list
+
+    leads list
+
+    stats
+
+    When hovering sidebar item:
+
+    Prefetch that page data.
+
+    Acceptance:
+
+    User never waits for data they’re about to open.
+
+    5) HEAVY COMPONENT ISOLATION
+    Rules:
+
+    Charts, analytics, large tables MUST NOT block render.
+
+    Tasks:
+
+    ts
+    Copy code
+    dynamic(() => import("./Chart"), { ssr: false })
+    Apply to:
+
+    Charts
+
+    Analytics widgets
+
+    Any table > 20 rows with complex cells
+
+    Acceptance:
+
+    Main thread never blocked at load.
+
+    6) IMAGE & ASSET HARD RULES
+    Tasks:
+
+    NO format=webp in Supabase render URLs.
+
+    All images:
+
+    width & height set
+
+    stable aspect ratio
+
+    Dashboard icons:
+
+    Prefer SVG inline
+
+    Avoid large icon libraries
+
+    Acceptance:
+
+    No layout shift
+
+    No 400 image errors
+
+    7) DATE & FORMAT SAFETY (ANTI-CRASH)
+    Tasks:
+
+    Harden formatIndonesianDate:
+
+    Accept null/undefined
+
+    Validate Date
+
+    Return "-" if invalid
+
+    Enforce usage everywhere in dashboard.
+
+    Acceptance:
+
+    Zero Invalid time value runtime errors.
+
+    8) JS & RENDER OPTIMIZATION
+    Tasks:
+
+    Memoize:
+
+    Table row renderers
+
+    Derived stats
+
+    Remove:
+
+    Unused imports
+
+    Legacy JS
+
+    No Date.now(), Math.random() in render.
+
+    Acceptance:
+
+    Smooth scroll
+
+    No unnecessary re-render
+
+    9) PERCEIVED PERFORMANCE TRICKS (IMPORTANT)
+    Tasks:
+
+    Always show UI first, data second.
+
+    Skeleton must look like final content.
+
+    Avoid spinners — use shimmer skeletons only.
+
+    Never block interaction.
+
+    Acceptance:
+
+    User feels app is instant even if network slow.
+
+    10) DELIVERABLES
+    Refactored dashboard pages:
+
+    Zero blocking SSR
+
+    Prefetched routes + data
+
+    Aggressive caching
+
+    List of files changed
+
+    Manual verification:
+
+    Cold load dashboard
+
+    Click all sidebar items
+
+    No spinner, no blank
+
+    Mobile & desktop both instant
+
+    FINAL CHECK:
+
+    Verification steps (automated):
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+    Verification steps (manual):
+    - Open `/dashboard` with slow network: skeleton appears instantly, data hydrates later.
+    - Click all dashboard sidebar menus: no blank/white flash; skeleton+cached data reused.
+    - Create/update/delete cars/promos/testimonials + edit profile: returns to list without full refresh; data updates via cache invalidation.
+    If user ever sees a blank screen or spinner → FAILED.
+
+### [x] P3.3.11 - Fix GLOBAL: all dashboard Edit pages stuck on skeleton / not opening data
+    Goal:
+    No edit page (cars, promo, testimoni, profil, etc) should ever show infinite skeleton.
+    Standardize a single robust "EditPage" pattern used everywhere.
+
+    Rules:
+    - No business logic change
+    - No DB/schema change
+    - UI stays same (only loading/error behavior)
+    - Must work for all edit routes: /dashboard/**/[id]
+
+    Tasks:
+    1) Identify ALL edit routes/pages/components in dashboard (cars, promo, testimoni, profil, etc).
+    2) Create a shared client hook/component pattern:
+      - `useEditResource(id, fetcher)` OR `EditPageBoundary`
+      Behavior:
+      - If `!id` => show skeleton (short) but do not fetch
+      - When id exists => fetch
+      - Use try/catch/finally so `loading` always ends
+      - Return `{ data, isLoading, error, refetch }`
+      - If error => render error state (not skeleton forever) with "Muat ulang"
+
+    3) Ensure every edit page uses client-side fetching correctly:
+      - Add `"use client"` where using hooks/events
+      - Validate `id`:
+        - `const idNum = Number(id); if (!Number.isFinite(idNum)) -> error state`
+      - Ensure SWR/ReactQuery key is not null once id exists
+      - Ensure any API call includes proper auth/session (same-origin)
+
+    4) Replace any "infinite skeleton" logic:
+      - Remove patterns like: `if (!data) return <Skeleton/>` (this can loop forever)
+      - Instead: `if (isLoading) skeleton; else if (error) error; else render form`
+
+    5) Add a reusable ErrorEmptyState component:
+      - message includes status code if available
+      - button calls `refetch()`
+
+    6) Verification checklist:
+      - Open each edit page with valid id -> skeleton briefly -> form filled
+      - Open with invalid id -> error state shown
+      - Simulate API failure -> error shown + can retry
+      - No page stays on skeleton forever
+
+    Output:
+    - Diff + files changed list
+    - Manual verify steps per module (cars/promo/testimoni/profil)
+
+    Verification steps (manual):
+    - Open `/dashboard/cars/{id}` valid: skeleton sebentar -> form terisi.
+    - Open `/dashboard/promos/{id}` valid: skeleton sebentar -> form terisi.
+    - Open `/dashboard/testimonials/{id}` valid: skeleton sebentar -> form terisi.
+    - Open invalid id (e.g. `/dashboard/cars/xxx`): tampil error state + tombol "Muat ulang" (bukan skeleton selamanya).
+    - Profile `/dashboard/profile`:
+      - Sales user: form tampil.
+      - Non-sales user: error state (bukan skeleton selamanya).
+
+
 
 ### P4 — Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)
@@ -3131,6 +3458,8 @@ A task is DONE only if:
 - 2025-12-26: P3.8 polish car detail UI (gallery fills left column, desktop quick specs arrows, sidebar card bg-white).
 - 2025-12-26: P3.9 adjust car detail rows (desktop header+gallery spans both columns; sidebar starts at specs/tabs).
 - 2025-12-26: P3.10 car detail gallery polish (force landscape tiles + add left/right/bottom padding inside header+gallery card).
+- 2025-12-29: P3.3.10 dashboard zero-loading (dashboard SSR never awaits Prisma, client cache+prefetch, mutation invalidation without `router.refresh`, auth-safe dashboard APIs).
+- 2025-12-29: P3.3.11 fix dashboard edit pages stuck (await `params`, shared `useEditResource` + error boundary state to prevent infinite skeletons).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.

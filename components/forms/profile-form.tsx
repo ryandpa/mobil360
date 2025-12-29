@@ -9,6 +9,7 @@ import { profileSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { useToast } from "../ui/toast";
+import { invalidateDashboardCache } from "../dashboard/data-cache";
 
 // Type lokal yang match dengan model Sales di schema.prisma
 type Sales = {
@@ -71,7 +72,7 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
         throw new Error(text || "Gagal memperbarui profil");
       }
       toast.success("Berhasil disimpan");
-      router.refresh();
+      invalidateDashboardCache(["dash:sales:", "dash:stats"]);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       toast.error(err.message || "Terjadi kesalahan");

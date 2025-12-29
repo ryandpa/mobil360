@@ -7,6 +7,7 @@ import Select from "../ui/select";
 import { PlanId, PLAN_CONFIGS } from "../../lib/planConfig";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { useToast } from "../ui/toast";
+import { invalidateDashboardCache } from "../dashboard/data-cache";
 
 type Props = {
   salesId: number;
@@ -43,6 +44,7 @@ export default function PlanForm({ salesId, plan, planExpiresAt }: Props) {
       if (!res.ok) throw new Error("Gagal memperbarui paket");
       setStatus("success");
       toast.success("Berhasil disimpan");
+      invalidateDashboardCache(["dash:sales:", "dash:sales:list", "dash:stats"]);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       setStatus("error");

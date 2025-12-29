@@ -23,13 +23,17 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
   const { id: idParam } = await context.params;
   const id = Number(idParam);
   const sessionSalesId = session?.user?.salesId ? Number(session.user.salesId) : undefined;
-  if (!session?.user || (session.user.role !== "admin" && sessionSalesId !== id)) {
+  const isAdmin = session?.user?.role === "admin" || session?.user?.role === "owner";
+  if (!session?.user || (!isAdmin && sessionSalesId !== id)) {
     return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const sales = await prisma.sales.findUnique({ where: { id } });
   if (!sales) return api.json({ error: "Not found" }, { status: 404 });
-  return api.json(sales);
+  return api.json(sales, {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=120" }
+  });
 }
 
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {

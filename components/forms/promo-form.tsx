@@ -8,6 +8,7 @@ import Button from "../ui/button";
 import { promoSchema } from "../../lib/validation";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { useToast } from "../ui/toast";
+import { invalidateDashboardCache } from "../dashboard/data-cache";
 
 type PromoDto = {
   id: number;
@@ -81,7 +82,7 @@ export default function PromoForm({ promo, submitUrl, method = "POST" }: Props) 
       }
       toast.success("Berhasil disimpan");
       router.push("/dashboard/promos");
-      router.refresh();
+      invalidateDashboardCache(["dash:promos:list", "dash:promo:", "dash:stats"]);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       toast.error(err.message || "Terjadi kesalahan");

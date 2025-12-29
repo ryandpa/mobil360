@@ -20,10 +20,13 @@ export async function GET(req: Request) {
 
   const cars = await prisma.car.findMany({
     where: session.user.role === "admin" ? {} : { salesId: session.user.salesId || -1 },
-    orderBy: { createdAt: "asc" }
+    orderBy: { createdAt: "desc" }
   });
 
-  return api.json(cars);
+  return api.json(cars, {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+  });
 }
 
 export async function POST(req: Request) {

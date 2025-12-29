@@ -9,6 +9,7 @@ import { testimonialSchema } from "../../lib/validation";
 import ImageUpload from "./image-upload";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { useToast } from "../ui/toast";
+import { invalidateDashboardCache } from "../dashboard/data-cache";
 
 type TestimonialDto = {
   id: number;
@@ -85,7 +86,7 @@ export default function TestimonialForm({ testimonial, submitUrl, method = "POST
       }
       toast.success("Berhasil disimpan");
       router.push("/dashboard/testimonials");
-      router.refresh();
+      invalidateDashboardCache(["dash:testimonials:list", "dash:testimonial:", "dash:stats"]);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       toast.error(err.message || "Terjadi kesalahan");

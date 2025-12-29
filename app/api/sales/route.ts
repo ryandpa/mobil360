@@ -21,12 +21,19 @@ const salesSchema = profileSchema
 export async function GET(req: Request) {
   const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
-  if (!session?.user || session.user.role !== "admin") {
+  if (!session?.user || (session.user.role !== "admin" && session.user.role !== "owner")) {
     return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const sales = await prisma.sales.findMany({ orderBy: { createdAt: "desc" } });
-  return api.json(sales);
+  const url = new URL(req.url);
+  const paymentStatus = url.searchParams.get("paymentStatus");
+
+  const where = paymentStatus === "unpaid" || paymentStatus === "paid" ? { paymentStatus } : undefined;
+  const sales = await prisma.sales.findMany({ where, orderBy: { createdAt: "desc" } });
+  return api.json(sales, {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+  });
 }
 
 export async function POST(req: Request) {

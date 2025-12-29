@@ -20,10 +20,21 @@ export async function GET(
 ) {
   const api = createApiResponder(req);
   const { id } = await context.params;
+  const numericId = Number(id);
+  if (!Number.isInteger(numericId) || numericId <= 0) return api.json({ error: "Invalid id" }, { status: 400 });
 
-  const promo = await prisma.promo.findUnique({ where: { id: Number(id) } });
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
+
+  const allowed = await ownsPromo(numericId, session.user.salesId, session.user.role === "admin" || session.user.role === "owner");
+  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
+
+  const promo = await prisma.promo.findUnique({ where: { id: numericId } });
   if (!promo) return api.json({ error: "Not found" }, { status: 404 });
-  return api.json(promo);
+  return api.json(promo, {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+  });
 }
 
 export async function PATCH(

@@ -63,7 +63,10 @@ export async function GET(req: Request) {
     orderBy
   });
 
-  return api.json(leads.map((l) => toLeadDto(l)));
+  return api.json(leads.map((l) => toLeadDto(l)), {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+  });
 }
 
 export async function POST(req: Request) {

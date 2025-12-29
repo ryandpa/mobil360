@@ -17,7 +17,10 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" }
   });
 
-  return api.json(testimonials);
+  return api.json(testimonials, {
+    status: 200,
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+  });
 }
 
 export async function POST(req: Request) {
