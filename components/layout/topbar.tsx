@@ -4,12 +4,10 @@ import { signOut } from "next-auth/react";
 import Link from "next/link";
 import Button from "../ui/button";
 import NotificationsBell from "../notifications/notifications-bell";
-import RegisterServiceWorker from "../pwa/register-service-worker";
 
 export default function Topbar({ user }: { user?: { email?: string | null; role?: string | null } }) {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <RegisterServiceWorker />
       <div className="flex items-center justify-between px-4 py-3 lg:px-8">
         <div className="lg:hidden">
           <Link href="/dashboard" className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900">

@@ -53,11 +53,13 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
   if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
 
-  const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin" || session.user.role === "owner");
-  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
+  const isAdmin = session.user.role === "admin" || session.user.role === "owner";
+  const salesId = session.user.salesId ?? null;
+  if (!isAdmin && !salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
-  const car = await prisma.car.findUnique({
-    where: { id },
+  const where = isAdmin ? { id } : { id, salesId: salesId as number };
+  const car = await prisma.car.findFirst({
+    where,
     include: { images: { orderBy: { order: "asc" } }, sales: true }
   });
 

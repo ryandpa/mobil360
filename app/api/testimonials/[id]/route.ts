@@ -27,10 +27,13 @@ export async function GET(
   }
 
   if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
-  const allowed = await ownsTestimonial(numericId, session.user.salesId, session.user.role === "admin" || session.user.role === "owner");
-  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
+  const isAdmin = session.user.role === "admin" || session.user.role === "owner";
+  const salesId = session.user.salesId ?? null;
+  if (!isAdmin && !salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
-  const testimonial = await prisma.testimonial.findUnique({ where: { id: numericId } });
+  const testimonial = await prisma.testimonial.findFirst({
+    where: isAdmin ? { id: numericId } : { id: numericId, salesId: salesId as number }
+  });
   if (!testimonial) return api.json({ error: "Not found" }, { status: 404 });
   return api.json(testimonial, {
     status: 200,

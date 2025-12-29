@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Card from "../../../../../components/ui/card";
 import { SkeletonTable } from "../../../../../components/ui/skeletons";
@@ -11,6 +11,8 @@ import ExportDropdown from "../../../../../components/leads/export-dropdown";
 import type { LeadRow } from "../../../../../components/leads/leads-table";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
+import { useCsrfToken } from "../../../../../components/lib/use-csrf-token";
+import { invalidateDashboardCache } from "../../../../../components/dashboard/data-cache";
 
 const LeadsTable = dynamic(() => import("../../../../../components/leads/leads-table"), {
   ssr: false,
@@ -51,6 +53,7 @@ function carTitle(car: { brand: string; model: string; year: number }) {
 export default function LeadsPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
 
   const waEntrypoint = searchParams.get("waEntrypoint") || "all";
   const waCarId = searchParams.get("waCarId") || "all";
@@ -88,6 +91,27 @@ export default function LeadsPageClient() {
   } = useCachedJson<WaStatsResponse>(waKey, waUrl, { staleTimeMs: 30_000 });
 
   const carById = useMemo(() => new Map((waStats?.cars ?? []).map((c) => [c.id, c])), [waStats?.cars]);
+
+  useEffect(() => {
+    window.dispatchEvent(new Event("dash:leads-seen"));
+    const run = async () => {
+      try {
+        const token = csrfToken || (await refreshCsrf());
+        if (!token) return;
+        await fetch("/api/dashboard/leads/mark-seen", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-csrf-token": token },
+          body: JSON.stringify({ csrfToken: token })
+        });
+      } catch {
+        // ignore
+      } finally {
+        invalidateDashboardCache(["dash:leads:unread"]);
+      }
+    };
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="space-y-4">

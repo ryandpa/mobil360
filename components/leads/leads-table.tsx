@@ -183,17 +183,17 @@ export default function LeadsTable({ initialLeads, highlightLeadId }: { initialL
       {leads.length === 0 ? (
         <p className="text-sm text-slate-600">Belum ada leads masuk.</p>
       ) : (
-        <table className="min-w-full text-sm">
+        <table className="min-w-[980px] w-full text-sm">
           <thead>
             <tr className="text-left text-slate-600">
               <th className="px-3 py-2">Nama</th>
               <th className="px-3 py-2">Kontak</th>
               <th className="px-3 py-2">Minat</th>
               <th className="px-3 py-2">Sumber</th>
-              <th className="px-3 py-2 w-[180px]">Status</th>
+              <th className="px-3 py-2 min-w-[180px] whitespace-nowrap align-middle">Status</th>
               <th className="px-3 py-2">Last contacted</th>
               <th className="px-3 py-2">Masuk</th>
-              <th className="px-3 py-2">Aksi</th>
+              <th className="px-3 py-2 min-w-[130px] whitespace-nowrap align-middle">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -206,16 +206,17 @@ export default function LeadsTable({ initialLeads, highlightLeadId }: { initialL
                   highlightLeadId === lead.id ? "bg-amber-50 ring-1 ring-amber-200" : ""
                 ].join(" ")}
               >
-                <td className="px-3 py-2 font-medium text-slate-900">{lead.name}</td>
-                <td className="px-3 py-2 text-slate-700">
+                <td className="px-3 py-2 align-middle font-medium text-slate-900">{lead.name}</td>
+                <td className="px-3 py-2 align-middle text-slate-700">
                   {lead.phone}
                   {lead.email ? ` / ${lead.email}` : ""}
                   {lead.city ? <div className="text-xs text-slate-500">{lead.city}</div> : null}
                 </td>
-                <td className="px-3 py-2 text-slate-700">{lead.carInterest || "-"}</td>
-                <td className="px-3 py-2 text-slate-700">{lead.source}</td>
-                <td className="px-3 py-2 w-[180px]">
+                <td className="px-3 py-2 align-middle text-slate-700">{lead.carInterest || "-"}</td>
+                <td className="px-3 py-2 align-middle text-slate-700">{lead.source}</td>
+                <td className="px-3 py-2 align-middle min-w-[180px]">
                   <Select
+                    className="min-w-[180px] whitespace-nowrap"
                     value={lead.status}
                     onChange={(e) => patchLead({ id: lead.id, status: e.target.value as LeadStatus })}
                   >
@@ -226,13 +227,13 @@ export default function LeadsTable({ initialLeads, highlightLeadId }: { initialL
                     ))}
                   </Select>
                 </td>
-                <td className="px-3 py-2 text-slate-700">
+                <td className="px-3 py-2 align-middle text-slate-700">
                   {hydrated && lead.lastContactedAt ? timeAgo(lead.lastContactedAt) : "-"}
                 </td>
-                <td className="px-3 py-2 text-slate-700">
+                <td className="px-3 py-2 align-middle text-slate-700">
                   {hydrated ? formatDateTime(lead.createdAt) : "-"}
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-3 py-2 align-middle min-w-[130px]">
                   <Button
                     type="button"
                     variant="whatsapp"

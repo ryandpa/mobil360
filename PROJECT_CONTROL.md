@@ -3495,6 +3495,233 @@ Notes:
     - Tap `Edit` dari list mobil: prefetch detail berjalan, skeleton form langsung, data lebih cepat terisi; buka ulang masih cepat (cache 60s).
     - Matikan network lalu buka `/dashboard/cars`: tampil error state (bukan skeleton selamanya) dan tombol `Muat ulang`.
 
+### [x] P3.3.13 - DASHBOARD PERF HOTFIX (REMOVE WEBPUSH + FIX SLOW + FIX EDIT STUCK)
+    Context:
+    Dashboard still slow (~6s). Edit car often stuck, shows "gagal memuat data", retry works but still very slow.
+    Web push lead (webpush/pushSubscription) likely adds heavy init. We want to REMOVE it for now.
+    New requirement: do NOT use webpush. Only show "jumlah lead baru" on bell when sales opens dashboard.
+
+    Rules:
+    - No business logic changes besides disabling webpush feature.
+    - No DB/schema changes.
+    - Keep UI same, only bell shows badge count.
+    - Must be mobile-first fast.
+
+    ---
+
+    ## A) REMOVE WEBPUSH COMPLETELY (for now)
+    1) Find and disable all webpush related code in dashboard:
+    - service worker registration
+    - PushSubscription create/update/delete
+    - notification permission request
+    - webpush sending/subscribe endpoints usage
+    2) Ensure dashboard does NOT request Notification permission.
+    3) Ensure no webpush libs are imported in dashboard bundle.
+
+    Acceptance:
+    - No webpush network calls.
+    - No SW registration for push.
+    - No permission prompt.
+
+    ---
+
+    ## B) Replace with LIGHT "new leads count" badge on bell
+    1) Implement simple API: GET `/api/dashboard/leads/unread-count`
+    - returns `{ count: number }`
+    - count = leads created since lastSeen OR leads with `isRead=false` for that sales user.
+    - If you already have Notification table: use that (type lead, isRead=false).
+    - If no read state exists, implement minimal "lastSeenLeadsAt" per user WITHOUT schema change:
+      - Use existing user.updatedAt? (not good)
+      - Prefer existing Notification table if available
+      - Else fallback: count leads created in last X hours (e.g. 24h) as temporary.
+
+    2) On dashboard shell:
+    - render bell immediately (no blocking)
+    - client fetch count AFTER mount (use SWR with dedupe + stale cache)
+    - polling optional: every 60s (NOT aggressive)
+
+    Acceptance:
+    - Badge appears quickly and updates.
+    - No heavy initialization.
+
+    ---
+
+    ## C) FIX DASHBOARD STILL SLOW (~6s)
+    Root causes to eliminate:
+    - SSR waiting for Prisma/fetch
+    - auth/session checked repeatedly with heavy queries
+    - sequential requests
+
+    Tasks:
+    1) Ensure dashboard root layout/page does NOT await any heavy data.
+    - Server renders: sidebar/topbar/skeleton only.
+    - Move stats/tables fetch to client.
+
+    2) For dashboard APIs:
+    - Parallelize queries (Promise.all)
+    - Add caching/revalidate:
+      - stats revalidate 30-60s
+      - lists revalidate 30s
+    - Dedupe identical requests (SWR/ReactQuery).
+
+    3) Add prefetch after login:
+    - router.prefetch common routes
+    - prefetch critical dashboard APIs on idle
+
+    Acceptance:
+    - After login: UI visible < 1s, data hydrates progressively.
+    - No request storm.
+
+    ---
+
+    ## D) FIX EDIT MOBIL STUCK + ERROR + STILL SLOW
+    Symptoms:
+    - edit page loads skeleton then error "gagal memuat data"
+    - clicking "muat ulang" works
+    Likely causes:
+    - id not ready / wrong dependency
+    - fetch called without credentials/session on first navigation
+    - aborted request on route transition
+    - errors swallowed + loading state wrong
+
+    Tasks:
+    1) Standardize edit detail loader:
+    - MUST be client component
+    - if `!id` => do nothing (keep skeleton)
+    - fetch in try/catch/finally => ALWAYS end loading
+    - if error => show error state + retry button
+
+    2) Ensure request is stable and authenticated:
+    - Use same-origin fetch (do NOT set mode:no-cors)
+    - Do not call API before session is ready.
+    - If using server actions, avoid mixing with client fetch that races.
+
+    3) Fix "first navigation fails but refresh works":
+    - When navigating from list -> edit, ensure:
+      - prefetch detail API before router.push
+      - OR delay fetch until router params are available
+      - Cancel/ignore stale requests on unmount
+
+    4) Add caching for detail:
+    - staleTime 60s / SWR dedupe
+    - repeat open should be instant
+
+    5) Speed:
+    - Ensure edit route SSR does NOT await prisma detail
+    - move detail fetch to client + cache
+    - if API is slow, optimize endpoint:
+      - fetch only needed fields
+      - add index/use correct where
+      - parallelize sub-queries
+      - add short cache (revalidate 30s)
+
+    Acceptance:
+    - Open edit car: no stuck, either data loads or error with retry (no infinite skeleton).
+    - First open works without refresh.
+    - Repeat open is much faster due cache/prefetch.
+
+    ---
+
+    ## E) Output
+    - List files changed
+    - Manual verify (mobile):
+      1) Login -> dashboard shell instant
+      2) Bell shows lead badge count (no push permission prompt)
+      3) Open cars list -> works first try
+      4) Open edit car -> works first try, no stuck, faster
+      5) Network slow -> shows error state with retry (no infinite skeleton)
+
+    Verification steps (automated):
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+    Verification steps (manual, mobile):
+    - Login -> open `/dashboard`: shell+skeleton muncul cepat, tidak ada prompt permission notifikasi.
+    - Pastikan tidak ada request ke `/api/push/*` dan tidak ada SW register untuk push.
+    - Bell badge ambil dari `/api/dashboard/leads/unread-count` dan refresh tiap ~60s.
+    - Open `/dashboard/cars` lalu tap `Edit`: tidak stuck, data load first-try (prefetch + retry 401 sekali).
+    - Simulasikan network error: list/edit tampil error state + tombol retry (bukan skeleton selamanya).
+
+### [x] P3.3.14 - Fix Dashboard Leads: notif badge doesn't clear + Status column cut off (desktop & mobile)
+
+    A) NOTIF BADGE SHOULD CLEAR
+    Problem:
+    Bell shows badge "1", clicking bell does not clear it.
+
+    Goal:
+    When user opens Leads page OR clicks bell dropdown, badge count updates to 0 (mark as seen/read).
+
+    Tasks:
+    1) Identify current badge source:
+    - unread leads count OR Notification table OR computed leads since lastSeen.
+    2) Implement "mark seen" flow (no webpush):
+    - Add API: POST `/api/dashboard/leads/mark-seen`
+      - Marks all current unread notifications as read OR updates user's lastSeenLeadsAt.
+      - Return `{ ok: true }`.
+    - On client:
+      - When user clicks bell OR navigates to `/dashboard/leads`, call mark-seen.
+      - Optimistically set badge count to 0 immediately, then revalidate count.
+    3) Ensure SWR/ReactQuery cache is updated:
+    - `mutate('/api/dashboard/leads/unread-count', { count: 0 }, false)`
+    - then `mutate('/api/dashboard/leads/unread-count')`
+
+    Acceptance:
+    - Badge decreases to 0 instantly after clicking bell or opening Leads.
+    - Reload page: badge remains 0 unless new leads exist.
+
+    ---
+
+    B) TABLE COLUMN "STATUS" CUT OFF (DESKTOP + MOBILE)
+    Problem:
+    Status dropdown/cell is too narrow; content clipped.
+
+    Tasks:
+    1) Desktop table:
+    - Use fixed table layout rules:
+      - set `min-w` for Status column and Action column
+      - prevent columns from shrinking too much
+    - Suggested Tailwind:
+      - table wrapper: `overflow-x-auto`
+      - table: `min-w-[900px] w-full`
+      - status col: `min-w-[140px] whitespace-nowrap`
+      - cells: `align-middle`
+    2) Mobile:
+    - Do NOT force tiny columns.
+    Choose one:
+      Option 1) Keep table but enable horizontal scroll:
+      - wrapper `w-full overflow-x-auto`
+      - table `min-w-[900px]`
+      Option 2) Better UX: render leads as cards on mobile (recommended):
+      - Desktop: table
+      - Mobile: card list with stacked fields (Name, Contact, Status dropdown, Action button)
+
+    3) Ensure Status dropdown fits:
+    - Set select width: `w-full min-w-[140px]` (desktop)
+    - On mobile card: `w-full`
+
+    Acceptance:
+    - Desktop: Status column not clipped.
+    - Mobile: layout readable; no squished columns; either scrollable table or card UI.
+    - No horizontal page overflow beyond intended scroller.
+
+    Output:
+    - Diff + files changed
+    - Manual verify:
+      - Create 1 unread lead => badge shows 1
+      - Click bell or open Leads => badge becomes 0
+      - Resize desktop/mobile => status column visible and aligned
+
+    Done:
+    - Added POST `/api/dashboard/leads/mark-seen` to mark unread lead notifications as read.
+    - Bell badge clears optimistically on click and when `/dashboard/leads` is opened (then revalidates).
+    - Leads table keeps `Status`/`Aksi` readable via min-width columns and a minimum table width.
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
 
 ### P4 — Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)
@@ -3571,6 +3798,8 @@ A task is DONE only if:
 - 2025-12-29: P3.3.10 dashboard zero-loading (dashboard SSR never awaits Prisma, client cache+prefetch, mutation invalidation without `router.refresh`, auth-safe dashboard APIs).
 - 2025-12-29: P3.3.11 fix dashboard edit pages stuck (await `params`, shared `useEditResource` + error boundary state to prevent infinite skeletons).
 - 2025-12-29: P3.3.12 mobile dashboard perf/stuck fixes (retry 401 once, list pages show error+retry instead of infinite skeleton, touch prefetch on sidebar, prefetch car detail on Edit tap).
+- 2025-12-29: P3.3.13 dashboard perf hotfix (remove webpush/SW/permission, lightweight bell badge via unread leads count, optimize detail APIs to reduce DB roundtrips).
+- 2025-12-29: P3.3.14 leads badge clear + leads table status column width (mark seen endpoint + optimistic clear, prevent clipped status/action columns).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.
