@@ -2784,6 +2784,280 @@ Notes:
 
     Dengan itu kamu bakal langsung tau: yang hilang PushManager atau serviceWorker atau Notification.
 
+### [x] P3.3.7 - MOBILHUB — SUPER NGEBUT PERFORMANCE PATCH (MOBILE-FIRST)
+    Goal: Make public sales page + car detail feel INSTANT on first load.
+    Target (mobile):
+    - LCP < 2.5s, Speed Index < 4s, Performance > 90
+    Rules:
+    - Do NOT change business logic (filtering, pricing, lead flow).
+    - Only change rendering strategy, caching, image, and bundling.
+    - Keep SEO intact (title/description/canonical), but STOP blocking render on heavy data.
+
+    ## 0) Measure baseline (must be documented)
+    - Add a short note in PR description: before/after Lighthouse (mobile + desktop) + key metrics (LCP, TTFB, Speed Index).
+    - Add `console.time` only in dev if needed; remove before final.
+
+    ---
+
+    ## 1) Stop blocking initial render with slow server data
+    ### Problem
+    Document request latency is huge (7s+). SSR is waiting for data before showing anything.
+
+    ### Fix (mandatory)
+    - Split page into:
+      A) FAST server shell (static hero + header + SEO meta + skeleton UI)
+      B) Client data hydration for listing
+
+    Implementation requirements:
+    - The server component must render immediately with skeleton cards matching final layout.
+    - The client component fetches listing after mount (or using SWR/React Query).
+    - Must support initial filters from URL (read params in client, not server blocking).
+
+    ### Tasks
+    1. Identify these pages/components:
+    - Public sales listing page (sales subdomain page)
+    - Car detail page
+
+    2. Refactor so server renders:
+    - Layout, header, hero, search/filter UI, skeleton list
+    WITHOUT awaiting listing fetch.
+
+    3. Move listing fetch to client:
+    - Create `CarsGridClient.tsx` (use client)
+    - It accepts `initialQuery` object derived from `searchParams` but does not require server fetch.
+
+    4. Use fetch caching:
+    - Use `fetch(url, { next: { revalidate: 60, tags: [...] } })` for API routes if applicable.
+    - For server APIs that are dynamic per salesId, use `revalidate: 30-120` depending usage.
+
+    Acceptance:
+    - First paint shows hero + skeleton within 0.5-1s on mobile.
+    - Listing loads progressively after.
+
+    ---
+
+    ## 2) LCP MUST be a prioritized, sized image (critical)
+    ### Problem
+    LCP is slow on mobile; hero/first card image not prioritized and no explicit dimensions.
+
+    ### Fix (mandatory)
+    - For Next.js Image:
+      - LCP image must have:
+        `priority`, `fetchPriority="high"`, explicit `width` & `height`, correct `sizes`
+      - Non-LCP images must be lazy and low priority.
+
+    ### Tasks
+    1. Determine the LCP element on:
+    - sales page (likely first car card image or hero)
+    - car detail (main photo)
+
+    2. Update:
+    - LCP image:
+    ```tsx
+    <Image
+      src={...}
+      alt={...}
+      priority
+      fetchPriority="high"
+      width={...}
+      height={...}
+      sizes="(max-width: 640px) 100vw, 600px"
+      placeholder="blur"
+      blurDataURL={...} // can be a tiny fallback if no real blur
+    />
+    All other listing images:
+
+    tsx
+    Copy code
+    loading="lazy"
+    fetchPriority="low"
+    Ensure aspect ratio is stable (no layout shift):
+
+    Add aspect-[3/2] or the correct ratio wrapper.
+
+    Acceptance:
+
+    LCP drops below 2.5s on mobile.
+
+    3) Kill “legacy JS” + reduce main-thread work
+    Problem
+    Too much JS loaded above-the-fold.
+
+    Fix (mandatory)
+    Any heavy UI modules MUST be dynamically imported with ssr:false if not needed for SEO.
+    Examples: gallery carousel, fancy animation, large icon packs, map, complex filters.
+
+    Tasks
+    Audit imports on sales page + car detail:
+
+    Remove unused libraries
+
+    Replace icon packs with direct imports
+
+    Remove framer-motion from above-the-fold or lazy-load it
+
+    Dynamic import heavy components:
+
+    tsx
+    Copy code
+    const Gallery = dynamic(() => import("./Gallery"), { ssr: false })
+    Ensure no Date.now(), Math.random(), or window branching in server render to avoid hydration issues.
+
+    Acceptance:
+
+    Total JS reduced and Lighthouse “Reduce unused JS” improves.
+
+    No hydration errors.
+
+    4) Images optimization: explicit width/height + responsive sizes everywhere
+    Tasks
+    For every Image in listing & detail:
+
+    Must have width & height or fill with parent sized.
+
+    Provide sizes.
+
+    Ensure no raw <img> without dimensions unless absolutely needed.
+
+    Acceptance:
+
+    Lighthouse “image elements do not have explicit width/height” must be resolved.
+
+    5) Skeleton must match final layout (perceived speed)
+    Tasks
+    Build skeletons that match:
+
+    number of lines, card height, image ratio, spacing
+
+    Use the SAME grid layout and spacing so when data arrives it doesn’t reflow.
+
+    Acceptance:
+
+    No big layout shift when listing loads.
+
+    6) Network: preconnect/dns-prefetch and preload LCP
+    Tasks
+    Add in <head> for relevant origins:
+
+    dns-prefetch and preconnect to image CDN / API host if external
+
+    Preload the LCP image if it’s known:
+
+    <link rel="preload" as="image" href="...">
+
+    Acceptance:
+
+    Lower connection overhead on mobile.
+
+    7) Caching strategy (big win)
+    Tasks
+    If listing data comes from your own API routes:
+
+    Ensure those routes set caching headers (or Next fetch cache) appropriately:
+
+    revalidate 60s (or 30s if frequent changes)
+
+    Tag-based invalidation if you already have it.
+
+    If prisma queries are on server:
+
+    Wrap server fetch with unstable_cache (or equivalent) keyed by salesId + filters.
+
+    Acceptance:
+
+    Repeat visits are significantly faster.
+
+    8) Deliverables
+    PR with:
+
+    Updated components split server shell + client listing
+
+    LCP image prioritized + sized
+
+    Skeleton layout improved
+
+    Dynamic imports for heavy modules
+
+    Caching adjustments
+
+    Provide verification steps:
+
+    Lighthouse mobile before/after
+
+    Confirm SEO meta still correct
+
+    Confirm filters from URL still work
+
+    Confirm no horizontal overflow on mobile
+
+    IMPORTANT:
+
+    Keep existing UI as much as possible.
+
+    Do not change database schema.
+
+    Do not change lead submission logic.
+
+### [] P3.3.8 - Fix Supabase render image 400: `querystring/format must be equal to one of the allowed values`
+    Context:
+    We use Supabase Storage image render endpoint:
+    `/storage/v1/render/image/public/...`
+    Some images fail because URL appends `format=webp`. Supabase render endpoint rejects `webp` for `format`.
+
+    Task:
+    1) Find ALL places generating Supabase render URLs (helpers, mappers, components).
+    2) Remove `format=webp` from render URLs.
+    3) Optionally set `format=origin` ONLY if a `format` param is required; otherwise omit `format` entirely.
+    4) Keep width/quality params as-is.
+    5) Ensure both desktop + mobile gallery thumbnails and main image use the fixed URL.
+    6) Add small unit/helper test or quick assertion (if project has tests) OR add a dev-only console warn when a render URL contains `format=webp`.
+
+    Acceptance:
+    - No Supabase image URL contains `format=webp`.
+    - Images load (no 400) on car detail gallery and listing cards.
+    - No behavior/UI change besides images appearing.
+
+    Do NOT:
+    - Change storage bucket/path logic.
+    - Change DB schema.
+    - Change business logic.
+
+    Output:
+    - Provide diff + list of files changed.
+    - Provide manual verify steps: open 1 car detail page and confirm all gallery images load.
+
+### [] P3.3.9 - Fix Runtime RangeError: Invalid time value on CarDetailPage
+
+      Trace points to `formatIndonesianDate()` being called with invalid date.
+      Goal: Prevent crash; show safe fallback when date is missing/invalid.
+
+      Tasks:
+      1) Locate `formatIndonesianDate` implementation and all call sites (CarDetailPage).
+      2) Make `formatIndonesianDate` resilient:
+        - Accept `string | number | Date | null | undefined`
+        - Convert safely:
+          - if input is Date -> use it
+          - else `const d = new Date(input)`
+        - Validate:
+          - if `!input` OR `Number.isNaN(d.getTime())` => return "-" (or empty string) and NEVER throw.
+      3) If date is a string in non-ISO format (e.g. "26 Desember 2025"), do NOT rely on `new Date(str)`:
+        - Prefer passing ISO from backend/DB
+        - If cannot, add minimal parser for Indonesian month names -> Date (optional), but still must not throw.
+      4) Update CarDetailPage:
+        - Ensure you pass correct field (createdAt/updatedAt) and handle null with fallback.
+      5) Add quick tests or dev assertions:
+        - formatIndonesianDate(undefined) => "-"
+        - formatIndonesianDate("invalid") => "-"
+        - formatIndonesianDate(valid ISO) => formatted Indonesian date
+
+      Acceptance:
+      - Opening car detail page never crashes even if date field is null/invalid.
+      - Date renders properly when valid, fallback when invalid.
+      - No other behavior changes.
+
+      Output:
+      - Diff + files changed + manual verify steps (open 2 car detail pages: one with date, one without).
+
 
 ### P4 — Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)

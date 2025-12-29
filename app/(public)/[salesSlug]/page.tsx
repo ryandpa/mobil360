@@ -2,12 +2,13 @@ import { notFound } from "next/navigation";
 import SalesDealerPage from "../../../components/public/sales-dealer-page";
 import SalesMobileMenu from "../../../components/public/sales-mobile-menu";
 import SalesHeaderLinks from "../../../components/public/sales-header-links";
-import LeadForm from "../../../components/forms/lead-form";
 import SEOHead from "../../../components/seo/seo-head";
-import { prisma } from "../../../lib/prisma";
-import { formatDate } from "../../../lib/utils";
+import SalesPromoTestimoni from "../../../components/public/sales-promo-testimoni";
+import SalesPromoTestimoniSkeleton from "../../../components/public/sales-promo-testimoni-skeleton";
 import { headers } from "next/headers";
 import { buildSalesJsonLd } from "../../../lib/seo";
+import { Suspense } from "react";
+import { getPublicCarsCount, getPublicSalesBase } from "../../../lib/public-sales-cache";
 
 export const revalidate = 60;
 
@@ -17,39 +18,25 @@ function hostnameFromHost(host: string) {
   return (host || "").split(":")[0].toLowerCase();
 }
 
+function toOriginOrNull(raw: string | null | undefined) {
+  if (!raw) return null;
+  if (!raw.startsWith("http")) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
 export default async function SalesProfilePage({ params }: { params: Promise<{ salesSlug: string }> }) {
   const { salesSlug } = await params;
 
   const started = performance.now();
-  const sales = await prisma.sales.findFirst({
-    where: { slug: salesSlug, paymentStatus: "paid" },
-    select: {
-      id: true,
-      name: true,
-      city: true,
-      dealership: true,
-      bio: true,
-      photoUrl: true,
-      whatsapp: true,
-      phone: true,
-      slug: true,
-      plan: true,
-      promos: {
-        orderBy: { createdAt: "desc" },
-        select: { id: true, title: true, description: true, validUntil: true, createdAt: true }
-      },
-      testimonials: {
-        orderBy: { createdAt: "desc" },
-        select: { id: true, photoUrl: true, customerName: true, rating: true, message: true, createdAt: true }
-      }
-    }
-  });
+  const sales = await getPublicSalesBase(salesSlug);
 
   if (!sales) notFound();
 
-  const carsCount = await prisma.car.count({
-    where: { salesId: sales.id, isAvailable: true }
-  });
+  const carsCount = await getPublicCarsCount(sales.id);
 
   if (process.env.PERF_LOG === "1") {
     const ms = performance.now() - started;
@@ -72,6 +59,10 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
     brand: sales.dealership
   });
 
+  const preconnectOrigins = Array.from(
+    new Set([toOriginOrNull(process.env.NEXT_PUBLIC_SUPABASE_URL), toOriginOrNull(sales.photoUrl)].filter(Boolean) as string[])
+  );
+
   const h = await headers();
   const hostname = hostnameFromHost(h.get("host") || "");
   const isRootDomainRequest = hostname === ROOT_DOMAIN || hostname === `www.${ROOT_DOMAIN}`;
@@ -90,6 +81,8 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
         ogImage={ogImage}
         jsonLd={jsonLd}
         noIndex={false}
+        dnsPrefetch={preconnectOrigins}
+        preconnect={preconnectOrigins}
       />
 
       <div className="min-h-screen bg-[var(--m360-bg)] text-[var(--m360-deep-black)] flex flex-col">
@@ -140,107 +133,17 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               photoUrl: sales.photoUrl,
               whatsapp: sales.whatsapp,
               phone: sales.phone,
-              promosCount: sales.promos.length,
-              testimonialsCount: sales.testimonials.length,
+              promosCount: sales._count.promos,
+              testimonialsCount: sales._count.testimonials,
               carsCount
             }}
             salesSlug={sales.slug}
             whatsappMessage={whatsappMessage}
           />
 
-          {/* PROMO & TESTIMONI */}
-          <section id="promo-testimoni" className="section scroll-mt-24 bg-[var(--m360-bg)] pt-8 sm:pt-16">
-            <div className="container space-y-6">
-              {/* Promo */}
-              <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">Promo</p>
-                    <h2 className="text-xl font-semibold text-[var(--m360-deep-black)]">Promo aktif</h2>
-                  </div>
-                  <span className="text-sm text-[var(--m360-cool-grey)]">{sales.promos.length} promo</span>
-                </div>
-                {sales.promos.length === 0 ? (
-                  <p className="text-sm text-[var(--m360-cool-grey)]">Belum ada promo.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {sales.promos.map(
-                      (promo: { id: number; title: string; description: string; validUntil: Date | null }) => (
-                        <div
-                          key={promo.id}
-                          className="card space-y-1 rounded-2xl border border-[var(--m360-lavender-grey)] bg-[var(--m360-bg)]/90 px-4 py-3 hover:-translate-y-0.5 hover:shadow-md transition"
-                        >
-                          <p className="text-sm md:text-base font-semibold text-[var(--m360-deep-black)]">{promo.title}</p>
-                          <p className="text-sm text-[var(--m360-cool-grey)]">{promo.description}</p>
-                          {promo.validUntil && (
-                            <p className="text-xs text-[var(--m360-cool-grey)]">
-                              Berlaku hingga {formatDate(promo.validUntil)}
-                            </p>
-                          )}
-                        </div>
-                      )
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-2">
-              {/* Testimoni */}
-              <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">Testimoni</p>
-                    <h2 className="text-xl font-semibold text-[var(--m360-deep-black)]">Testimoni pelanggan</h2>
-                  </div>
-                  <span className="text-sm text-[var(--m360-cool-grey)]">{sales.testimonials.length} testimoni</span>
-                </div>
-                {sales.testimonials.length === 0 ? (
-                  <p className="text-sm text-[var(--m360-cool-grey)]">Belum ada testimoni.</p>
-                ) : (
-                  <div className="grid gap-3">
-                    {sales.testimonials.map(
-                      (t: { id: number; photoUrl: string | null; customerName: string; rating: number; message: string }) => (
-                        <div
-                          key={t.id}
-                          className="card flex gap-3 rounded-2xl border border-[var(--m360-lavender-grey)] bg-[var(--m360-bg)]/90 px-4 py-3"
-                        >
-                          {t.photoUrl ? (
-                            <img
-                              src={t.photoUrl}
-                              alt={t.customerName}
-                              className="h-12 w-12 rounded-full object-cover ring-1 ring-[var(--m360-soft-silver)]"
-                            />
-                          ) : (
-                            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--m360-lavender-grey)] ring-1 ring-[var(--m360-soft-silver)]">
-                              <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6 text-[var(--m360-cool-grey)]" aria-hidden="true">
-                                <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke="currentColor" strokeWidth="2" />
-                                <path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                              </svg>
-                            </div>
-                          )}
-                          <div className="space-y-1">
-                            <p className="font-semibold text-[var(--m360-deep-black)]">{t.customerName}</p>
-                            <p className="text-xs text-amber-500">{"★".repeat(t.rating)}</p>
-                            <p className="text-sm text-[var(--m360-cool-grey)]">{t.message}</p>
-                          </div>
-                        </div>
-                      )
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">Pesan</p>
-                  <h2 className="text-xl font-semibold text-[var(--m360-deep-black)]">Kirim pesan</h2>
-                  <p className="mt-1 text-sm text-[var(--m360-cool-grey)]">Isi form untuk dihubungi sales.</p>
-                </div>
-                <LeadForm salesId={sales.id} source="public-testimoni-inline" />
-              </div>
-            </div>
-            </div>
-          </section>
+          <Suspense fallback={<SalesPromoTestimoniSkeleton />}>
+            <SalesPromoTestimoni salesId={sales.id} salesName={sales.name} />
+          </Suspense>
 
           {/* CONTACT (removed: info already present in header CTAs) */}
           <div id="kontak" className="h-0 scroll-mt-24" />

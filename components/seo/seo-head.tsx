@@ -11,6 +11,9 @@ export interface SEOHeadProps {
   ogImage?: string;
   jsonLd?: object | object[];
   noIndex?: boolean;
+  dnsPrefetch?: string[];
+  preconnect?: string[];
+  preloadImages?: string[];
 }
 
 export default function SEOHead({
@@ -20,7 +23,10 @@ export default function SEOHead({
   canonicalUrl,
   ogImage,
   jsonLd,
-  noIndex
+  noIndex,
+  dnsPrefetch,
+  preconnect,
+  preloadImages
 }: SEOHeadProps) {
   const finalTitle = title ? `${title} | ${siteConfig.name}` : siteConfig.defaultTitle;
   const finalDescription = description || siteConfig.defaultDescription;
@@ -37,11 +43,28 @@ export default function SEOHead({
 
   const jsonLdContent = jsonLd ? JSON.stringify(jsonLd) : null;
 
+  const uniqueLinks = (list: string[] | undefined | null) =>
+    Array.from(new Set((list ?? []).map((x) => x.trim()).filter(Boolean)));
+
+  const dnsPrefetchList = uniqueLinks(dnsPrefetch);
+  const preconnectList = uniqueLinks(preconnect);
+  const preloadImagesList = uniqueLinks(preloadImages);
+
   return (
     <Head>
       <title>{finalTitle}</title>
       <meta name="description" content={finalDescription} />
       <link rel="canonical" href={finalCanonical} />
+
+      {dnsPrefetchList.map((href) => (
+        <link key={`dns:${href}`} rel="dns-prefetch" href={href} />
+      ))}
+      {preconnectList.map((href) => (
+        <link key={`preconnect:${href}`} rel="preconnect" href={href} />
+      ))}
+      {preloadImagesList.map((href) => (
+        <link key={`preload:${href}`} rel="preload" as="image" href={href} />
+      ))}
 
       <meta property="og:title" content={finalTitle} />
       <meta property="og:description" content={finalDescription} />

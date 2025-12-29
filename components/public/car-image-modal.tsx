@@ -3,10 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { cn } from "../../lib/utils";
+import { toSupabaseThumbUrl } from "../../lib/supabase-image";
 
 type GalleryImage = { url: string; caption?: string | null };
 
 const passthroughLoader = ({ src }: { src: string }) => src;
+const TINY_BLUR =
+  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iOSIgdmlld0JveD0iMCAwIDE2IDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjkiIGZpbGw9IiNlMmU4ZjAiLz48L3N2Zz4=";
 
 export default function CarImageModal({
   images,
@@ -171,8 +174,19 @@ export default function CarImageModal({
                 )}
                 aria-label={`Pilih foto ${idx + 1}`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img.url} alt="" className="h-16 w-24 object-cover" />
+                <Image
+                  loader={passthroughLoader}
+                  unoptimized
+                  src={toSupabaseThumbUrl(img.url, 240) || img.url}
+                  alt=""
+                  width={96}
+                  height={64}
+                  className="h-16 w-24 object-cover"
+                  loading="lazy"
+                  fetchPriority="low"
+                  placeholder="blur"
+                  blurDataURL={TINY_BLUR}
+                />
               </button>
             ))}
           </div>

@@ -15,6 +15,7 @@ export function formatCurrencyIDR(value: number) {
 export function formatDate(date: Date | string | null | undefined) {
   if (!date) return "-";
   const d = typeof date === "string" ? new Date(date) : date;
+  if (!Number.isFinite(d.getTime())) return "-";
   return d.toLocaleDateString("id-ID", {
     day: "2-digit",
     month: "short",
@@ -25,6 +26,7 @@ export function formatDate(date: Date | string | null | undefined) {
 export function formatDateTime(date: Date | string | null | undefined) {
   if (!date) return "-";
   const d = typeof date === "string" ? new Date(date) : date;
+  if (!Number.isFinite(d.getTime())) return "-";
   return d.toLocaleString("id-ID", {
     day: "2-digit",
     month: "short",

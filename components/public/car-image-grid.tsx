@@ -1,8 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
+import dynamic from "next/dynamic";
 import { cn } from "../../lib/utils";
-import CarImageModal from "./car-image-modal";
+import { toSupabaseThumbUrl } from "../../lib/supabase-image";
+
+const CarImageModal = dynamic(() => import("./car-image-modal"), { ssr: false });
 
 type GalleryImage = { url: string; caption?: string | null };
 
@@ -13,6 +17,8 @@ export default function CarImageGrid({
   images: GalleryImage[];
   alt: string;
 }) {
+  const TINY_BLUR =
+    "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iOSIgdmlld0JveD0iMCAwIDE2IDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjkiIGZpbGw9IiNlMmU4ZjAiLz48L3N2Zz4=";
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -47,11 +53,18 @@ export default function CarImageGrid({
           className="group relative w-full overflow-hidden rounded-xl bg-slate-200/70 ring-1 ring-slate-100 aspect-video"
           aria-label="Buka galeri foto"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={safeImages[clampedIndex]?.url}
+          <Image
+            src={toSupabaseThumbUrl(safeImages[clampedIndex].url, 1200) || safeImages[clampedIndex].url}
             alt={alt}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            fill
+            sizes="(max-width: 1024px) 100vw, 720px"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            priority={clampedIndex === 0}
+            fetchPriority={clampedIndex === 0 ? "high" : "low"}
+            loading={clampedIndex === 0 ? "eager" : "lazy"}
+            placeholder="blur"
+            blurDataURL={TINY_BLUR}
+            unoptimized
           />
         </button>
 
@@ -70,8 +83,18 @@ export default function CarImageGrid({
               )}
               aria-label={`Pilih foto ${idx + 1}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt="" className="h-16 w-16 object-cover" />
+              <Image
+                src={toSupabaseThumbUrl(img.url, 160) || img.url}
+                alt=""
+                width={64}
+                height={64}
+                className="h-16 w-16 object-cover"
+                loading="lazy"
+                fetchPriority="low"
+                placeholder="blur"
+                blurDataURL={TINY_BLUR}
+                unoptimized
+              />
             </button>
           ))}
         </div>
@@ -85,11 +108,17 @@ export default function CarImageGrid({
           className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-slate-200/70 ring-1 ring-slate-100 aspect-video lg:flex-1"
           aria-label="Buka foto utama"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={visible[0]?.url}
+          <Image
+            src={toSupabaseThumbUrl(visible[0].url, 1600) || visible[0].url}
             alt={alt}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            priority
+            fetchPriority="high"
+            placeholder="blur"
+            blurDataURL={TINY_BLUR}
+            unoptimized
           />
         </button>
 
@@ -108,11 +137,17 @@ export default function CarImageGrid({
                   className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-slate-200/70 ring-1 ring-slate-100 aspect-video"
                   aria-label={`Buka foto ${visibleIndex + 1}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={thumb.url}
+                  <Image
+                    src={toSupabaseThumbUrl(thumb.url, 800) || thumb.url}
                     alt={alt}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    fill
+                    sizes="(min-width: 1024px) 25vw, 50vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    loading="lazy"
+                    fetchPriority="low"
+                    placeholder="blur"
+                    blurDataURL={TINY_BLUR}
+                    unoptimized
                   />
 
                   {showMoreOverlay ? (
@@ -127,13 +162,15 @@ export default function CarImageGrid({
         </div>
       </div>
 
-      <CarImageModal
-        images={safeImages}
-        open={open}
-        activeIndex={activeIndex}
-        onSelect={setActiveIndex}
-        onClose={() => setOpen(false)}
-      />
+      {open ? (
+        <CarImageModal
+          images={safeImages}
+          open={open}
+          activeIndex={activeIndex}
+          onSelect={setActiveIndex}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
     </>
   );
 }

@@ -38,9 +38,10 @@ export interface CarCardProps {
   showBrandLinks?: boolean;
   actions?: ReactNode;
   listingStateKey?: string;
+  priorityImage?: boolean;
 }
 
-function CarCard({ car, showBrandLinks = true, actions, listingStateKey }: CarCardProps) {
+function CarCard({ car, showBrandLinks = true, actions, listingStateKey, priorityImage = false }: CarCardProps) {
   const router = useRouter();
   const didPrefetchRef = useRef(false);
   const rawImages = [
@@ -82,7 +83,7 @@ function CarCard({ car, showBrandLinks = true, actions, listingStateKey }: CarCa
         <CarImageSlider
           images={primaryImage}
           alt={`${car.brand} ${car.model} ${car.year}`}
-          priority={false}
+          priority={priorityImage}
           thumbWidth={720}
           sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 50vw"
         />

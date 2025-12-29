@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toSupabaseThumbUrl } from "../../lib/supabase-image";
 
 type SliderImage = { url: string };
 
@@ -13,34 +14,8 @@ interface Props {
   thumbWidth?: number;
 }
 
-function toSupabaseThumbUrl(rawUrl: string, width: number) {
-  if (!width) return rawUrl;
-  try {
-    const u = new URL(rawUrl);
-    const supabaseBase = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (supabaseBase) {
-      try {
-        const base = new URL(supabaseBase);
-        if (u.hostname !== base.hostname) return rawUrl;
-      } catch {
-        // ignore invalid env
-      }
-    }
-
-    if (u.pathname.includes("/storage/v1/object/public/")) {
-      u.pathname = u.pathname.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
-    } else if (!u.pathname.includes("/storage/v1/render/image/public/")) {
-      return rawUrl;
-    }
-
-    u.searchParams.set("width", String(width));
-    u.searchParams.set("quality", "60");
-    u.searchParams.set("format", "webp");
-    return u.toString();
-  } catch {
-    return rawUrl;
-  }
-}
+const TINY_BLUR =
+  "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iOSIgdmlld0JveD0iMCAwIDE2IDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjkiIGZpbGw9IiNlMmU4ZjAiLz48L3N2Zz4=";
 
 export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidth }: Props) {
   const sliderImages = images?.length ? images : [];
@@ -118,6 +93,10 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
                 sizes={sizes ?? "(min-width: 1024px) 720px, 100vw"}
                 className="object-cover"
                 priority={priority && i === 0}
+                fetchPriority={priority && i === 0 ? "high" : "low"}
+                loading={priority && i === 0 ? "eager" : "lazy"}
+                placeholder="blur"
+                blurDataURL={TINY_BLUR}
                 unoptimized
                 onError={() => {
                   if (!thumbWidth) return;

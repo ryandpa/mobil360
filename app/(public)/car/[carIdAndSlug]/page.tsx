@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { prisma } from "../../../../lib/prisma";
+import Image from "next/image";
 import SEOHead from "../../../../components/seo/seo-head";
 import { absoluteUrl, siteConfig } from "../../../../lib/seo";
 import { toSlug } from "../../../../lib/slug";
@@ -12,8 +12,19 @@ import CarImageGrid from "../../../../components/public/car-image-grid";
 import CarQuickSpecs from "../../../../components/public/car-quick-specs";
 import OverflowCheck from "../../../../components/dev/overflow-check";
 import WhatsAppTrackedLink from "../../../../components/public/whatsapp-tracked-link";
+import { getCarDetailById, getOtherCarsBySales } from "../../../../lib/car-detail-cache";
 
 export const revalidate = 60;
+
+function toOriginOrNull(raw: string | null | undefined) {
+  if (!raw) return null;
+  if (!raw.startsWith("http")) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
 
 function normalizeSpecs(input: unknown): SpecSection[] {
   if (!Array.isArray(input)) return [];
@@ -56,13 +67,20 @@ function parseCarId(carIdAndSlug: string): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function formatIndonesianDate(input: Date): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Jakarta"
-  }).format(input);
+function formatIndonesianDate(input: Date | string | null | undefined): string {
+  if (!input) return "-";
+  const d = typeof input === "string" ? new Date(input) : input;
+  if (!Number.isFinite(d.getTime())) return "-";
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+      timeZone: "Asia/Jakarta"
+    }).format(d);
+  } catch {
+    return "-";
+  }
 }
 
 export default async function CarDetailPage({ params }: { params: Promise<{ carIdAndSlug: string }> }) {
@@ -75,35 +93,11 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   const rootDomain = siteConfig.domain.toLowerCase();
   const isSubdomainHost = hostname.endsWith(`.${rootDomain}`) && hostname !== rootDomain && hostname !== `www.${rootDomain}`;
 
-  const car = await prisma.car.findUnique({
-    where: { id: carId },
-    include: {
-      sales: true,
-      images: { orderBy: { order: "asc" } }
-    }
-  });
+  const car = await getCarDetailById(carId);
 
   if (!car) notFound();
 
-  const otherCars = await prisma.car.findMany({
-    where: {
-      salesId: car.salesId,
-      isAvailable: true,
-      id: { not: car.id }
-    },
-    orderBy: { updatedAt: "desc" },
-    take: 6,
-    select: {
-      id: true,
-      brand: true,
-      model: true,
-      year: true,
-      name: true,
-      priceOtr: true,
-      imageUrl: true,
-      images: { take: 1, orderBy: { order: "asc" }, select: { url: true } }
-    }
-  });
+  const otherCars = await getOtherCarsBySales(car.salesId, car.id);
 
   const carSlug = toSlug(`${car.brand} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
   const canonicalPath = `/car/${car.id}-${carSlug}`;
@@ -118,6 +112,10 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
     (img, index, self) => self.findIndex((x) => x.url === img.url) === index
   );
   const ogImage = sliderImages[0]?.url || "/images/og-default.jpg";
+
+  const preconnectOrigins = Array.from(
+    new Set([toOriginOrNull(process.env.NEXT_PUBLIC_SUPABASE_URL), toOriginOrNull(sliderImages[0]?.url)].filter(Boolean) as string[])
+  );
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -164,7 +162,16 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
 
   return (
     <>
-      <SEOHead title={title} description={description} canonicalPath={canonicalPath} ogImage={ogImage} jsonLd={jsonLd} />
+      <SEOHead
+        title={title}
+        description={description}
+        canonicalPath={canonicalPath}
+        ogImage={ogImage}
+        jsonLd={jsonLd}
+        dnsPrefetch={preconnectOrigins}
+        preconnect={preconnectOrigins}
+        preloadImages={sliderImages[0]?.url ? [sliderImages[0].url] : undefined}
+      />
       <div className="bg-[var(--m360-bg-soft)] overflow-x-hidden">
         <section className="py-10">
           <div className="container min-w-0">
@@ -286,10 +293,15 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                           href={href}
                           className="flex w-full min-w-0 items-center gap-3 rounded-xl p-2 hover:bg-slate-50"
                         >
-                          <img
+                          <Image
                             src={thumbUrl}
                             alt={`${other.year} ${other.brand} ${other.model}`}
+                            width={64}
+                            height={64}
                             className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-slate-100"
+                            loading="lazy"
+                            fetchPriority="low"
+                            unoptimized
                           />
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-slate-900 line-clamp-1">

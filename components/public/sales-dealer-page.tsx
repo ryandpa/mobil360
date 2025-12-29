@@ -575,7 +575,7 @@ export default function SalesDealerPage({
                 <p className="mb-3 text-xs font-medium text-slate-500">Memfilter hasil...</p>
               ) : null}
               <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-                {filteredCars.map((car) => {
+                {filteredCars.map((car, idx) => {
                   const carInterest = carInterestLabel(car);
                   const waCarHref =
                     sales.whatsapp
@@ -590,6 +590,7 @@ export default function SalesDealerPage({
                       car={car}
                       showBrandLinks={false}
                       listingStateKey={listingStateKey}
+                      priorityImage={idx === 0}
                       actions={
                         <div className="grid grid-cols-2 gap-2">
                           <button
