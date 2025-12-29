@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import Card from "../../../../../components/ui/card";
 import Button from "../../../../../components/ui/button";
-import LinkButton from "../../../../../components/ui/link-button";
 import { formatCurrencyIDR } from "../../../../../lib/utils";
-import { useCachedJson } from "../../../../../components/dashboard/data-cache";
+import { prefetchJson, useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { SkeletonTable } from "../../../../../components/ui/skeletons";
+import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
+import { cn } from "../../../../../lib/utils";
 
 const DeleteButton = dynamic(() => import("../../../../../components/forms/delete-button"), {
   ssr: false,
@@ -34,11 +36,27 @@ type StatsResponse = {
 };
 
 export default function CarsPageClient() {
-  const { data: cars } = useCachedJson<CarRow[]>("dash:cars:list", "/api/cars", { staleTimeMs: 30_000 });
+  const router = useRouter();
+  const {
+    data: cars,
+    error: carsError,
+    isLoading: carsLoading,
+    refetch: refetchCars
+  } = useCachedJson<CarRow[]>("dash:cars:list", "/api/cars", { staleTimeMs: 30_000 });
   const { data: stats } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
   const reachedLimit =
     Boolean(stats?.plan?.maxCars) && Array.isArray(cars) ? cars.length >= (stats!.plan!.maxCars as number) : false;
+
+  const onPrefetchEdit = (id: number) => {
+    router.prefetch(`/dashboard/cars/${id}`);
+    void prefetchJson(`dash:car:${id}`, `/api/cars/${id}`);
+  };
+
+  const editButtonClass = cn(
+    "inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--m360-primary)]",
+    "bg-slate-100 text-slate-800 hover:bg-slate-200"
+  );
 
   return (
     <div className="space-y-4">
@@ -62,7 +80,7 @@ export default function CarsPageClient() {
       </div>
 
       <Card className="overflow-x-auto">
-        {!cars ? (
+        {carsLoading ? (
           <SkeletonTable
             columns={[
               { key: "name", widthClass: "w-32" },
@@ -75,6 +93,10 @@ export default function CarsPageClient() {
             ]}
             rows={8}
           />
+        ) : carsError ? (
+          <EditErrorState title="Gagal memuat katalog mobil" error={carsError} onRetry={refetchCars} />
+        ) : !cars ? (
+          <EditErrorState title="Gagal memuat katalog mobil" error={"Data tidak tersedia."} onRetry={refetchCars} />
         ) : cars.length === 0 ? (
           <p className="text-sm text-slate-600">Belum ada mobil ditambahkan.</p>
         ) : (
@@ -104,7 +126,14 @@ export default function CarsPageClient() {
                   </td>
                   <td className="px-3 py-2 text-slate-700">{car.isAvailable ? "Tersedia" : "Tidak tersedia"}</td>
                   <td className="px-3 py-2 text-right space-x-2">
-                    <LinkButton href={`/dashboard/cars/${car.id}`}>Edit</LinkButton>
+                    <Link
+                      href={`/dashboard/cars/${car.id}`}
+                      className={editButtonClass}
+                      onPointerDown={() => onPrefetchEdit(car.id)}
+                      onTouchStart={() => onPrefetchEdit(car.id)}
+                    >
+                      Edit
+                    </Link>
                     <DeleteButton url={`/api/cars/${car.id}`} label="Hapus" />
                   </td>
                 </tr>
@@ -116,4 +145,3 @@ export default function CarsPageClient() {
     </div>
   );
 }
-

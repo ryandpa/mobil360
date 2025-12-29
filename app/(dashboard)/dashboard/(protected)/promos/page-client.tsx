@@ -8,6 +8,7 @@ import LinkButton from "../../../../../components/ui/link-button";
 import { formatDate } from "../../../../../lib/utils";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { SkeletonTable } from "../../../../../components/ui/skeletons";
+import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 
 const DeleteButton = dynamic(() => import("../../../../../components/forms/delete-button"), {
   ssr: false,
@@ -24,7 +25,8 @@ type PromoRow = {
 type StatsResponse = { plan: { canUsePromos: boolean } | null };
 
 export default function PromosPageClient() {
-  const { data: promos } = useCachedJson<PromoRow[]>("dash:promos:list", "/api/promos", { staleTimeMs: 30_000 });
+  const { data: promos, error: promosError, isLoading: promosLoading, refetch: refetchPromos } =
+    useCachedJson<PromoRow[]>("dash:promos:list", "/api/promos", { staleTimeMs: 30_000 });
   const { data: stats } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
   const promosLocked = stats?.plan ? !stats.plan.canUsePromos : false;
@@ -49,7 +51,7 @@ export default function PromosPageClient() {
       </div>
 
       <Card className="overflow-x-auto">
-        {!promos ? (
+        {promosLoading ? (
           <SkeletonTable
             columns={[
               { key: "title", widthClass: "w-32" },
@@ -59,6 +61,10 @@ export default function PromosPageClient() {
             ]}
             rows={8}
           />
+        ) : promosError ? (
+          <EditErrorState title="Gagal memuat promo" error={promosError} onRetry={refetchPromos} />
+        ) : !promos ? (
+          <EditErrorState title="Gagal memuat promo" error={"Data tidak tersedia."} onRetry={refetchPromos} />
         ) : promos.length === 0 ? (
           <p className="text-sm text-slate-600">Belum ada promo.</p>
         ) : (
@@ -90,4 +96,3 @@ export default function PromosPageClient() {
     </div>
   );
 }
-

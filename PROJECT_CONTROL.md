@@ -3384,6 +3384,116 @@ Notes:
       - Sales user: form tampil.
       - Non-sales user: error state (bukan skeleton selamanya).
 
+### [x] P3.3.12 - FIX MOBILE DASHBOARD BUGS (PERF + STUCK)
+
+    Bugs to fix (mobile):
+    1) After login, dashboard waits ~7s for data.
+    2) First open menu "Mobil" (and others) often stuck until manual refresh.
+    3) Edit mobil page still waits ~4s.
+
+    Rules:
+    - No business logic changes.
+    - No DB/schema changes.
+    - UI look same (only loading strategy/perf).
+    - Must work on mobile first (slow CPU/network).
+
+    ---
+
+    ## A) Make dashboard instant after login (no blocking)
+    1) Ensure dashboard root/layout does NOT await heavy data (Prisma/fetch).
+    - Server render must be: layout + sidebar + topbar + skeletons only.
+    - Move stats/tables fetch to client components.
+
+    2) Replace any global spinner with section skeletons matching final layout.
+
+    Acceptance:
+    - After login, dashboard shell appears immediately (<1s) while data hydrates.
+
+    ---
+
+    ## B) Fix "menu stuck until refresh" (hydration/fetch never runs)
+    1) Find affected pages: cars list, leads, promo, etc.
+    2) Root causes to check and fix:
+    - Missing `"use client"` on components using useEffect/useState/router.
+    - Data hook key is null (id/params undefined) and never becomes non-null.
+    - useEffect dependency bug: fetch runs with undefined params then never reruns.
+    - Errors swallowed: fetch fails but UI keeps skeleton forever.
+
+    3) Standardize pattern for all list pages:
+    - Client component fetches on mount with stable key.
+    - ALWAYS end loading: try/catch/finally.
+    - If error => show error state + "Muat ulang" button (never infinite skeleton).
+    - If empty => show empty state.
+
+    Acceptance:
+    - Open "Mobil" first time (no refresh) -> skeleton briefly -> list appears OR error state with retry.
+
+    ---
+
+    ## C) Make Edit Mobil feel instant (no 4s wait)
+    1) Edit page must open instantly with skeleton form (same layout).
+    2) Fetch detail data client-side with cache:
+    - Use SWR/React Query (preferred) OR custom cache.
+    - Key by id, with `staleTime` 60s (or SWR dedupe).
+    - Prefetch detail data when user taps "Edit" from list (onClick triggers prefetch before route push).
+
+    3) Ensure no blocking SSR on edit route:
+    - Server renders shell + skeleton only.
+    - Client hydrates data.
+
+    Acceptance:
+    - Navigate to edit: immediate UI, data fills fast; repeat open is near-instant due to cache/prefetch.
+
+    ---
+
+    ## D) Prefetch to eliminate perceived loading
+    1) When dashboard loads, prefetch common routes + data in background (idle):
+    - /dashboard/cars
+    - /dashboard/leads
+    - /dashboard/profile
+    2) On sidebar tap/hover: router.prefetch(route)
+    3) On list row visible: prefetch car detail for that row (lightweight).
+
+    Acceptance:
+    - Mobile navigation feels instant.
+
+    ---
+
+    ## E) Caching for API/routes (biggest win)
+    1) For dashboard API endpoints:
+    - Stats: revalidate 30–60s
+    - Lists: revalidate 30s
+    2) Avoid refetch storms:
+    - dedupe requests
+    - cancel/ignore outdated requests on rapid navigation
+
+    Acceptance:
+    - 2nd visit is much faster; no multiple identical requests.
+
+    ---
+
+    ## F) Deliverables
+    - Apply changes to dashboard root + Cars list + Edit car (and shared utilities).
+    - Add shared hooks/components:
+      - `useResourceList(...)`
+      - `useResourceDetail(id, ...)`
+      - `ErrorState` with retry
+    - Provide files changed + manual mobile verify:
+      1) Login -> dashboard visible instantly
+      2) Tap Mobil -> list loads without refresh
+      3) Tap Edit -> skeleton instant, data fills quickly
+      4) Disable network -> error state appears (no infinite skeleton)
+
+    Verification steps (automated):
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+    Verification steps (manual, mobile):
+    - Login -> buka `/dashboard`: shell+skeleton muncul cepat, data hydrate tanpa stuck.
+    - Tap menu `Mobil` pertama kali: tidak perlu refresh; jika fetch gagal, tampil error state + tombol retry.
+    - Tap `Edit` dari list mobil: prefetch detail berjalan, skeleton form langsung, data lebih cepat terisi; buka ulang masih cepat (cache 60s).
+    - Matikan network lalu buka `/dashboard/cars`: tampil error state (bukan skeleton selamanya) dan tombol `Muat ulang`.
 
 
 ### P4 — Docs / Ops
@@ -3460,6 +3570,7 @@ A task is DONE only if:
 - 2025-12-26: P3.10 car detail gallery polish (force landscape tiles + add left/right/bottom padding inside header+gallery card).
 - 2025-12-29: P3.3.10 dashboard zero-loading (dashboard SSR never awaits Prisma, client cache+prefetch, mutation invalidation without `router.refresh`, auth-safe dashboard APIs).
 - 2025-12-29: P3.3.11 fix dashboard edit pages stuck (await `params`, shared `useEditResource` + error boundary state to prevent infinite skeletons).
+- 2025-12-29: P3.3.12 mobile dashboard perf/stuck fixes (retry 401 once, list pages show error+retry instead of infinite skeleton, touch prefetch on sidebar, prefetch car detail on Edit tap).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.

@@ -10,6 +10,15 @@ type CacheEntry<T> = {
 const cache = new Map<string, CacheEntry<any>>();
 const inflight = new Map<string, Promise<any>>();
 
+class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "HttpError";
+    this.status = status;
+  }
+}
+
 function now() {
   return Date.now();
 }
@@ -37,7 +46,7 @@ export async function prefetchJson<T>(key: string, url: string, init?: RequestIn
     headers: { ...(init?.headers ?? {}), "x-dash-prefetch": "1" }
   })
     .then(async (res) => {
-      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      if (!res.ok) throw new HttpError(res.status, `Request failed: ${res.status}`);
       return (await res.json()) as T;
     })
     .then((data) => {
@@ -62,8 +71,9 @@ export function useCachedJson<T>(
   {
     staleTimeMs = 30_000,
     enabled = true,
-    init
-  }: { staleTimeMs?: number; enabled?: boolean; init?: RequestInit } = {}
+    init,
+    retry401Once = true
+  }: { staleTimeMs?: number; enabled?: boolean; init?: RequestInit; retry401Once?: boolean } = {}
 ) {
   const initial = useMemo(() => getCached<T>(key), [key]);
   const [data, setData] = useState<T | null>(() => initial?.data ?? null);
@@ -93,7 +103,17 @@ export function useCachedJson<T>(
       setIsRefreshing(!!cached);
 
       try {
-        const res = await prefetchJson<T>(key, url, init);
+        let res: T;
+        try {
+          res = await prefetchJson<T>(key, url, init);
+        } catch (e: any) {
+          if (retry401Once && e instanceof HttpError && e.status === 401) {
+            await new Promise((r) => setTimeout(r, 400));
+            res = await prefetchJson<T>(key, url, init);
+          } else {
+            throw e;
+          }
+        }
         setData(res);
       } catch (e: any) {
         setError(e?.message || "Gagal memuat data");
@@ -130,4 +150,3 @@ export function useCachedJson<T>(
     refetch: () => fetcher(false)
   };
 }
-

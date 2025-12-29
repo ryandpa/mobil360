@@ -5,6 +5,7 @@ import Card from "../../../../../../components/ui/card";
 import Skeleton from "../../../../../../components/ui/skeleton";
 import { SkeletonTable } from "../../../../../../components/ui/skeletons";
 import { useCachedJson } from "../../../../../../components/dashboard/data-cache";
+import { EditErrorState } from "../../../../../../components/dashboard/edit-resource";
 
 type MeResponse = { role: string };
 type SalesRow = {
@@ -20,10 +21,14 @@ type SalesRow = {
 export default function SalesUnpaidPageClient() {
   const { data: me } = useCachedJson<MeResponse>("dash:me", "/api/me", { staleTimeMs: 60_000 });
   const canAccess = me?.role === "admin" || me?.role === "owner";
-  const { data: salesList } = useCachedJson<SalesRow[]>("dash:sales:unpaid", "/api/sales?paymentStatus=unpaid", {
+  const { data: salesList, error: salesError, isLoading: salesLoading, refetch: refetchSales } = useCachedJson<SalesRow[]>(
+    "dash:sales:unpaid",
+    "/api/sales?paymentStatus=unpaid",
+    {
     staleTimeMs: 30_000,
     enabled: canAccess
-  });
+    }
+  );
 
   if (me && !canAccess) {
     return <p className="text-sm text-red-600">Hanya admin/owner yang dapat mengakses halaman ini.</p>;
@@ -37,7 +42,7 @@ export default function SalesUnpaidPageClient() {
       </div>
 
       <Card className="overflow-x-auto">
-        {!salesList ? (
+        {salesLoading ? (
           <SkeletonTable
             columns={[
               { key: "name", widthClass: "w-24" },
@@ -50,6 +55,10 @@ export default function SalesUnpaidPageClient() {
             ]}
             rows={8}
           />
+        ) : salesError ? (
+          <EditErrorState title="Gagal memuat sales unpaid" error={salesError} onRetry={refetchSales} />
+        ) : !salesList ? (
+          <EditErrorState title="Gagal memuat sales unpaid" error={"Data tidak tersedia."} onRetry={refetchSales} />
         ) : salesList.length === 0 ? (
           <p className="text-sm text-slate-600">Belum ada pendaftaran baru.</p>
         ) : (
@@ -86,4 +95,3 @@ export default function SalesUnpaidPageClient() {
     </div>
   );
 }
-

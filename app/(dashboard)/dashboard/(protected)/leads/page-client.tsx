@@ -10,6 +10,7 @@ import { formatDateTime } from "../../../../../lib/utils";
 import ExportDropdown from "../../../../../components/leads/export-dropdown";
 import type { LeadRow } from "../../../../../components/leads/leads-table";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
+import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 
 const LeadsTable = dynamic(() => import("../../../../../components/leads/leads-table"), {
   ssr: false,
@@ -73,8 +74,18 @@ export default function LeadsPageClient() {
 
   const waKey = useMemo(() => `dash:wa:${entrypointDraft}:${carDraft}`, [entrypointDraft, carDraft]);
 
-  const { data: leads } = useCachedJson<LeadRow[]>("dash:leads:list", "/api/leads", { staleTimeMs: 30_000 });
-  const { data: waStats } = useCachedJson<WaStatsResponse>(waKey, waUrl, { staleTimeMs: 30_000 });
+  const {
+    data: leads,
+    error: leadsError,
+    isLoading: leadsLoading,
+    refetch: refetchLeads
+  } = useCachedJson<LeadRow[]>("dash:leads:list", "/api/leads", { staleTimeMs: 30_000 });
+  const {
+    data: waStats,
+    error: waError,
+    isLoading: waLoading,
+    refetch: refetchWa
+  } = useCachedJson<WaStatsResponse>(waKey, waUrl, { staleTimeMs: 30_000 });
 
   const carById = useMemo(() => new Map((waStats?.cars ?? []).map((c) => [c.id, c])), [waStats?.cars]);
 
@@ -91,7 +102,25 @@ export default function LeadsPageClient() {
       </div>
 
       <Card className="overflow-x-auto">
-        <LeadsTable highlightLeadId={highlightLeadId} initialLeads={leads ?? []} />
+        {leadsLoading ? (
+          <SkeletonTable
+            columns={[
+              { key: "name", widthClass: "w-28" },
+              { key: "contact", widthClass: "w-40" },
+              { key: "interest", widthClass: "w-28" },
+              { key: "source", widthClass: "w-24" },
+              { key: "status", widthClass: "w-24" },
+              { key: "last", widthClass: "w-28" },
+              { key: "created", widthClass: "w-28" },
+              { key: "action", widthClass: "w-20" }
+            ]}
+            rows={10}
+          />
+        ) : leadsError ? (
+          <EditErrorState title="Gagal memuat leads" error={leadsError} onRetry={refetchLeads} />
+        ) : (
+          <LeadsTable highlightLeadId={highlightLeadId} initialLeads={leads ?? []} />
+        )}
       </Card>
 
       <div className="pt-2">
@@ -101,7 +130,7 @@ export default function LeadsPageClient() {
 
       <Card className="overflow-x-auto">
         <div className="space-y-4 p-4">
-          {!waStats ? (
+          {waLoading ? (
             <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
               <div className="space-y-1">
                 <Skeleton className="h-3 w-20" />
@@ -115,6 +144,10 @@ export default function LeadsPageClient() {
                 <Skeleton className="h-10 w-28 rounded-xl" />
               </div>
             </div>
+          ) : waError ? (
+            <EditErrorState title="Gagal memuat WhatsApp clicks" error={waError} onRetry={refetchWa} />
+          ) : !waStats ? (
+            <EditErrorState title="Gagal memuat WhatsApp clicks" error={"Data tidak tersedia."} onRetry={refetchWa} />
           ) : (
             <form
               className="grid gap-3 sm:grid-cols-3 sm:items-end"
@@ -172,7 +205,7 @@ export default function LeadsPageClient() {
             </form>
           )}
 
-          {!waStats ? (
+          {waLoading ? (
             <SkeletonTable
               columns={[
                 { key: "entry", widthClass: "w-28" },
@@ -185,6 +218,10 @@ export default function LeadsPageClient() {
               ]}
               rows={6}
             />
+          ) : waError ? (
+            <EditErrorState title="Gagal memuat WhatsApp clicks" error={waError} onRetry={refetchWa} />
+          ) : !waStats ? (
+            <EditErrorState title="Gagal memuat WhatsApp clicks" error={"Data tidak tersedia."} onRetry={refetchWa} />
           ) : waStats.grouped.length === 0 ? (
             <p className="text-sm text-slate-600">Belum ada klik WhatsApp tercatat.</p>
           ) : (
@@ -232,4 +269,3 @@ export default function LeadsPageClient() {
     </div>
   );
 }
-

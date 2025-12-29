@@ -7,6 +7,7 @@ import Button from "../../../../../components/ui/button";
 import LinkButton from "../../../../../components/ui/link-button";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { SkeletonTable } from "../../../../../components/ui/skeletons";
+import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 
 const DeleteButton = dynamic(() => import("../../../../../components/forms/delete-button"), {
   ssr: false,
@@ -23,7 +24,12 @@ type TestimonialRow = {
 type StatsResponse = { plan: { maxTestimonials: number | null } | null };
 
 export default function TestimonialsPageClient() {
-  const { data: testimonials } = useCachedJson<TestimonialRow[]>("dash:testimonials:list", "/api/testimonials", { staleTimeMs: 30_000 });
+  const {
+    data: testimonials,
+    error: testimonialsError,
+    isLoading: testimonialsLoading,
+    refetch: refetchTestimonials
+  } = useCachedJson<TestimonialRow[]>("dash:testimonials:list", "/api/testimonials", { staleTimeMs: 30_000 });
   const { data: stats } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
   const max = stats?.plan?.maxTestimonials ?? null;
@@ -49,7 +55,7 @@ export default function TestimonialsPageClient() {
       </div>
 
       <Card className="overflow-x-auto">
-        {!testimonials ? (
+        {testimonialsLoading ? (
           <SkeletonTable
             columns={[
               { key: "name", widthClass: "w-28" },
@@ -59,6 +65,10 @@ export default function TestimonialsPageClient() {
             ]}
             rows={8}
           />
+        ) : testimonialsError ? (
+          <EditErrorState title="Gagal memuat testimoni" error={testimonialsError} onRetry={refetchTestimonials} />
+        ) : !testimonials ? (
+          <EditErrorState title="Gagal memuat testimoni" error={"Data tidak tersedia."} onRetry={refetchTestimonials} />
         ) : testimonials.length === 0 ? (
           <p className="text-sm text-slate-600">Belum ada testimoni.</p>
         ) : (
@@ -90,4 +100,3 @@ export default function TestimonialsPageClient() {
     </div>
   );
 }
-

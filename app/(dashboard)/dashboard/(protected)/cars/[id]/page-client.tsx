@@ -30,7 +30,7 @@ export default function EditCarPageClient({ id }: { id: number }) {
   const { data: car, isLoading, error, refetch } = useEditResource<CarWithImages>(id, {
     keyPrefix: "dash:car:",
     urlForId: (idNum) => `/api/cars/${idNum}`,
-    staleTimeMs: 30_000
+    staleTimeMs: 60_000
   });
 
   return (

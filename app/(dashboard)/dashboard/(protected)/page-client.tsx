@@ -8,6 +8,7 @@ import { SkeletonKPIWidgets } from "../../../../components/ui/skeletons";
 import { formatDate, formatDateTime } from "../../../../lib/utils";
 import { PLAN_CONFIGS } from "../../../../lib/planConfig";
 import { invalidateDashboardCache, useCachedJson } from "../../../../components/dashboard/data-cache";
+import { EditErrorState } from "../../../../components/dashboard/edit-resource";
 
 const ICON_CLASS = "h-5 w-5";
 
@@ -131,9 +132,11 @@ function DashboardHomeSkeleton() {
 }
 
 export default function DashboardPageClient() {
-  const { data } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
+  const { data, error, isLoading, refetch } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
-  if (!data) return <DashboardHomeSkeleton />;
+  if (isLoading) return <DashboardHomeSkeleton />;
+  if (error) return <EditErrorState title="Gagal memuat ringkasan" error={error} onRetry={refetch} />;
+  if (!data) return <EditErrorState title="Gagal memuat ringkasan" error={"Data tidak tersedia."} onRetry={refetch} />;
 
   const { counts, sales, plan, leads } = data;
 

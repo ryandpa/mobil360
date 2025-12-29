@@ -6,6 +6,7 @@ import Card from "../../../../../components/ui/card";
 import Skeleton from "../../../../../components/ui/skeleton";
 import { SkeletonTable } from "../../../../../components/ui/skeletons";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
+import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 
 const SalesForm = dynamic(() => import("../../../../../components/forms/sales-form"), {
   ssr: false,
@@ -37,7 +38,8 @@ type SalesRow = { id: number; name: string; email: string | null; phone: string;
 export default function SalesAdminPageClient() {
   const { data: me } = useCachedJson<MeResponse>("dash:me", "/api/me", { staleTimeMs: 60_000 });
   const isAdmin = me?.role === "admin";
-  const { data: salesList } = useCachedJson<SalesRow[]>("dash:sales:list", "/api/sales", { staleTimeMs: 30_000, enabled: isAdmin });
+  const { data: salesList, error: salesError, isLoading: salesLoading, refetch: refetchSales } =
+    useCachedJson<SalesRow[]>("dash:sales:list", "/api/sales", { staleTimeMs: 30_000, enabled: isAdmin });
 
   if (me && !isAdmin) {
     return <div className="text-sm text-red-600">Hanya admin yang dapat mengelola data sales.</div>;
@@ -58,7 +60,7 @@ export default function SalesAdminPageClient() {
       </Card>
 
       <Card className="overflow-x-auto">
-        {!salesList ? (
+        {salesLoading ? (
           <SkeletonTable
             columns={[
               { key: "name", widthClass: "w-24" },
@@ -72,6 +74,10 @@ export default function SalesAdminPageClient() {
             ]}
             rows={8}
           />
+        ) : salesError ? (
+          <EditErrorState title="Gagal memuat sales" error={salesError} onRetry={refetchSales} />
+        ) : !salesList ? (
+          <EditErrorState title="Gagal memuat sales" error={"Data tidak tersedia."} onRetry={refetchSales} />
         ) : salesList.length === 0 ? (
           <p className="text-sm text-slate-600">Belum ada sales terdaftar.</p>
         ) : (
@@ -116,4 +122,3 @@ export default function SalesAdminPageClient() {
     </div>
   );
 }
-
