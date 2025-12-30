@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Input from "../ui/input";
 import Textarea from "../ui/textarea";
 import Button from "../ui/button";
@@ -146,6 +146,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
   const router = useRouter();
   const { csrfToken, refresh } = useCsrfToken();
   const toast = useToast();
+  const isSavingRef = useRef(false);
 
   const initialImages: CarImageItem[] =
     car?.images && car.images.length > 0
@@ -157,6 +158,12 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       : car?.imageUrl
       ? [{ id: undefined, url: car.imageUrl, order: 0 }]
       : [];
+
+  const initialImagesRef = useRef<CarImageItem[]>(initialImages);
+  useEffect(() => {
+    initialImagesRef.current = initialImages;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [car?.id]);
 
   const [form, setForm] = useState<{
     name: string;
@@ -223,6 +230,8 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSavingRef.current) return;
+
     const rawPriceOtr = digitsOnly(form.priceOtr);
     const rawPromoPrice = digitsOnly(form.promoPrice);
     const priceOtrNum = Number(rawPriceOtr);
@@ -271,13 +280,31 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       return;
     }
     setStatus("loading");
+    isSavingRef.current = true;
     try {
       const token = csrfToken || (await refresh());
       if (!token) throw new Error("CSRF token belum siap. Silakan coba lagi.");
+
+      const imagesChanged =
+        method === "POST" ||
+        (() => {
+          const a = initialImagesRef.current ?? [];
+          const b = form.images ?? [];
+          if (a.length !== b.length) return true;
+          for (let i = 0; i < a.length; i++) {
+            const ai = a[i];
+            const bi = b[i];
+            if ((ai?.id ?? null) !== (bi?.id ?? null)) return true;
+            if ((ai?.url ?? "") !== (bi?.url ?? "")) return true;
+          }
+          return false;
+        })();
+
+      const payload = imagesChanged ? { ...parsed.data, images: form.images } : parsed.data;
       const res = await fetch(submitUrl, {
         method,
         headers: { "Content-Type": "application/json", "x-csrf-token": token },
-        body: JSON.stringify({ ...parsed.data, images: form.images, csrfToken: token })
+        body: JSON.stringify({ ...payload, csrfToken: token })
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -296,6 +323,8 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       setError(err.message || "Terjadi kesalahan");
       setStatus("error");
       toast.error(err.message || "Terjadi kesalahan");
+    } finally {
+      isSavingRef.current = false;
     }
   };
 

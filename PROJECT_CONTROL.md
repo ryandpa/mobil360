@@ -4877,7 +4877,7 @@ Notes:
     - `npm test`
     - `npm run build`
 
-### [] P3.3.27 -  Move WhatsApp Clicks out of /dashboard/leads into dedicated page + move filters
+### [x] P3.3.27 -  Move WhatsApp Clicks out of /dashboard/leads into dedicated page + move filters
 
   Goal:
   - /dashboard/leads shows ONLY actionable leads (form leads).
@@ -4930,6 +4930,69 @@ Notes:
     1) Open leads page: only leads
     2) Open whatsapp-clicks page: filters visible + apply works
     3) Mobile: cards render properly
+
+### [] P3.3.27 -  Fix Edit->Save very slow + "Transaction API error: Unable to start a transaction in the given time"
+
+    Goal:
+    - Save should be fast (<1s typical) and reliable.
+    - No user flow change (same form, same button).
+    - Prevent double submit, reduce DB contention.
+    - Avoid starting long transactions.
+
+    Tasks:
+
+    A) Identify write path
+    1) Find the exact save implementation for edit car:
+    - Is it using supabase-js (PostgREST Transaction API)?
+    - Is it using Prisma?
+    - Ensure ONLY ONE write stack is used (prefer Prisma for server-side).
+
+    B) Make save ONE request + minimal writes
+    2) Consolidate saves into ONE server route/server action:
+    - Update Car with a single `update` call.
+    - If promo disabled: set promoEnabled=false AND null all promo fields in same query.
+    - Return updated Car from this update (do NOT call findUnique again).
+
+    3) If images are updated:
+    - Do NOT delete+reinsert all images on every save.
+    - Diff images: only insert new ones, delete removed ones.
+    - If no image changes, skip images queries entirely.
+    - Avoid wrapping multiple operations in a single DB transaction unless absolutely required.
+    - If you must use a transaction, keep it short (only necessary statements).
+
+    C) Prevent duplicate submissions
+    4) Client-side:
+    - Disable Save button while saving.
+    - Use an idempotency guard:
+      - if (isSavingRef.current) return;
+      - set isSavingRef.current = true; finally reset
+    - Ensure onSubmit is not bound twice (button onClick + form onSubmit).
+    - Ensure pressing Enter doesn’t trigger a second request.
+
+    D) Reduce contention / pooling issues
+    5) If Prisma is used:
+    - Ensure Prisma singleton (`globalThis`) already.
+    - Avoid Promise.all with Prisma in save path.
+
+    6) If supabase-js is used for writes:
+    - Move writes to Prisma OR ensure PostgREST call is single and small.
+    - Do not do multiple PostgREST calls back-to-back during save.
+    - Add retry with small backoff for this specific transaction-start error (max 1 retry).
+
+    E) UX
+    7) Show instant UI feedback:
+    - On success: toast "Tersimpan" and update local state from returned updated car (no refetch storm).
+    - On failure: show error and keep form values.
+
+    Acceptance:
+    - Clicking Save does not freeze; completes quickly.
+    - No Transaction API error.
+    - No duplicate save requests (verify network tab shows 1 request).
+    - Promo disable works and immediately reflected.
+
+    Output:
+    - Files changed list
+    - Verify steps: save 5x in a row, with/without promo, with/without image changes.
 
 
 ### P4 â€” Docs / Ops

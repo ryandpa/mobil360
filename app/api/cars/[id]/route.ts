@@ -7,9 +7,8 @@ import { getPlanConfigForSales } from "../../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../../lib/planImages";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
-import type { Prisma } from "@prisma/client";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { Powertrain } from "@prisma/client";
+import { Powertrain, Prisma } from "@prisma/client";
 
 function parseDateTimeOrNull(value: unknown) {
   if (value === null || value === undefined) return null;
@@ -45,6 +44,26 @@ function normalizeIncomingImages(images: { id?: number; url: string; order?: num
   }
 
   return deduped;
+}
+
+function areImagesEqual(
+  a: Array<{ id?: number; url: string; order: number }>,
+  b: Array<{ id?: number; url: string; order: number }>
+) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const ai = a[i];
+    const bi = b[i];
+    if ((ai.id ?? null) !== (bi.id ?? null)) return false;
+    if (ai.url !== bi.url) return false;
+    if (ai.order !== bi.order) return false;
+  }
+  return true;
+}
+
+function isTransactionStartTimeout(err: unknown) {
+  const msg = typeof (err as any)?.message === "string" ? (err as any).message : "";
+  return msg.includes("Transaction API error") && msg.includes("Unable to start a transaction");
 }
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -120,7 +139,10 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       promoEndAt
     };
 
-    const car = await prisma.car.findUnique({ where: { id }, include: { sales: true, images: true } });
+    const car = await prisma.car.findUnique({
+      where: { id },
+      include: { sales: true, images: { orderBy: { order: "asc" } } }
+    });
     if (!car) return api.json({ error: "Not found" }, { status: 404 });
     if (!isAdmin && car.salesId !== salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
@@ -144,87 +166,101 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       (data as any).promoEndAt = null;
     }
 
-    const incomingImages: { id?: number; url: string; order?: number }[] = normalizeIncomingImages(body.images || []);
-    if (incomingImages.length > maxImages) {
-      return api.json(
-        { error: `You reached the image limit for your plan (${maxImages} images).` },
-        { status: 400 }
-      );
+    const imagesProvided = Array.isArray(body.images);
+    const incomingImages: { id?: number; url: string; order: number }[] = imagesProvided
+      ? normalizeIncomingImages(body.images || []).map((img, idx) => ({ ...img, order: idx }))
+      : [];
+
+    const existingImages: { id?: number; url: string; order: number }[] = (car.images || []).map((img, idx) => ({
+      id: img.id,
+      url: img.url,
+      order: idx
+    }));
+
+    const imagesChanged = imagesProvided ? !areImagesEqual(existingImages, incomingImages) : false;
+
+    if (imagesProvided && incomingImages.length > maxImages) {
+      return api.json({ error: `You reached the image limit for your plan (${maxImages} images).` }, { status: 400 });
     }
 
-    if (body.images) {
+    if (imagesProvided) {
+      const existingIds = new Set<number>(car.images.map((img) => img.id));
       const incomingIds = Array.from(new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : []))));
-
-      if (incomingIds.length) {
-        const ownedCount = await prisma.carImage.count({
-          where: { carId: id, id: { in: incomingIds } }
-        });
-        if (ownedCount !== incomingIds.length) {
-          return api.json({ error: "Invalid car image id" }, { status: 400 });
-        }
+      for (const incomingId of incomingIds) {
+        if (!existingIds.has(incomingId)) return api.json({ error: "Invalid car image id" }, { status: 400 });
       }
     }
 
-    const updated = await prisma.$transaction(
-      async (tx: Prisma.TransactionClient) => {
-      const updatedCar = await tx.car.update({
-        where: { id },
-        data: data as any
-      });
+    let updatedCar: any;
+    let images: any[];
 
-      if (body.images) {
-        const idsToKeep = Array.from(new Set(incomingImages.flatMap((img) => (img.id ? [Number(img.id)] : []))));
-
-        await tx.carImage.deleteMany({
-          where: { carId: id, NOT: { id: { in: idsToKeep.length ? idsToKeep : [0] } } }
-        });
-
-        // Avoid transient (carId, order) collisions if DB has unique constraints by
-        // first moving kept existing images into a high "temp" order range.
-        const TEMP_OFFSET = 100000;
-        const finalOrderById = new Map<number, number>();
-        for (const [idx, img] of incomingImages.entries()) {
-          if (img.id) finalOrderById.set(Number(img.id), idx);
-        }
-
-        const keptExisting = incomingImages.filter((img) => img.id);
-        for (const img of keptExisting) {
-          const finalOrder = finalOrderById.get(Number(img.id));
-          if (finalOrder === undefined) continue;
-          await tx.carImage.update({
-            where: { id: Number(img.id) },
-            data: { url: img.url, order: TEMP_OFFSET + finalOrder }
-          });
-        }
-
-        for (const [idx, img] of incomingImages.entries()) {
-          if (!img.id) {
-            await tx.carImage.create({
-              data: { carId: id, url: img.url, order: idx }
-            });
-          }
-        }
-
-        for (const img of keptExisting) {
-          const finalOrder = finalOrderById.get(Number(img.id));
-          if (finalOrder === undefined) continue;
-          await tx.carImage.update({
-            where: { id: Number(img.id) },
-            data: { order: finalOrder }
-          });
-        }
+    if (!imagesProvided || !imagesChanged) {
+      updatedCar = await prisma.car.update({ where: { id }, data: data as any });
+      images = car.images ?? [];
+    } else {
+      const incomingById = new Map<number, { url: string; order: number }>();
+      for (const img of incomingImages) {
+        if (!img.id) continue;
+        incomingById.set(Number(img.id), { url: img.url, order: img.order });
       }
 
-      const images = await tx.carImage.findMany({
-        where: { carId: id },
-        orderBy: { order: "asc" }
+      const existingById = new Map<number, { url: string; order: number }>();
+      for (const img of car.images) existingById.set(img.id, { url: img.url, order: img.order });
+
+      const idsToDelete = car.images.map((img) => img.id).filter((existingId) => !incomingById.has(existingId));
+      const toCreate = incomingImages.filter((img) => !img.id);
+      const toUpdateIds = Array.from(incomingById.keys()).filter((imgId) => {
+        const incoming = incomingById.get(imgId)!;
+        const existing = existingById.get(imgId);
+        if (!existing) return false;
+        return existing.url !== incoming.url || existing.order !== incoming.order;
       });
 
-      return { ...updatedCar, images };
-      },
-      // Edit car can reorder/update many images; in dev this can hit the default 5s interactive transaction timeout.
-      { maxWait: 5000, timeout: 20000 }
-    );
+      const runTx = async () =>
+        prisma.$transaction(
+          async (tx: Prisma.TransactionClient) => {
+            const nextCar = await tx.car.update({ where: { id }, data: data as any });
+
+            if (idsToDelete.length) {
+              await tx.carImage.deleteMany({ where: { carId: id, id: { in: idsToDelete } } });
+            }
+
+            if (toCreate.length) {
+              await tx.carImage.createMany({
+                data: toCreate.map((img) => ({ carId: id, url: img.url, order: img.order }))
+              });
+            }
+
+            if (toUpdateIds.length) {
+              const urlWhens = toUpdateIds.map((imgId) => Prisma.sql`WHEN ${imgId} THEN ${incomingById.get(imgId)!.url}`);
+              const orderWhens = toUpdateIds.map((imgId) => Prisma.sql`WHEN ${imgId} THEN ${incomingById.get(imgId)!.order}`);
+              await tx.$executeRaw(
+                Prisma.sql`
+                  UPDATE "CarImage"
+                  SET
+                    url = CASE id ${Prisma.join(urlWhens, " ")} ELSE url END,
+                    "order" = CASE id ${Prisma.join(orderWhens, " ")} ELSE "order" END
+                  WHERE id IN (${Prisma.join(toUpdateIds)})
+                `
+              );
+            }
+
+            return nextCar;
+          },
+          // Keep transactions short, but wait longer for a connection under load.
+          { maxWait: 10000, timeout: 20000 }
+        );
+
+      try {
+        updatedCar = await runTx();
+      } catch (err) {
+        if (!isTransactionStartTimeout(err)) throw err;
+        await new Promise((r) => setTimeout(r, 200));
+        updatedCar = await runTx();
+      }
+
+      images = await prisma.carImage.findMany({ where: { carId: id }, orderBy: { order: "asc" } });
+    }
 
     revalidatePath("/");
     revalidatePath(`/${car.sales.slug}`);
@@ -232,7 +268,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     revalidateTag(`car:${id}`, "default");
     revalidateTag(`sales:${car.salesId}`, "default");
 
-    return api.json(updated);
+    return api.json({ ...updatedCar, images });
   } catch (err: any) {
     const message =
       typeof err?.message === "string"
