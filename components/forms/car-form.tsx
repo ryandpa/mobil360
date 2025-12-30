@@ -33,6 +33,12 @@ type CarWithImages = {
   model: string;
   year: number;
   priceOtr: number;
+  promoEnabled?: boolean;
+  promoLabel?: string | null;
+  promoText?: string | null;
+  promoPrice?: number | null;
+  promoStartAt?: string | null;
+  promoEndAt?: string | null;
   vehicleCondition?: VehicleCondition | null;
   powertrain?: Powertrain | null;
   mileageKm?: number | null;
@@ -121,6 +127,21 @@ function cleanEquipments(sections: EquipmentSection[]) {
   return cleaned.length ? cleaned : null;
 }
 
+function toDateTimeLocalValue(input: unknown): string {
+  if (!input) return "";
+  const d = input instanceof Date ? input : new Date(String(input));
+  if (!Number.isFinite(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  const mm = pad(d.getMonth() + 1);
+  const dd = pad(d.getDate());
+  const hh = pad(d.getHours());
+  const min = pad(d.getMinutes());
+  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+}
+
+const PROMO_LABEL_OPTIONS = ["PROMO", "DISKON", "HARGA SPESIAL"] as const;
+
 export default function CarForm({ car, submitUrl, method = "POST", plan }: Props) {
   const router = useRouter();
   const { csrfToken, refresh } = useCsrfToken();
@@ -143,6 +164,12 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     model: string;
     year: string;
     priceOtr: string;
+    promoEnabled: boolean;
+    promoLabel: string;
+    promoText: string;
+    promoPrice: string;
+    promoStartAt: string;
+    promoEndAt: string;
     vehicleCondition: VehicleCondition;
     powertrain: Powertrain;
     mileageKm: string;
@@ -163,6 +190,12 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     model: car?.model || "",
     year: car?.year?.toString() || "",
     priceOtr: car?.priceOtr ? formatIdThousands(String(car.priceOtr)) : "",
+    promoEnabled: Boolean(car?.promoEnabled),
+    promoLabel: car?.promoLabel || "",
+    promoText: car?.promoText || "",
+    promoPrice: typeof car?.promoPrice === "number" ? formatIdThousands(String(car.promoPrice)) : "",
+    promoStartAt: toDateTimeLocalValue(car?.promoStartAt),
+    promoEndAt: toDateTimeLocalValue(car?.promoEndAt),
     vehicleCondition: car
       ? normalizeVehicleCondition(car?.vehicleCondition ?? null) ?? VehicleCondition.BEKAS
       : VehicleCondition.BARU,
@@ -185,15 +218,42 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
   const [error, setError] = useState<string | null>(null);
 
   const maxImages = getMaxCarImagesForPlan(plan as string | null | undefined);
+  const planId = plan === "business" || plan === "enterprise" ? plan : "growth";
+  const canUsePromos = planId !== "growth";
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const rawPriceOtr = digitsOnly(form.priceOtr);
+    const rawPromoPrice = digitsOnly(form.promoPrice);
+    const priceOtrNum = Number(rawPriceOtr);
+    const promoPriceNum = rawPromoPrice ? Number(rawPromoPrice) : null;
     const engineCc = form.powertrain === Powertrain.LISTRIK ? null : form.engineCapacityCc ? Number(form.engineCapacityCc) : null;
+
+    if (form.promoEnabled && canUsePromos) {
+      if (promoPriceNum && promoPriceNum > priceOtrNum) {
+        setError("Harga promo harus lebih kecil atau sama dengan harga OTR.");
+        return;
+      }
+      if (form.promoStartAt && form.promoEndAt) {
+        const start = new Date(form.promoStartAt);
+        const end = new Date(form.promoEndAt);
+        if (Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()) && end.getTime() <= start.getTime()) {
+          setError("Tanggal berakhir promo harus setelah tanggal mulai.");
+          return;
+        }
+      }
+    }
+
     const parsed = carSchema.safeParse({
       ...form,
       year: Number(form.year),
-      priceOtr: Number(rawPriceOtr),
+      priceOtr: priceOtrNum,
+      promoEnabled: canUsePromos ? Boolean(form.promoEnabled) : false,
+      promoLabel: canUsePromos && form.promoEnabled ? (form.promoLabel || null) : null,
+      promoText: canUsePromos && form.promoEnabled ? (form.promoText || null) : null,
+      promoPrice: canUsePromos && form.promoEnabled ? promoPriceNum : null,
+      promoStartAt: canUsePromos && form.promoEnabled ? (form.promoStartAt || null) : null,
+      promoEndAt: canUsePromos && form.promoEnabled ? (form.promoEndAt || null) : null,
       mileageKm: form.mileageKm ? Number(form.mileageKm) : null,
       engineCapacityCc: engineCc,
       passengerCount: form.passengerCount ? Number(form.passengerCount) : null,
@@ -301,6 +361,85 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
             <option value={VehicleCondition.BEKAS}>Bekas</option>
           </Select>
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Promo (Opsional)</p>
+            <p className="mt-1 text-xs text-slate-600">Promo menampilkan badge + harga promo (Business+) dan countdown (Enterprise).</p>
+          </div>
+          {canUsePromos ? (
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={form.promoEnabled}
+                onChange={(e) => setForm((prev) => ({ ...prev, promoEnabled: e.target.checked }))}
+                className="h-4 w-4 rounded border-slate-300 text-[var(--m360-primary)] focus:ring-[var(--m360-primary)]"
+              />
+              Aktifkan
+            </label>
+          ) : (
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Business+</span>
+          )}
+        </div>
+
+        {canUsePromos && form.promoEnabled ? (
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Jenis Promo</label>
+              <Select value={form.promoLabel || ""} onChange={(e) => setForm({ ...form, promoLabel: e.target.value })}>
+                <option value="">(Opsional)</option>
+                {PROMO_LABEL_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </Select>
+              <p className="text-[11px] text-slate-500">Contoh: PROMO, DISKON, HARGA SPESIAL.</p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Harga Promo (Business+)</label>
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={form.promoPrice}
+                onChange={(e) => setForm({ ...form, promoPrice: formatIdThousands(e.target.value) })}
+                placeholder="140.000.000"
+              />
+              <p className="text-[11px] text-slate-500">Kosongkan jika hanya ingin badge/teks promo.</p>
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-sm font-medium text-slate-700">Teks Promo</label>
+              <Textarea
+                rows={2}
+                value={form.promoText}
+                onChange={(e) => setForm({ ...form, promoText: e.target.value })}
+                placeholder="Cicilan ringan + bonus servis gratis..."
+              />
+              <p className="text-[11px] text-slate-500">Maks. 2 baris singkat.</p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Mulai (opsional)</label>
+              <Input
+                type="datetime-local"
+                value={form.promoStartAt}
+                onChange={(e) => setForm({ ...form, promoStartAt: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Berakhir (opsional)</label>
+              <Input
+                type="datetime-local"
+                value={form.promoEndAt}
+                onChange={(e) => setForm({ ...form, promoEndAt: e.target.value })}
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">

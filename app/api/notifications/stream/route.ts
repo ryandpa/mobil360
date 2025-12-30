@@ -32,7 +32,7 @@ export async function GET(req: Request) {
             prisma.notification.findFirst({
               where: { userId },
               orderBy: { createdAt: "desc" },
-              select: { id: true, type: true, leadId: true, createdAt: true }
+              select: { id: true, type: true, leadId: true, waClickId: true, createdAt: true }
             })
           ]);
 
@@ -43,7 +43,7 @@ export async function GET(req: Request) {
             send({
               unreadCount,
               lastNotification: latest
-                ? { id: latest.id, type: latest.type, leadId: latest.leadId, createdAt: latest.createdAt.toISOString() }
+                ? { id: latest.id, type: latest.type, leadId: latest.leadId, waClickId: (latest as any).waClickId ?? null, createdAt: latest.createdAt.toISOString() }
                 : null
             });
           } else {
@@ -76,4 +76,3 @@ export async function GET(req: Request) {
     }
   });
 }
-

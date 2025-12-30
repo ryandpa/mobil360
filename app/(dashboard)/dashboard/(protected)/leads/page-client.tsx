@@ -13,6 +13,7 @@ import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 import { useCsrfToken } from "../../../../../components/lib/use-csrf-token";
 import { invalidateDashboardCache } from "../../../../../components/dashboard/data-cache";
+import { useToast } from "../../../../../components/ui/toast";
 
 const LeadsTable = dynamic(() => import("../../../../../components/leads/leads-table"), {
   ssr: false,
@@ -53,6 +54,7 @@ function carTitle(car: { brand: string; model: string; year: number }) {
 export default function LeadsPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const toast = useToast();
   const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
 
   const waEntrypoint = searchParams.get("waEntrypoint") || "all";
@@ -93,25 +95,46 @@ export default function LeadsPageClient() {
   const carById = useMemo(() => new Map((waStats?.cars ?? []).map((c) => [c.id, c])), [waStats?.cars]);
 
   useEffect(() => {
-    window.dispatchEvent(new Event("dash:leads-seen"));
+    if (!highlightLeadId) return;
+    if (leadsLoading) return;
+    if (!leads) return;
+
+    const found = leads.some((l) => l.id === highlightLeadId);
+    if (!found) {
+      toast.error("Data tidak ditemukan");
+      const qs = new URLSearchParams(searchParams.toString());
+      qs.delete("highlight");
+      router.replace(qs.toString() ? `?${qs.toString()}` : "?", { scroll: false });
+      return;
+    }
+
     const run = async () => {
       try {
         const token = csrfToken || (await refreshCsrf());
         if (!token) return;
-        await fetch("/api/dashboard/leads/mark-seen", {
-          method: "POST",
+        await fetch("/api/notifications", {
+          method: "PATCH",
           headers: { "Content-Type": "application/json", "x-csrf-token": token },
-          body: JSON.stringify({ csrfToken: token })
+          body: JSON.stringify({ leadId: highlightLeadId, csrfToken: token })
         });
       } catch {
         // ignore
       } finally {
-        invalidateDashboardCache(["dash:leads:unread"]);
+        invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list", "dash:leads:unread"]);
       }
     };
+
     void run();
+
+    const t = window.setTimeout(() => {
+      const qs = new URLSearchParams(searchParams.toString());
+      qs.delete("highlight");
+      router.replace(qs.toString() ? `?${qs.toString()}` : "?", { scroll: false });
+    }, 700);
+
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [highlightLeadId, leadsLoading, leads]);
 
   return (
     <div className="space-y-4">
@@ -249,44 +272,74 @@ export default function LeadsPageClient() {
           ) : waStats.grouped.length === 0 ? (
             <p className="text-sm text-slate-600">Belum ada klik WhatsApp tercatat.</p>
           ) : (
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="text-left text-slate-600">
-                  <th className="px-3 py-2">Entrypoint</th>
-                  <th className="px-3 py-2">Unit</th>
-                  <th className="px-3 py-2">Clicks</th>
-                  <th className="px-3 py-2">First seen</th>
-                  <th className="px-3 py-2">Last seen</th>
-                  <th className="px-3 py-2">Page</th>
-                  <th className="px-3 py-2">Referrer</th>
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              {/* Mobile cards */}
+              <div className="space-y-3 md:hidden">
                 {waStats.grouped.map((g) => {
                   const parsedCarId = typeof g.carId === "string" ? Number(g.carId) : null;
                   const car = typeof parsedCarId === "number" && Number.isInteger(parsedCarId) ? carById.get(parsedCarId) : null;
                   return (
-                    <tr key={`${g.entrypoint}::${g.carId ?? "null"}`} className="border-t border-slate-100">
-                      <td className="px-3 py-2 font-medium text-slate-900">{g.entrypoint}</td>
-                      <td className="px-3 py-2 text-slate-700">{car ? carTitle(car) : "-"}</td>
-                      <td className="px-3 py-2 text-slate-700">{g.clicks}</td>
-                      <td className="px-3 py-2 text-slate-700">{formatDateTime(g.firstSeen)}</td>
-                      <td className="px-3 py-2 text-slate-700">{formatDateTime(g.lastSeen)}</td>
-                      <td className="px-3 py-2 text-slate-700">{g.sample?.pagePath || "-"}</td>
-                      <td className="px-3 py-2 text-slate-700">
-                        {g.sample?.referrer ? (
-                          <span className="block max-w-[320px] truncate" title={g.sample.referrer}>
-                            {g.sample.referrer}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                    </tr>
+                    <div key={`${g.entrypoint}::${g.carId ?? "null"}`} className="rounded-2xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">{g.entrypoint}</p>
+                          <p className="mt-0.5 text-xs text-slate-600">{car ? carTitle(car) : "-"}</p>
+                        </div>
+                        <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-800">{g.clicks}x</span>
+                      </div>
+                      <div className="mt-3 grid gap-1 text-[11px] text-slate-600">
+                        <div>First: {formatDateTime(g.firstSeen)}</div>
+                        <div>Last: {formatDateTime(g.lastSeen)}</div>
+                        <div className="truncate" title={g.sample?.pagePath ?? ""}>Page: {g.sample?.pagePath || "-"}</div>
+                        <div className="truncate" title={g.sample?.referrer ?? ""}>Ref: {g.sample?.referrer || "-"}</div>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="min-w-[980px] w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-slate-600">
+                      <th className="px-3 py-2">Entrypoint</th>
+                      <th className="px-3 py-2">Unit</th>
+                      <th className="px-3 py-2">Clicks</th>
+                      <th className="px-3 py-2">First seen</th>
+                      <th className="px-3 py-2">Last seen</th>
+                      <th className="px-3 py-2">Page</th>
+                      <th className="px-3 py-2">Referrer</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {waStats.grouped.map((g) => {
+                      const parsedCarId = typeof g.carId === "string" ? Number(g.carId) : null;
+                      const car = typeof parsedCarId === "number" && Number.isInteger(parsedCarId) ? carById.get(parsedCarId) : null;
+                      return (
+                        <tr key={`${g.entrypoint}::${g.carId ?? "null"}`} className="border-t border-slate-100">
+                          <td className="px-3 py-2 font-medium text-slate-900">{g.entrypoint}</td>
+                          <td className="px-3 py-2 text-slate-700">{car ? carTitle(car) : "-"}</td>
+                          <td className="px-3 py-2 text-slate-700">{g.clicks}</td>
+                          <td className="px-3 py-2 text-slate-700">{formatDateTime(g.firstSeen)}</td>
+                          <td className="px-3 py-2 text-slate-700">{formatDateTime(g.lastSeen)}</td>
+                          <td className="px-3 py-2 text-slate-700">{g.sample?.pagePath || "-"}</td>
+                          <td className="px-3 py-2 text-slate-700">
+                            {g.sample?.referrer ? (
+                              <span className="block max-w-[320px] truncate" title={g.sample.referrer}>
+                                {g.sample.referrer}
+                              </span>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </Card>

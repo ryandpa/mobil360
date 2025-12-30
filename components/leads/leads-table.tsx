@@ -64,6 +64,7 @@ export default function LeadsTable({ initialLeads, highlightLeadId }: { initialL
   const toast = useToast();
   const [leads, setLeads] = useState<LeadRow[]>(initialLeads);
   const [hydrated, setHydrated] = useState(false);
+  const [flashId, setFlashId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "">("");
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [loading, setLoading] = useState(false);
@@ -82,7 +83,10 @@ export default function LeadsTable({ initialLeads, highlightLeadId }: { initialL
     if (!highlightLeadId) return;
     const el = document.getElementById(`lead-${highlightLeadId}`);
     if (!el) return;
+    setFlashId(highlightLeadId);
     el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const t = window.setTimeout(() => setFlashId(null), 2800);
+    return () => window.clearTimeout(t);
   }, [highlightLeadId, hydrated]);
 
   const queryString = useMemo(() => {
@@ -183,70 +187,124 @@ export default function LeadsTable({ initialLeads, highlightLeadId }: { initialL
       {leads.length === 0 ? (
         <p className="text-sm text-slate-600">Belum ada leads masuk.</p>
       ) : (
-        <table className="min-w-[980px] w-full text-sm">
-          <thead>
-            <tr className="text-left text-slate-600">
-              <th className="px-3 py-2">Nama</th>
-              <th className="px-3 py-2">Kontak</th>
-              <th className="px-3 py-2">Minat</th>
-              <th className="px-3 py-2">Sumber</th>
-              <th className="px-3 py-2 min-w-[180px] whitespace-nowrap align-middle">Status</th>
-              <th className="px-3 py-2">Last contacted</th>
-              <th className="px-3 py-2">Masuk</th>
-              <th className="px-3 py-2 min-w-[130px] whitespace-nowrap align-middle">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {leads.map((lead) => (
-              <tr
-                key={lead.id}
-                id={`lead-${lead.id}`}
-                className={[
-                  "border-t border-slate-100",
-                  highlightLeadId === lead.id ? "bg-amber-50 ring-1 ring-amber-200" : ""
-                ].join(" ")}
-              >
-                <td className="px-3 py-2 align-middle font-medium text-slate-900">{lead.name}</td>
-                <td className="px-3 py-2 align-middle text-slate-700">
-                  {lead.phone}
-                  {lead.email ? ` / ${lead.email}` : ""}
-                  {lead.city ? <div className="text-xs text-slate-500">{lead.city}</div> : null}
-                </td>
-                <td className="px-3 py-2 align-middle text-slate-700">{lead.carInterest || "-"}</td>
-                <td className="px-3 py-2 align-middle text-slate-700">{lead.source}</td>
-                <td className="px-3 py-2 align-middle min-w-[180px]">
-                  <Select
-                    className="min-w-[180px] whitespace-nowrap"
-                    value={lead.status}
-                    onChange={(e) => patchLead({ id: lead.id, status: e.target.value as LeadStatus })}
+        <>
+          {/* Mobile: card list */}
+          <div className="space-y-3 md:hidden">
+            {leads.map((lead) => {
+              const highlightClass = flashId === lead.id ? "bg-amber-50 ring-1 ring-amber-200" : "bg-white";
+              return (
+                <div key={lead.id} id={`lead-${lead.id}`} className={`rounded-2xl border border-slate-200 p-4 ${highlightClass}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{lead.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">{lead.carInterest || "-"}</p>
+                      <p className="mt-1 text-[11px] text-slate-600">
+                        {lead.phone}
+                        {lead.email ? ` • ${lead.email}` : ""}
+                        {lead.city ? ` • ${lead.city}` : ""}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-800">{lead.source}</span>
+                  </div>
+
+                  <div className="mt-3 grid gap-2">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600">Status</label>
+                      <Select
+                        className="mt-1 w-full"
+                        value={lead.status}
+                        onChange={(e) => patchLead({ id: lead.id, status: e.target.value as LeadStatus })}
+                      >
+                        {STATUS_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+                      <div>Last: {hydrated && lead.lastContactedAt ? timeAgo(lead.lastContactedAt) : "-"}</div>
+                      <div>Masuk: {hydrated ? formatDateTime(lead.createdAt) : "-"}</div>
+                    </div>
+
+                    <Button type="button" variant="whatsapp" className="w-full" onClick={() => contactViaWhatsApp(lead)}>
+                      WhatsApp
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop: table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="min-w-[980px] w-full text-sm">
+              <thead>
+                <tr className="text-left text-slate-600">
+                  <th className="px-3 py-2">Nama</th>
+                  <th className="px-3 py-2">Kontak</th>
+                  <th className="px-3 py-2">Minat</th>
+                  <th className="px-3 py-2">Sumber</th>
+                  <th className="px-3 py-2 min-w-[180px] whitespace-nowrap align-middle">Status</th>
+                  <th className="px-3 py-2">Last contacted</th>
+                  <th className="px-3 py-2">Masuk</th>
+                  <th className="px-3 py-2 min-w-[130px] whitespace-nowrap align-middle">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leads.map((lead) => (
+                  <tr
+                    key={lead.id}
+                    id={`lead-${lead.id}`}
+                    className={[
+                      "border-t border-slate-100",
+                      flashId === lead.id ? "bg-amber-50 ring-1 ring-amber-200" : ""
+                    ].join(" ")}
                   >
-                    {STATUS_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </Select>
-                </td>
-                <td className="px-3 py-2 align-middle text-slate-700">
-                  {hydrated && lead.lastContactedAt ? timeAgo(lead.lastContactedAt) : "-"}
-                </td>
-                <td className="px-3 py-2 align-middle text-slate-700">
-                  {hydrated ? formatDateTime(lead.createdAt) : "-"}
-                </td>
-                <td className="px-3 py-2 align-middle min-w-[130px]">
-                  <Button
-                    type="button"
-                    variant="whatsapp"
-                    className="px-3 py-1 text-xs"
-                    onClick={() => contactViaWhatsApp(lead)}
-                  >
-                    WhatsApp
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <td className="px-3 py-2 align-middle font-medium text-slate-900">{lead.name}</td>
+                    <td className="px-3 py-2 align-middle text-slate-700">
+                      {lead.phone}
+                      {lead.email ? ` / ${lead.email}` : ""}
+                      {lead.city ? <div className="text-xs text-slate-500">{lead.city}</div> : null}
+                    </td>
+                    <td className="px-3 py-2 align-middle text-slate-700">{lead.carInterest || "-"}</td>
+                    <td className="px-3 py-2 align-middle text-slate-700">{lead.source}</td>
+                    <td className="px-3 py-2 align-middle min-w-[180px]">
+                      <Select
+                        className="min-w-[180px] whitespace-nowrap"
+                        value={lead.status}
+                        onChange={(e) => patchLead({ id: lead.id, status: e.target.value as LeadStatus })}
+                      >
+                        {STATUS_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </Select>
+                    </td>
+                    <td className="px-3 py-2 align-middle text-slate-700">
+                      {hydrated && lead.lastContactedAt ? timeAgo(lead.lastContactedAt) : "-"}
+                    </td>
+                    <td className="px-3 py-2 align-middle text-slate-700">
+                      {hydrated ? formatDateTime(lead.createdAt) : "-"}
+                    </td>
+                    <td className="px-3 py-2 align-middle min-w-[130px]">
+                      <Button
+                        type="button"
+                        variant="whatsapp"
+                        className="px-3 py-1 text-xs"
+                        onClick={() => contactViaWhatsApp(lead)}
+                      >
+                        WhatsApp
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

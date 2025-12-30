@@ -19,9 +19,11 @@ type SalesSummary = {
   photoUrl: string | null;
   whatsapp: string | null;
   phone: string | null;
+  plan: string;
   promosCount: number;
   testimonialsCount: number;
   carsCount: number;
+  promoCarsCount?: number;
 };
 
 type SortKey = "newest" | "price_low" | "price_high" | "year_new" | "year_old";
@@ -599,6 +601,8 @@ export default function SalesDealerPage({
                     <CarCard
                       key={car.id}
                       car={car}
+                      salesPlan={sales.plan}
+                      shimmerPromoBadge
                       showBrandLinks={false}
                       listingStateKey={listingStateKey}
                       priorityImage={idx === 0}
@@ -672,6 +676,9 @@ export default function SalesDealerPage({
                 <p className="truncate text-sm text-slate-600">
                   {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
                 </p>
+                {typeof sales.promoCarsCount === "number" ? (
+                  <p className="mt-0.5 text-xs font-semibold text-emerald-700">Promo Aktif: {sales.promoCarsCount}</p>
+                ) : null}
                 {sales.bio && <p className="mt-1 line-clamp-1 text-sm text-slate-600">{sales.bio}</p>}
               </div>
             </div>
@@ -712,7 +719,7 @@ export default function SalesDealerPage({
             </div>
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
               <p className="text-[11px] text-slate-500">Promo aktif</p>
-              <p className="text-lg font-semibold text-slate-900">{sales.promosCount}</p>
+              <p className="text-lg font-semibold text-slate-900">{sales.promoCarsCount ?? 0}</p>
             </div>
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
               <p className="text-[11px] text-slate-500">Testimoni</p>
@@ -743,6 +750,9 @@ export default function SalesDealerPage({
                   <p className="truncate text-xs text-slate-600">
                     {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
                   </p>
+                  {typeof sales.promoCarsCount === "number" ? (
+                    <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">Promo Aktif: {sales.promoCarsCount}</p>
+                  ) : null}
                 </div>
               </div>
 
@@ -784,7 +794,7 @@ export default function SalesDealerPage({
               </div>
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Promo aktif</p>
-                <p className="text-lg font-semibold text-slate-900">{sales.promosCount}</p>
+                <p className="text-lg font-semibold text-slate-900">{sales.promoCarsCount ?? 0}</p>
               </div>
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Testimoni</p>

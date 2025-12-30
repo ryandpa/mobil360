@@ -4,6 +4,7 @@ import { authOptions } from "../../../lib/auth";
 import { prisma } from "../../../lib/prisma";
 import { createApiResponder } from "../../../lib/observability";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
+import { Prisma } from "@prisma/client";
 
 function toUserId(session: any) {
   const userId = Number(session?.user?.id);
@@ -12,25 +13,45 @@ function toUserId(session: any) {
 
 function toNotificationDto(n: {
   id: number;
-  type: "LEAD_NEW";
+  type: "LEAD_NEW" | "WA_CLICK";
   leadId: number | null;
+  waClickId?: number | null;
   createdAt: Date;
   readAt: Date | null;
   lead?: { id: number; name: string; carInterest: string | null } | null;
+  waClick?: { id: number; entrypoint: string; carId: string | null } | null;
 }) {
-  const url = n.leadId ? `/dashboard/leads?highlight=${n.leadId}` : "/dashboard/leads";
-  const title = n.type === "LEAD_NEW" ? "Lead baru" : "Notifikasi";
+  const url =
+    n.type === "WA_CLICK"
+      ? n.waClickId
+        ? `/dashboard/whatsapp-clicks?highlight=${n.waClickId}`
+        : "/dashboard/whatsapp-clicks"
+      : n.leadId
+        ? `/dashboard/leads?highlight=${n.leadId}`
+        : "/dashboard/leads";
+  const title = n.type === "WA_CLICK" ? "WhatsApp click" : "Lead baru";
   const body =
     n.type === "LEAD_NEW"
       ? `${n.lead?.name ?? "Lead baru"}${n.lead?.carInterest ? ` • ${n.lead.carInterest}` : ""}`
       : "Notifikasi baru";
+  const bodyText =
+    n.type === "WA_CLICK"
+      ? `Klik WhatsApp${n.waClick?.entrypoint ? ` (${n.waClick.entrypoint})` : ""}${n.waClick?.carId ? ` ƒ?› Car ID: ${n.waClick.carId}` : ""}`.trim()
+      : body;
+  const finalBodyText = (() => {
+    if (n.type !== "WA_CLICK") return body;
+    const entry = n.waClick?.entrypoint ? ` (${n.waClick.entrypoint})` : "";
+    const car = n.waClick?.carId ? ` - Car ID: ${n.waClick.carId}` : "";
+    return `Klik WhatsApp${entry}${car}`;
+  })();
 
   return {
     id: n.id,
     type: n.type,
     leadId: n.leadId,
+    waClickId: n.waClickId ?? null,
     title,
-    body,
+    body: finalBodyText,
     url,
     createdAt: n.createdAt.toISOString(),
     readAt: n.readAt ? n.readAt.toISOString() : null
@@ -60,16 +81,39 @@ export async function GET(req: Request) {
     }
   });
 
-  return api.json({ items: items.map((n) => toNotificationDto(n as any)) });
+  const waClickIds = Array.from(
+    new Set(items.map((n) => (typeof (n as any).waClickId === "number" ? (n as any).waClickId : null)).filter((x): x is number => !!x))
+  );
+
+  const waClicks =
+    waClickIds.length > 0
+      ? await prisma.$queryRaw<Array<{ id: number; entrypoint: string; carId: string | null }>>(
+          Prisma.sql`SELECT id, entrypoint, car_id AS "carId" FROM whatsapp_click WHERE id IN (${Prisma.join(waClickIds)})`
+        )
+      : [];
+
+  const waById = new Map<number, { id: number; entrypoint: string; carId: string | null }>();
+  for (const row of waClicks) waById.set(row.id, row);
+
+  return api.json({
+    items: items.map((n) =>
+      toNotificationDto({
+        ...(n as any),
+        waClick: typeof (n as any).waClickId === "number" ? waById.get((n as any).waClickId) ?? null : null
+      })
+    )
+  });
 }
 
 const patchSchema = z
   .object({
     id: z.coerce.number().int().optional(),
     all: z.coerce.boolean().optional(),
+    leadId: z.coerce.number().int().optional(),
+    waClickId: z.coerce.number().int().optional(),
     csrfToken: z.string().optional().nullable()
   })
-  .refine((v) => Boolean(v.all) || typeof v.id === "number", "id or all required");
+  .refine((v) => Boolean(v.all) || typeof v.id === "number" || typeof v.leadId === "number" || typeof v.waClickId === "number", "target required");
 
 export async function PATCH(req: Request) {
   const api = createApiResponder(req);
@@ -96,6 +140,22 @@ export async function PATCH(req: Request) {
     return api.json({ ok: true });
   }
 
+  if (typeof parsed.data.leadId === "number") {
+    const updated = await prisma.notification.updateMany({
+      where: { userId, type: "LEAD_NEW", leadId: parsed.data.leadId, readAt: null },
+      data: { readAt: now }
+    });
+    return api.json({ ok: true, updated: updated.count });
+  }
+
+  if (typeof parsed.data.waClickId === "number") {
+    const updated = await prisma.notification.updateMany({
+      where: { userId, type: "WA_CLICK", waClickId: parsed.data.waClickId, readAt: null },
+      data: { readAt: now }
+    });
+    return api.json({ ok: true, updated: updated.count });
+  }
+
   const id = parsed.data.id!;
   const updated = await prisma.notification.updateMany({
     where: { id, userId, readAt: null },
@@ -104,4 +164,3 @@ export async function PATCH(req: Request) {
 
   return api.json({ ok: true, updated: updated.count });
 }
-

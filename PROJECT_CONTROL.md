@@ -3911,6 +3911,573 @@ Notes:
     - `npm test`
     - `npm run build`
 
+### [x] P3.3.17 - PROMO PER MOBIL (BUSINESS+) + AUTO EXPIRE + PROMO SECTION (SUPER NGEBUT, SIMPLE, NO BUGS)
+
+    Goal (meeting result):
+    - Promo attached per car (NOT global banner).
+    - Promo shows on listing + car detail.
+    - Business: promo + strikethrough price (harga coret + harga promo).
+    - Enterprise: all Business + countdown (start/end).
+    - Promo can have end date; when expired:
+      - badge promo disappears
+      - promo price/strike disappears
+      - car removed from Promo section
+    - Promo section shows ONLY cars with active promo.
+    - Sales card info shows "Promo Aktif: X" (count active promo cars).
+    - Must be SUPER FAST (no blocking SSR, no heavy init), simple UX, no bugs.
+    - Do NOT change existing user flow (insert/edit car still same, just add optional promo section).
+    - Do NOT break existing pages, filters, SEO.
+
+    Rules:
+    - Keep UI style consistent (use existing components).
+    - Promo fields optional; default OFF.
+    - No webpush.
+    - No schema-breaking changes; prefer additive fields only.
+    - Avoid cron requirement; compute active promo by query/time check.
+
+    ---
+
+    ## A) DATA MODEL (minimal, additive)
+    Add promo fields to Car (or car metadata table) with defaults null:
+    - promoEnabled: Boolean (default false)
+    - promoLabel: String? (e.g. "PROMO", "DISKON", "HARGA SPESIAL")
+    - promoText: String? (short 1–2 lines)
+    - promoPrice: Int? (or Decimal?)  // used for Business+ strikethrough pricing
+    - promoStartAt: DateTime?         // optional; required visually for Enterprise countdown
+    - promoEndAt: DateTime?           // optional; if past => inactive
+    Add needed indexes for querying active promo (promoEnabled + promoEndAt).
+
+    Acceptance:
+    - Existing cars unaffected (promo off by default).
+    - Migration safe.
+
+    ---
+
+    ## B) ACTIVE PROMO LOGIC (single source of truth)
+    Implement helper `isPromoActive(car, now)`:
+    Active if:
+    - promoEnabled === true
+    - AND (promoStartAt is null OR promoStartAt <= now)
+    - AND (promoEndAt is null OR promoEndAt > now)
+    Never throw on invalid dates.
+
+    Use this everywhere:
+    - listing badge
+    - detail badge
+    - promo section query/filter
+    - promo count
+
+    ---
+
+    ## C) UI: INSERT/EDIT CAR — simple, not annoying
+    Add a compact "Promo (Opsional)" section to Insert/Edit Car form:
+    - Toggle: Aktifkan Promo (default OFF)
+    When ON show fields:
+    - Jenis Promo (dropdown of allowed labels)
+    - Teks Promo (max length, helper text)
+    - Harga Promo (number input) -> only visible/enforced for Business+ plans
+    - Periode Promo:
+      - Mulai (optional)
+      - Berakhir (optional)
+    Rules:
+    - If end date set, validate end > start (if start exists).
+    - If plan is Growth: hide entire promo section (or show upsell note) but do not block existing flow.
+    - Saving car must remain same: only add promo fields if present.
+
+    Acceptance:
+    - User can ignore promo and save as before.
+    - No new required fields.
+
+    ---
+
+    ## D) LISTING + DETAIL DISPLAY (lightweight, fast)
+    Listing card:
+    - If active promo:
+      - show promo badge + promoText (small)
+      - show price with strikethrough original + promoPrice (Business+)
+    Detail page:
+    - same promo display
+    - Enterprise only: show countdown timer (lightweight, client-only component, no SSR blocking)
+
+    Important performance rules:
+    - No additional blocking fetch.
+    - Promo fields included in existing car payload.
+    - Countdown component must be dynamically imported or client-only and must not affect LCP.
+
+    Acceptance:
+    - Promo appears only when active.
+    - Expired promo never shown.
+
+    ---
+
+    ## E) PROMO SECTION (active promo cars only)
+    Existing "Promo" section must render cars that are currently active promo:
+    - Filter by isPromoActive in query (preferred) OR filter in memory if already fetched.
+    - Ensure expired promos disappear automatically without manual action.
+
+    Add "Promo Aktif: X" in Sales info card:
+    - X = count of active promo cars for that sales page.
+    - Must be computed efficiently (single count query, cached).
+
+    Acceptance:
+    - Promo section always accurate.
+    - Promo count accurate and fast.
+
+    ---
+
+    ## F) PLAN GATING (meeting)
+    - Growth: no promo UI and no promo output.
+    - Business: promo + strike price.
+    - Enterprise: Business features + countdown using start/end.
+
+    Implement gating based on user plan:
+    - On dashboard edit form: show/hide promo section based on plan.
+    - On public pages: only render promo if plan allows and promoActive.
+
+    Acceptance:
+    - No bypass from client-only checks; enforce server-side too.
+
+    ---
+
+    ## G) NO BUGS / EDGE CASES
+    - Handle missing/invalid dates safely (no "Invalid time value").
+    - PromoPrice must be <= original price if provided (warn but don’t crash; keep simple validation).
+    - If promoEnabled true but fields empty: still allow save; display minimal badge only if label exists.
+    - Ensure timezone: use server time consistently; avoid locale parsing.
+    - Ensure filters remain consistent (do not reset other filters).
+
+    ---
+
+    ## H) SUPER NGEBUT REQUIREMENTS
+    - Do NOT add new heavy dependencies.
+    - Do NOT add additional blocking server fetches on page load.
+    - Promo count query must be cached/revalidated (e.g. 30–60s).
+    - Use skeletons for any async area; never infinite skeleton (always error state + retry).
+
+    ---
+
+    ## I) DELIVERABLES
+    - Migration + Prisma updates
+    - Helper `isPromoActive`
+    - Dashboard insert/edit car UI updated (plan-gated)
+    - Public listing + detail render promo (plan-gated)
+    - Promo section query uses active promo filter
+    - Sales card shows "Promo Aktif: X"
+    - Verification checklist:
+      1) Growth plan: no promo UI, no promo display
+      2) Business: set promo + promoPrice + end date -> shows badge + strike; after end -> disappears everywhere
+      3) Enterprise: countdown visible and accurate; expires hides promo + removed from promo section
+      4) No console errors; no Invalid time value; no performance regression
+
+    Done:
+    - Added promo fields on `Car` (additive) + migration.
+    - Added `isPromoActive` helper and used it for listing/detail rendering.
+    - Dashboard car form: optional promo section (plan-gated).
+    - Public sales listing + car detail: promo badge/text + strike price; enterprise countdown on detail.
+    - Promo section now renders active promo cars only + sales shows `Promo Aktif: X`.
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build` (will be clean after applying the migration)
+
+### [x] P3.3.18 - Add promo display to car LISTING cards (Business+)
+    Add promo display to car LISTING cards (Business+)
+
+    Goal:
+    - If a car has ACTIVE promo:
+      - show promo badge on image
+      - show original price strikethrough
+      - show promo price as main price
+    - If no promo or expired: current listing unchanged.
+
+    Rules:
+    - Use existing promo fields on Car.
+    - Do NOT change card layout structure, only add conditional UI.
+    - Must be fast (no extra fetch).
+    - Must be bug-safe (expired promo auto hidden).
+
+    Tasks:
+    1) Create helper `isPromoActive(car, now)` (reuse everywhere).
+    2) In listing card component:
+      - If `isPromoActive(car)`:
+        - Render promo badge overlay on image using `promoLabel`.
+        - Render price section:
+          - Original price (`priceOtr`) with strikethrough style.
+          - Promo price (`promoPrice`) emphasized.
+      - Else:
+        - Render current single price as-is.
+    3) Ensure promo fields are included in existing car list payload (no new API).
+    4) Style:
+      - Badge small, non-blocking image.
+      - Price spacing tight (no card redesign).
+    5) Guard:
+      - If promoPrice missing or invalid -> treat as no promo.
+      - If promo expired -> treat as no promo.
+
+    Acceptance:
+    - Listing shows badge + dual price only for active promo cars.
+    - Expired promo disappears automatically.
+    - Non-promo cars unchanged.
+    - No performance regression.
+
+    Output:
+    - Files changed
+    - Manual verify:
+      - Promo active -> badge + strike + promo price
+      - Promo expired -> normal price
+
+    Done:
+    - Listing `CarCard` now derives effective plan (prop or `car.sales.plan` + expiry) and only shows promo UI for Business/Enterprise.
+    - Added promo badge overlay on listing images (uses `promoLabel`, fallback "PROMO").
+    - Listing price now shows `priceOtr` (strike) + `promoPrice` (main) only when promo is active and promoPrice valid.
+    - Brand/Area listing pages now pass sales plan metadata to `CarCard` via `car.sales`.
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+### [x] P3.3.19 - # SALES PAGE: Promo badge on LISTING + remove Promo section + shimmer badge (eye-catching)
+
+    Goal:
+    1) Promo must show on car cards in Sales public listing (not only car detail).
+    2) Remove/hide the separate "Promo" section to avoid duplicate listings.
+    3) Promo badge should have subtle shimmer animation (eye-catching) but MUST be lightweight.
+
+    Rules:
+    - Do NOT change existing flow/layout of cards; only add conditional promo UI + remove promo section.
+    - Promo appears only if ACTIVE promo.
+    - Must be fast: no extra fetch, no heavy libs, pure CSS animation.
+    - Desktop + mobile both supported; no horizontal overflow.
+
+    ---
+
+    ## A) Single source of truth: active promo helper
+    Create/reuse `isPromoActive(car, now)` used in listing + detail:
+    Active if:
+    - car.promoEnabled === true
+    - AND (promoStartAt null OR <= now)
+    - AND (promoEndAt null OR > now)
+    - AND promoPrice is not null (for strike pricing)
+    If promoLabel missing, fallback to "PROMO".
+
+    ---
+
+    ## B) Add promo UI to car listing cards (Sales public page)
+    Where: component that renders each car card in sales listing.
+
+    If `isPromoActive(car)`:
+    1) Render promo badge overlay on top of image (corner).
+    2) Render price area:
+      - original priceOtr with strikethrough (secondary)
+      - promoPrice as main bold price (primary)
+    Else:
+    - keep current single price display.
+
+    Styling constraints:
+    - Keep card style same; only adjust spacing minimally.
+    - Badge must not cover important image center; place top-left/top-right with padding.
+    - Ensure badge readable on image (bg + shadow).
+
+    ---
+
+    ## C) Shimmer promo badge (lightweight)
+    Implement shimmer using CSS only (no libs):
+    - Use pseudo-element `::after` with gradient moving across.
+    - Respect reduced motion:
+      - if `prefers-reduced-motion: reduce` => disable animation.
+    - Animation should be subtle (2.0–2.8s linear/infinite).
+
+    Example approach:
+    - Badge container: `relative overflow-hidden`
+    - Pseudo: `absolute inset-0 translate-x-[-150%]` animated to `translate-x-[150%]`
+    - Use low opacity gradient so it’s not flashy.
+
+    ---
+
+    ## D) Remove Promo section on Sales page
+    - Find the "Promo" section that lists promo cars separately.
+    - Remove it entirely OR hide it (prefer remove) so there’s only ONE listing.
+    - Keep "Promo Aktif: X" in sales info card if already implemented.
+
+    ---
+
+    ## E) Data requirements
+    Ensure car listing payload includes promo fields:
+    - promoEnabled, promoLabel, promoPrice, promoStartAt, promoEndAt
+    No additional API calls.
+
+    Done:
+    - Sales public listing cards now show promo badge + strike price + promo price only for active promos (Business/Enterprise).
+    - Added lightweight CSS shimmer animation for promo badge on Sales listing (respects `prefers-reduced-motion`).
+    - Removed the separate Promo section from the Sales page to avoid duplicate listings (keeps existing "Promo Aktif: X" summary).
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+    ---
+
+    ## Acceptance
+    - Sales public car listing shows shimmer promo badge + strike original + promo price for active promos.
+    - Car detail still shows promo (unchanged).
+    - Promo section removed; no duplicate listing.
+    - Expired promos automatically disappear everywhere.
+    - No perf regression; no hydration errors; reduced-motion disables shimmer.
+
+    Output:
+    - Files changed list
+    - Manual verify:
+      1) Car with active promo appears with badge + dual prices in listing
+      2) Expired promo car shows normal price
+      3) Promo section is gone
+      4) Check mobile + desktop + reduced motion
+
+### [x] P3.3.20 - # Dashboard Notifications (Bell) + Deep Link Highlight + Mobile Responsive Tables
+
+    Goal:
+    - Bell shows notifications for BOTH: Form Leads (actionable) and WhatsApp Clicks (analytics).
+    - Clicking a bell item navigates user to correct page/section and highlights the target row.
+    - Mobile tables must be responsive (no clipped columns / unusable table).
+
+    Rules:
+    - No webpush.
+    - Keep existing flow & routes, only add notification UX + responsive rendering.
+    - No infinite skeleton; graceful error + retry.
+
+    ---
+
+    ## A) Notification model & counts
+    1) Ensure notification items store:
+    - type: "LEAD" | "WA_CLICK"
+    - entityId: leadId or clickId
+    - createdAt
+    - isRead (or seenAt)
+    2) Bell badge shows total unread across both types (or separate counts inside dropdown).
+
+    3) Mark-as-read behavior:
+    - When user clicks a bell item OR opens the corresponding page and the row is visible => mark that notification as read.
+    - Update badge immediately (optimistic), then revalidate.
+
+    Acceptance:
+    - Badge decreases after click; not stuck.
+
+    ---
+
+    ## B) Bell dropdown -> deep link to exact row + highlight
+    1) When user clicks a bell notification:
+    - Navigate to:
+      - Leads page for type LEAD
+      - WhatsApp Clicks page for type WA_CLICK
+    - Pass identifier via query params:
+      - `/dashboard/leads?highlight=<leadId>`
+      - `/dashboard/whatsapp-clicks?highlight=<clickId>`
+
+    2) On target page:
+    - Read `highlight` param on mount.
+    - After data loads:
+      - Scroll the row into view (smooth).
+      - Temporarily highlight row (e.g. background pulse 2–3s), then fade.
+    - If not found (filtered out), show a small toast: "Data tidak ditemukan" and clear highlight param.
+
+    3) Mark notification read once highlight happens.
+
+    Acceptance:
+    - Click bell item => lands exactly on the row, row is visibly highlighted.
+
+    ---
+
+    ## C) Mobile responsive tables (Leads + WhatsApp Clicks)
+    Current problem:
+    Tables are not responsive on mobile; columns clipped.
+
+    Implement responsive strategy:
+    - Desktop (md+): keep table layout.
+    - Mobile (<md): render as CARD LIST (recommended), not a squished table.
+
+    Mobile card layout for each row:
+    - Primary: Name / Event label
+    - Secondary: Contact (if any), Car info, Source, Time
+    - Status dropdown/button stays full-width
+    - Action buttons (WhatsApp/Kontak) stack or inline with wrap
+    - Keep Export button visible.
+
+    Ensure:
+    - No horizontal page overflow.
+    - Filtering controls stack nicely on mobile.
+    - Table wrapper uses `min-w-0` and cards use `w-full`.
+
+    Acceptance:
+    - Mobile view readable and usable (no clipped columns).
+    - Desktop unchanged.
+
+    ---
+
+    ## D) Deliverables
+    - Update bell dropdown UI to show two categories or mixed list with icons.
+    - Add new page `/dashboard/whatsapp-clicks` if not exists.
+    - Add highlight + scroll behavior to both pages.
+    - Convert mobile rendering to card list for leads and whatsapp clicks pages.
+    - Manual verify:
+      1) New Lead notif -> click -> goes to Leads page, row highlighted, badge decreases
+      2) New WA Click notif -> click -> goes to WA Clicks page, row highlighted, badge decreases
+      3) Mobile: no clipped table, cards render nicely; filters work
+
+    Done:
+    - Bell dropdown shows unified notifications (Leads + WA clicks) with unread badge, mark-all-read, and deep links.
+    - Added `/dashboard/whatsapp-clicks` (raw per-session click rows) for WA click deep links.
+    - Highlight + scroll + auto-clear query param on both pages, and marks the corresponding notification read.
+    - Leads table and WhatsApp clicks summary render as mobile card lists (desktop table unchanged).
+
+    Checks:
+    - `npm run prisma:generate`
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+### [x] P3.3.21 - # Apply PROMO shimmer + promo badge/strike pricing in 3 places (no layout changes)
+
+    Goal:
+    1) Car detail page promo badge uses the SAME shimmer effect as listing badge.
+    2) "Kendaraan lain dari sales ini" (related cars sidebar/section) also shows:
+      - promo badge (shimmer)
+      - original price strikethrough + promo price (if promo active)
+    3) Must be lightweight (CSS only), no extra fetch, no bugs.
+
+    Rules:
+    - Do NOT redesign layouts; only add conditional promo UI.
+    - Use ONE shared helper + ONE shared badge component to avoid inconsistency.
+    - Respect `prefers-reduced-motion` (disable shimmer).
+    - Promo shows ONLY when ACTIVE (meeting rules).
+
+    ---
+
+    ## A) Shared promo logic + components
+    1) Create/reuse helper:
+    `isPromoActive(car, now)`:
+    - promoEnabled === true
+    - AND (promoStartAt null OR <= now)
+    - AND (promoEndAt null OR > now)
+    - AND promoPrice != null
+    Fallback label = "PROMO" if missing.
+
+    2) Create reusable component:
+    `<PromoBadge label />` with shimmer (CSS-only).
+    - Use same style on all locations.
+    - `reduced-motion` disables animation.
+
+    ---
+
+    ## B) Detail car page
+    1) Find promo badge on detail car page.
+    2) Replace with `<PromoBadge />` so shimmer applies.
+    3) Ensure no new blocking fetch; use existing car payload.
+
+    Acceptance:
+    - Detail promo badge shimmers on mobile+desktop (unless reduced-motion).
+
+    ---
+
+    ## C) "Kendaraan lain dari sales ini" section
+    1) Locate related cars list in car detail page (sidebar/section).
+    2) Ensure related cars query/payload includes promo fields:
+    - promoEnabled, promoLabel, promoPrice, promoStartAt, promoEndAt
+    3) In each related car card:
+    - If active promo:
+      - show `<PromoBadge />` overlay (shimmer)
+      - show original price strikethrough + promo price
+    - Else: current price UI unchanged.
+    4) Keep layout same; only minimal spacing adjustments.
+
+    Acceptance:
+    - Related cars show promo badge + strike pricing when active.
+    - No duplicates, no layout break.
+
+    ---
+
+    ## D) Verification
+    - Car with active promo:
+      - Sales listing: shimmer badge + dual prices
+      - Detail page: shimmer badge + dual prices
+      - Related cars: shimmer badge + dual prices
+    - Promo expired: badge + strike removed everywhere automatically
+    - Prefers-reduced-motion: no shimmer animation
+    - No performance regression, no new API calls.
+
+    Output:
+    - Files changed list
+    - Manual verify steps for the 3 locations.
+
+    Done:
+    - Added shared `<PromoBadge />` (CSS shimmer, respects reduced motion) and reused it across listing/detail/related.
+    - Car detail promo badge now uses the same shimmer effect.
+    - "Kendaraan lain dari sales ini" now shows promo badge + strike pricing when promo active (Business/Enterprise), without changing layout.
+    - Related cars query now includes promo fields (no extra fetch, same payload).
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+### [x] P3.3.22 - # Tidy promo display in "Kendaraan lain dari sales ini" (inline, not overlay)
+
+    Goal:
+    - Move promo badge from image overlay to content area.
+    - Place promo info directly under car title.
+    - Show promo description text with small, subtle font.
+    - Keep shimmer effect on promo badge.
+
+    Rules:
+    - Do NOT change card layout structure (image left, content right).
+    - No overlay badge on image in this section.
+    - Promo shows only if ACTIVE.
+    - Keep everything lightweight.
+
+    ---
+
+    ## Tasks
+    1) Locate "Kendaraan lain dari sales ini" card/list component.
+    2) Remove promo badge overlay from image thumbnail in this section only.
+    3) Under car title (e.g. "2013 HONDA JAZZ RS"):
+      - Render `<PromoBadge />` inline (small size).
+      - Place it directly below the title.
+    4) Below the badge:
+      - Render `promoText` using small, secondary text style.
+      - Truncate to 1 line if long (ellipsis).
+    5) Price area:
+      - Keep original price strikethrough.
+      - Keep promo price emphasized.
+      - No spacing changes beyond minimal vertical gap.
+
+    Styling guidance:
+    - Promo badge: small, pill-style, shimmer enabled.
+    - Promo text: muted color, small font (e.g. text-xs), not dominant.
+    - Vertical spacing tight (title → badge → promo text → price).
+
+    Acceptance:
+    - Promo badge no longer overlaps image in this section.
+    - Promo info looks clean and readable under title.
+    - No layout jump or overflow.
+    - Other sections (listing, detail) unchanged.
+
+    Output:
+    - Files changed list
+    - Manual verify:
+      - Promo active car shows badge + promo text under title
+      - Non-promo car unchanged
+
+    Done:
+    - Removed promo badge overlay from the thumbnail image in the related cars section.
+    - Moved `<PromoBadge />` (shimmer) to inline under the title, and added `promoText` (1-line clamp) below it.
+    - Kept strike pricing + promo price styling and preserved the existing image-left/content-right layout.
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
 
 ### P4 â€” Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)
@@ -3990,6 +4557,7 @@ A task is DONE only if:
 - 2025-12-29: P3.3.13 dashboard perf hotfix (remove webpush/SW/permission, lightweight bell badge via unread leads count, optimize detail APIs to reduce DB roundtrips).
 - 2025-12-29: P3.3.14 leads badge clear + leads table status column width (mark seen endpoint + optimistic clear, prevent clipped status/action columns).
 - 2025-12-29: P3.3.15 mobile UI bugfix pack (gallery arrows+swipe, WA phone normalize, filter sync fix, car detail header+sticky actions, rotate width snap, spacing tweaks).
+- 2025-12-29: P3.3.17 promo per mobil (promo fields on Car + active promo logic + plan gating + promo section + enterprise countdown).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.

@@ -1,83 +1,218 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useCachedJson } from "../dashboard/data-cache";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { invalidateDashboardCache } from "../dashboard/data-cache";
 
-type UnreadResponse = { count: number };
+type UnreadResponse = { unreadCount: number };
+
+type NotificationItem = {
+  id: number;
+  type: "LEAD_NEW" | "WA_CLICK";
+  title: string;
+  body: string;
+  url: string;
+  createdAt: string;
+  readAt: string | null;
+  leadId: number | null;
+  waClickId: number | null;
+};
+
+type ListResponse = { items: NotificationItem[] };
+
+function formatTime(iso: string) {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "";
+  return new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(d);
+}
 
 export default function NotificationsBell() {
   const { csrfToken, refresh } = useCsrfToken();
-  const { data, refetch } = useCachedJson<UnreadResponse>("dash:leads:unread", "/api/dashboard/leads/unread-count", {
-    staleTimeMs: 30_000
-  });
+  const router = useRouter();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const { data: unreadData, refetch: refetchUnread } = useCachedJson<UnreadResponse>(
+    "dash:notifs:unread",
+    "/api/notifications/unread-count",
+    { staleTimeMs: 15_000 }
+  );
+  const { data: listData, error: listError, isLoading: listLoading, refetch: refetchList } = useCachedJson<ListResponse>(
+    "dash:notifs:list",
+    "/api/notifications?limit=20",
+    { staleTimeMs: 15_000, enabled: open }
+  );
 
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
-
-  const unreadCount = optimisticCount ?? (typeof data?.count === "number" ? data.count : 0);
+  const unreadCount = optimisticCount ?? (typeof unreadData?.unreadCount === "number" ? unreadData.unreadCount : 0);
   const badgeText = useMemo(() => (unreadCount > 99 ? "99+" : String(unreadCount)), [unreadCount]);
 
-  const markSeen = async () => {
+  const markAllRead = async () => {
     setOptimisticCount(0);
     try {
       const token = csrfToken || (await refresh());
       if (!token) return;
-      await fetch("/api/dashboard/leads/mark-seen", {
-        method: "POST",
+      await fetch("/api/notifications", {
+        method: "PATCH",
         headers: { "Content-Type": "application/json", "x-csrf-token": token },
-        body: JSON.stringify({ csrfToken: token })
+        body: JSON.stringify({ all: true, csrfToken: token })
       });
     } catch {
       // ignore
     } finally {
-      invalidateDashboardCache(["dash:leads:unread"]);
-      void refetch();
+      invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
+      void refetchUnread();
       setOptimisticCount(null);
     }
   };
 
   useEffect(() => {
-    const t = window.setInterval(() => {
-      void refetch();
-    }, 60_000);
-    return () => window.clearInterval(t);
-  }, [refetch]);
+    const onDocClick = (e: MouseEvent) => {
+      const root = rootRef.current;
+      if (!root) return;
+      if (e.target instanceof Node && root.contains(e.target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
 
   useEffect(() => {
-    const onSeen = () => {
-      setOptimisticCount(0);
-      invalidateDashboardCache(["dash:leads:unread"]);
-      void refetch();
-      setTimeout(() => setOptimisticCount(null), 500);
+    const es = new EventSource("/api/notifications/stream");
+    es.onmessage = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.data) as { unreadCount?: number };
+        if (typeof parsed.unreadCount === "number") setOptimisticCount(parsed.unreadCount);
+        invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
+        void refetchUnread();
+        if (open) void refetchList();
+      } catch {
+        // ignore
+      }
     };
-    window.addEventListener("dash:leads-seen", onSeen);
-    return () => window.removeEventListener("dash:leads-seen", onSeen);
-  }, [refetch]);
+    es.onerror = () => {
+      // ignore; browser will retry
+    };
+    return () => es.close();
+  }, [open, refetchList, refetchUnread]);
+
+  const markOneRead = async (id: number) => {
+    try {
+      const token = csrfToken || (await refresh());
+      if (!token) return;
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-csrf-token": token },
+        body: JSON.stringify({ id, csrfToken: token })
+      });
+    } catch {
+      // ignore
+    } finally {
+      invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
+      void refetchUnread();
+    }
+  };
+
+  const items = Array.isArray(listData?.items) ? listData!.items : [];
 
   return (
-    <Link
-      href="/dashboard/leads"
-      className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl hover:bg-slate-100"
-      aria-label="Leads"
-      onClick={() => {
-        if (unreadCount > 0) void markSeen();
-      }}
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-slate-700" aria-hidden="true">
-        <path
-          d="M12 22a2.5 2.5 0 0 0 2.45-2H9.55A2.5 2.5 0 0 0 12 22ZM19 17H5l1.5-1.5V11a5.5 5.5 0 1 1 11 0v4.5L19 17Z"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-      </svg>
-      {unreadCount > 0 ? (
-        <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-          {badgeText}
-        </span>
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl hover:bg-slate-100"
+        aria-label="Notifikasi"
+        aria-expanded={open}
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          if (next) void refetchList();
+        }}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-slate-700" aria-hidden="true">
+          <path
+            d="M12 22a2.5 2.5 0 0 0 2.45-2H9.55A2.5 2.5 0 0 0 12 22ZM19 17H5l1.5-1.5V11a5.5 5.5 0 1 1 11 0v4.5L19 17Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {unreadCount > 0 ? (
+          <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            {badgeText}
+          </span>
+        ) : null}
+      </button>
+
+      {open ? (
+        <div className="absolute right-0 top-11 z-50 w-[340px] max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Notifikasi</p>
+              <p className="text-[11px] text-slate-500">{unreadCount} belum dibaca</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void markAllRead()}
+              disabled={unreadCount === 0}
+              className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
+            >
+              Tandai semua
+            </button>
+          </div>
+
+          <div className="max-h-[60vh] overflow-auto">
+            {listLoading ? (
+              <div className="p-4 text-sm text-slate-600">Memuat...</div>
+            ) : listError ? (
+              <div className="p-4 text-sm text-slate-600">
+                <p className="font-semibold text-slate-900">Gagal memuat notifikasi</p>
+                <button
+                  type="button"
+                  onClick={() => void refetchList()}
+                  className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ) : items.length === 0 ? (
+              <div className="p-4 text-sm text-slate-600">Belum ada notifikasi.</div>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {items.map((it) => {
+                  const unread = !it.readAt;
+                  return (
+                    <li key={it.id}>
+                      <button
+                        type="button"
+                        className="w-full px-4 py-3 text-left hover:bg-slate-50"
+                        onClick={() => {
+                          setOpen(false);
+                          if (unreadCount > 0 && unread) setOptimisticCount((c) => (typeof c === "number" ? Math.max(0, c - 1) : c));
+                          void markOneRead(it.id);
+                          router.push(it.url);
+                        }}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-900">{it.title}</p>
+                            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{it.body}</p>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <span className="text-[10px] text-slate-500">{formatTime(it.createdAt)}</span>
+                            {unread ? <span className="h-2 w-2 rounded-full bg-red-600" aria-label="Belum dibaca" /> : null}
+                          </div>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
       ) : null}
-    </Link>
+    </div>
   );
 }

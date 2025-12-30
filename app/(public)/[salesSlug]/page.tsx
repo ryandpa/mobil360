@@ -8,7 +8,8 @@ import SalesPromoTestimoniSkeleton from "../../../components/public/sales-promo-
 import { headers } from "next/headers";
 import { buildSalesJsonLd } from "../../../lib/seo";
 import { Suspense } from "react";
-import { getPublicCarsCount, getPublicSalesBase } from "../../../lib/public-sales-cache";
+import { getPublicActivePromoCarsCount, getPublicCarsCount, getPublicSalesBase } from "../../../lib/public-sales-cache";
+import { getEffectivePlan } from "../../../lib/planConfig";
 
 export const revalidate = 60;
 
@@ -36,7 +37,11 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
 
   if (!sales) notFound();
 
-  const carsCount = await getPublicCarsCount(sales.id);
+  const planId = getEffectivePlan(sales as any);
+  const [carsCount, promoCarsCount] = await Promise.all([
+    getPublicCarsCount(sales.id),
+    getPublicActivePromoCarsCount(sales.id, planId)
+  ]);
 
   if (process.env.PERF_LOG === "1") {
     const ms = performance.now() - started;
@@ -133,9 +138,11 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               photoUrl: sales.photoUrl,
               whatsapp: sales.whatsapp,
               phone: sales.phone,
+              plan: planId,
               promosCount: sales._count.promos,
               testimonialsCount: sales._count.testimonials,
-              carsCount
+              carsCount,
+              promoCarsCount
             }}
             salesSlug={sales.slug}
             whatsappMessage={whatsappMessage}

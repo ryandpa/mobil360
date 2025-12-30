@@ -36,6 +36,12 @@ export const getOtherCarsBySales = unstable_cache(
         year: true,
         name: true,
         priceOtr: true,
+        promoEnabled: true,
+        promoLabel: true,
+        promoText: true,
+        promoPrice: true,
+        promoStartAt: true,
+        promoEndAt: true,
         imageUrl: true,
         images: { take: 1, orderBy: { order: "asc" }, select: { url: true } }
       }
@@ -44,4 +50,3 @@ export const getOtherCarsBySales = unstable_cache(
   ["car-other-by-sales"],
   { revalidate: 120 }
 );
-

@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "../../../../lib/rate-limit";
 import { stripTags } from "../../../../lib/sanitize";
-import { createLeadNotification } from "../../../../lib/notifications";
+import { createWaClickNotification } from "../../../../lib/notifications";
 
 const bodySchema = z.object({
   salesId: z.string().trim().min(1).max(64),
@@ -111,6 +111,10 @@ export async function POST(req: Request) {
     const first = row[0];
     if (!first) return api.json({ error: "Server error" }, { status: 500 });
 
+    if (first.click_count === 1) {
+      void createWaClickNotification({ salesId: salesIdNum, waClickId: first.id }).catch(() => null);
+    }
+
     const ip = getClientIp(req);
     const dedupKey = `wa-lead:${ip}:${salesIdNum}:${normalizedCarId ?? "null"}`;
     const canCreateLead = await checkRateLimit(dedupKey, 1, 10_000);
@@ -138,7 +142,6 @@ export async function POST(req: Request) {
         select: { id: true }
       });
       leadId = lead.id;
-      await createLeadNotification({ salesId: salesIdNum, leadId: lead.id });
     }
 
     const res = api.json(

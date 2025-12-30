@@ -54,7 +54,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
   }
 
   const startDb = performance.now();
-  const itemsPlusOne = await prisma.car.findMany({
+  const itemsPlusOne = await (prisma.car as any).findMany({
     where: {
       salesId: sales.id,
       isAvailable: true,
@@ -78,6 +78,12 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
       model: true,
       year: true,
       priceOtr: true,
+      promoEnabled: true,
+      promoLabel: true,
+      promoText: true,
+      promoPrice: true,
+      promoStartAt: true,
+      promoEndAt: true,
       vehicleCondition: true,
       powertrain: true,
       mileageKm: true,
@@ -94,7 +100,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
         select: { id: true, url: true, order: true }
       }
     }
-  });
+  }) as any[];
   const dbMs = performance.now() - startDb;
 
   const hasMore = itemsPlusOne.length > limit;

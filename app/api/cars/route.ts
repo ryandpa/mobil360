@@ -10,6 +10,16 @@ import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { Powertrain } from "@prisma/client";
 
+function parseDateTimeOrNull(value: unknown) {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value : null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const d = new Date(trimmed);
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
 export async function GET(req: Request) {
   const api = createApiResponder(req);
   const session = await getServerSession(authOptions);
@@ -48,10 +58,27 @@ export async function POST(req: Request) {
     return api.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
+  const promoStartAt = parseDateTimeOrNull(parsed.data.promoStartAt);
+  const promoEndAt = parseDateTimeOrNull(parsed.data.promoEndAt);
+  if (typeof parsed.data.promoStartAt === "string" && parsed.data.promoStartAt.trim() && !promoStartAt) {
+    return api.json({ error: "Tanggal mulai promo tidak valid" }, { status: 400 });
+  }
+  if (typeof parsed.data.promoEndAt === "string" && parsed.data.promoEndAt.trim() && !promoEndAt) {
+    return api.json({ error: "Tanggal berakhir promo tidak valid" }, { status: 400 });
+  }
+  if (promoStartAt && promoEndAt && promoEndAt.getTime() <= promoStartAt.getTime()) {
+    return api.json({ error: "Tanggal berakhir promo harus setelah tanggal mulai" }, { status: 400 });
+  }
+  if (typeof parsed.data.promoPrice === "number" && parsed.data.promoPrice > parsed.data.priceOtr) {
+    return api.json({ error: "Harga promo harus lebih kecil atau sama dengan harga OTR" }, { status: 400 });
+  }
+
   const data = {
     ...parsed.data,
     engineCapacityCc:
-      parsed.data.powertrain === Powertrain.LISTRIK ? null : parsed.data.engineCapacityCc ?? null
+      parsed.data.powertrain === Powertrain.LISTRIK ? null : parsed.data.engineCapacityCc ?? null,
+    promoStartAt,
+    promoEndAt
   };
 
   const salesId =
@@ -69,6 +96,22 @@ export async function POST(req: Request) {
   }
 
   const planConfig = getPlanConfigForSales(sales);
+  const promoAllowed = Boolean(planConfig.canUsePromos);
+
+  if (!promoAllowed) {
+    (data as any).promoEnabled = false;
+    (data as any).promoLabel = null;
+    (data as any).promoText = null;
+    (data as any).promoPrice = null;
+    (data as any).promoStartAt = null;
+    (data as any).promoEndAt = null;
+  } else if (!(data as any).promoEnabled) {
+    (data as any).promoLabel = null;
+    (data as any).promoText = null;
+    (data as any).promoPrice = null;
+    (data as any).promoStartAt = null;
+    (data as any).promoEndAt = null;
+  }
   const activeCars = await prisma.car.count({
     where: { salesId, isAvailable: true }
   });

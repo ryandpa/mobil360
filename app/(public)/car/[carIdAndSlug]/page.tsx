@@ -16,6 +16,10 @@ import { getCarDetailById, getOtherCarsBySales } from "../../../../lib/car-detai
 import SalesMobileMenu from "../../../../components/public/sales-mobile-menu";
 import CarDetailStickyBar from "../../../../components/public/car-detail-sticky-bar";
 import { normalizePhoneToWaDigits } from "../../../../lib/phone";
+import PromoCountdown from "../../../../components/public/promo-countdown";
+import { isPromoActive } from "../../../../lib/promo";
+import { getEffectivePlan } from "../../../../lib/planConfig";
+import PromoBadge from "../../../../components/ui/promo-badge";
 
 export const revalidate = 60;
 
@@ -165,6 +169,10 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   const aboutText = car.description || sellerNotes || null;
   const updatedDate = formatIndonesianDate(car.updatedAt);
   const carInterest = `${car.brand} ${car.model} ${car.year}`;
+  const planId = getEffectivePlan(car.sales as any);
+  const promoActive = planId !== "growth" && isPromoActive(car as any);
+  const promoPrice = typeof (car as any).promoPrice === "number" ? (car as any).promoPrice : null;
+  const showPromoPrice = promoActive && typeof promoPrice === "number" && promoPrice > 0;
 
   return (
     <>
@@ -233,7 +241,31 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                       <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
                     </div>
                   </div>
-                  <p className="mt-2 text-lg font-semibold text-slate-600">{formatCurrencyIDR(car.priceOtr)}</p>
+                  {promoActive && ((car as any).promoLabel || (car as any).promoText) ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {(car as any).promoLabel ? (
+                        <PromoBadge label={(car as any).promoLabel} shimmer className="text-[11px] font-bold" />
+                      ) : null}
+                      {(car as any).promoText ? (
+                        <span className="text-sm font-semibold text-slate-700">{(car as any).promoText}</span>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {showPromoPrice ? (
+                    <div className="mt-2 space-y-0.5">
+                      <p className="text-sm font-semibold text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</p>
+                      <p className="text-lg font-semibold text-red-600">{formatCurrencyIDR(promoPrice!)} (harga promo)</p>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-lg font-semibold text-slate-600">{formatCurrencyIDR(car.priceOtr)}</p>
+                  )}
+
+                  {planId === "enterprise" && promoActive ? (
+                    <div className="mt-2">
+                      <PromoCountdown startAt={(car as any).promoStartAt ?? null} endAt={(car as any).promoEndAt ?? null} />
+                    </div>
+                  ) : null}
                   <p className="mt-2 text-sm text-slate-600">Diperbarui pada: {updatedDate}</p>
                 </div>
 
@@ -327,6 +359,10 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                       const href = `/car/${other.id}-${otherSlug}`;
                       const thumbUrl =
                         other.images?.[0]?.url || other.imageUrl || "https://placehold.co/96x96?text=Mobil";
+                      const otherPromoActive = planId !== "growth" && isPromoActive(other as any);
+                      const otherPromoPrice = typeof (other as any).promoPrice === "number" ? (other as any).promoPrice : null;
+                      const otherShowPromoPrice =
+                        otherPromoActive && typeof otherPromoPrice === "number" && otherPromoPrice > 0;
 
                       return (
                         <Link
@@ -344,11 +380,32 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                             fetchPriority="low"
                             unoptimized
                           />
-                          <div className="min-w-0">
+                          <div className="min-w-0 space-y-0.5">
                             <p className="text-sm font-semibold text-slate-900 line-clamp-1">
                               {other.year} {other.brand} {other.name} {other.model}
                             </p>
-                            <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{formatCurrencyIDR(other.priceOtr)}</p>
+                            {otherShowPromoPrice ? (
+                              <div className="space-y-0.5">
+                                <PromoBadge shimmer label={(other as any).promoLabel} className="text-[9px] px-2 py-0.5" />
+                                {(other as any).promoText ? (
+                                  <p className="line-clamp-1 text-[11px] font-medium text-slate-500">
+                                    {(other as any).promoText}
+                                  </p>
+                                ) : null}
+                              </div>
+                            ) : null}
+                            {otherShowPromoPrice ? (
+                              <div className="mt-0.5 space-y-0.5">
+                                <p className="truncate text-[11px] font-semibold text-slate-500 line-through">
+                                  {formatCurrencyIDR(other.priceOtr)}
+                                </p>
+                                <p className="truncate text-xs font-semibold text-red-600">
+                                  {formatCurrencyIDR(otherPromoPrice!)}
+                                </p>
+                              </div>
+                            ) : (
+                              <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{formatCurrencyIDR(other.priceOtr)}</p>
+                            )}
                           </div>
                         </Link>
                       );

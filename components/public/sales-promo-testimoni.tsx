@@ -1,6 +1,5 @@
 import LeadForm from "../forms/lead-form";
-import { formatDate } from "../../lib/utils";
-import { getPublicSalesPromos, getPublicSalesTestimonials } from "../../lib/public-sales-cache";
+import { getPublicSalesTestimonials } from "../../lib/public-sales-cache";
 
 export default async function SalesPromoTestimoni({
   salesId,
@@ -9,39 +8,11 @@ export default async function SalesPromoTestimoni({
   salesId: number;
   salesName: string;
 }) {
-  const [promos, testimonials] = await Promise.all([getPublicSalesPromos(salesId), getPublicSalesTestimonials(salesId)]);
+  const testimonials = await getPublicSalesTestimonials(salesId);
 
   return (
     <section id="promo-testimoni" className="section scroll-mt-24 bg-[var(--m360-bg)] pt-8 sm:pt-16">
       <div className="container space-y-6">
-        <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">Promo</p>
-              <h2 className="text-xl font-semibold text-[var(--m360-deep-black)]">Promo aktif</h2>
-            </div>
-            <span className="text-sm text-[var(--m360-cool-grey)]">{promos.length} promo</span>
-          </div>
-          {promos.length === 0 ? (
-            <p className="text-sm text-[var(--m360-cool-grey)]">Belum ada promo.</p>
-          ) : (
-            <div className="space-y-3">
-              {promos.map((promo) => (
-                <div
-                  key={promo.id}
-                  className="card space-y-1 rounded-2xl border border-[var(--m360-lavender-grey)] bg-[var(--m360-bg)]/90 px-4 py-3 hover:-translate-y-0.5 hover:shadow-md transition"
-                >
-                  <p className="text-sm md:text-base font-semibold text-[var(--m360-deep-black)]">{promo.title}</p>
-                  <p className="text-sm text-[var(--m360-cool-grey)]">{promo.description}</p>
-                  {promo.validUntil && (
-                    <p className="text-xs text-[var(--m360-cool-grey)]">Berlaku hingga {formatDate(promo.validUntil)}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">
             <div className="flex items-center justify-between">
@@ -103,4 +74,3 @@ export default async function SalesPromoTestimoni({
     </section>
   );
 }
-

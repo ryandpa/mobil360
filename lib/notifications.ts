@@ -20,9 +20,24 @@ export async function createLeadNotification(params: {
     select: { id: true, createdAt: true }
   });
 
-  void sendLeadWebPush({ userId: user.id, leadId: params.leadId }).catch(() => null);
-
   return notif;
+}
+
+export async function createWaClickNotification(params: { salesId: number; waClickId: number }) {
+  const user = await prisma.user.findUnique({
+    where: { salesId: params.salesId },
+    select: { id: true }
+  });
+  if (!user) return null;
+
+  return prisma.notification.create({
+    data: {
+      userId: user.id,
+      type: "WA_CLICK",
+      waClickId: params.waClickId
+    },
+    select: { id: true, createdAt: true }
+  });
 }
 
 export async function sendLeadWebPush(params: { userId: number; leadId: number }) {
@@ -58,4 +73,3 @@ export async function sendLeadWebPush(params: { userId: number; leadId: number }
     }
   }
 }
-

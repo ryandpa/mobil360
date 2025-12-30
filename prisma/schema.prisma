@@ -55,6 +55,12 @@ model Car {
   model        String
   year         Int
   priceOtr     Int
+  promoEnabled Boolean   @default(false)
+  promoLabel   String?
+  promoText    String?
+  promoPrice   Int?
+  promoStartAt DateTime?
+  promoEndAt   DateTime?
   vehicleCondition VehicleCondition @default(BEKAS)
   powertrain       Powertrain       @default(BENSIN)
   mileageKm        Int?
@@ -74,6 +80,7 @@ model Car {
 
   @@index([salesId, createdAt])
   @@index([isAvailable])
+  @@index([salesId, promoEnabled, promoEndAt])
 }
 
 model CarImage {
@@ -136,6 +143,7 @@ model Lead {
 
 enum NotificationType {
   LEAD_NEW
+  WA_CLICK
 }
 
 model Notification {
@@ -145,11 +153,13 @@ model Notification {
   type      NotificationType
   leadId    Int?
   lead      Lead?            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  waClickId Int?
   createdAt DateTime         @default(now())
   readAt    DateTime?
 
   @@index([userId, readAt, createdAt])
   @@index([leadId, createdAt])
+  @@index([waClickId, createdAt])
 }
 
 model PushSubscription {

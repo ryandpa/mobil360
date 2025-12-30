@@ -11,6 +11,8 @@ type SalesWithCars = {
   city: string;
   photoUrl: string | null;
   phone?: string | null;
+  plan?: string;
+  planExpiresAt?: Date | string | null;
   cars: CarWithImages[];
 };
 
@@ -28,7 +30,17 @@ export default async function AreaPage({ params }: { params: Promise<{ areaSlug:
     orderBy: { createdAt: "desc" }
   })) as SalesWithCars[];
 
-  const cars: CarWithImages[] = salesList.flatMap((s: SalesWithCars) => s.cars);
+  const cars: CarWithImages[] = salesList.flatMap((s: SalesWithCars) =>
+    s.cars.map((car) => ({
+      ...car,
+      sales: {
+        slug: s.slug,
+        city: s.city,
+        plan: s.plan ?? null,
+        planExpiresAt: s.planExpiresAt ?? null
+      }
+    }))
+  );
 
   const title = `Sales & Mobil di ${areaName} – Cari Mobil di ${areaName}`;
   const description =

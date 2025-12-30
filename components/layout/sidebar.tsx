@@ -87,6 +87,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
     if (href === "/dashboard") void prefetchJson("dash:stats", "/api/dashboard/stats");
     if (href === "/dashboard/cars") void prefetchJson("dash:cars:list", "/api/cars");
     if (href === "/dashboard/leads") void prefetchJson("dash:leads:list", "/api/leads");
+    if (href === "/dashboard/whatsapp-clicks") void prefetchJson("dash:wa-clicks:list", "/api/dashboard/whatsapp-clicks?limit=120");
     if (href === "/dashboard/promos") void prefetchJson("dash:promos:list", "/api/promos");
     if (href === "/dashboard/testimonials") void prefetchJson("dash:testimonials:list", "/api/testimonials");
     if (href === "/dashboard/profile") void prefetchJson("dash:me", "/api/me");

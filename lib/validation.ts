@@ -28,6 +28,18 @@ export const carSchema = z.object({
     .gte(1900)
     .lte(new Date().getFullYear() + 1),
   priceOtr: z.coerce.number().int().positive(),
+  promoEnabled: z.coerce.boolean().optional().default(false),
+  promoLabel: z.string().trim().max(30).optional().nullable(),
+  promoText: z.string().trim().max(200).optional().nullable(),
+  promoPrice: z.coerce.number().int().positive().optional().nullable(),
+  promoStartAt: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().trim().optional().nullable()
+  ),
+  promoEndAt: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().trim().optional().nullable()
+  ),
   vehicleCondition: z.preprocess(
     (v) => normalizeVehicleCondition(v) ?? v,
     z.enum(["BARU", "BEKAS"]).optional().default("BARU")

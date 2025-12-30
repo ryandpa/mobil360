@@ -70,6 +70,42 @@
   }
 }
 
+@keyframes m360PromoShimmer {
+  0% {
+    transform: translateX(-150%) skewX(-12deg);
+  }
+  100% {
+    transform: translateX(150%) skewX(-12deg);
+  }
+}
+
+.m360-promo-badge-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.m360-promo-badge-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.35) 45%,
+    rgba(255, 255, 255, 0.1) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-150%) skewX(-12deg);
+  animation: m360PromoShimmer 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m360-promo-badge-shimmer::after {
+    animation: none;
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }

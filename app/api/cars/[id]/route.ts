@@ -11,6 +11,16 @@ import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { Powertrain } from "@prisma/client";
 
+function parseDateTimeOrNull(value: unknown) {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value : null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const d = new Date(trimmed);
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
 async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: boolean) {
   if (isAdmin) return true;
   if (!salesId) return false;
@@ -93,18 +103,51 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       return api.json({ error: parsed.error.flatten() }, { status: 400 });
     }
 
+    const promoStartAt = parseDateTimeOrNull(parsed.data.promoStartAt);
+    const promoEndAt = parseDateTimeOrNull(parsed.data.promoEndAt);
+    if (typeof parsed.data.promoStartAt === "string" && parsed.data.promoStartAt.trim() && !promoStartAt) {
+      return api.json({ error: "Tanggal mulai promo tidak valid" }, { status: 400 });
+    }
+    if (typeof parsed.data.promoEndAt === "string" && parsed.data.promoEndAt.trim() && !promoEndAt) {
+      return api.json({ error: "Tanggal berakhir promo tidak valid" }, { status: 400 });
+    }
+    if (promoStartAt && promoEndAt && promoEndAt.getTime() <= promoStartAt.getTime()) {
+      return api.json({ error: "Tanggal berakhir promo harus setelah tanggal mulai" }, { status: 400 });
+    }
+    if (typeof parsed.data.promoPrice === "number" && parsed.data.promoPrice > parsed.data.priceOtr) {
+      return api.json({ error: "Harga promo harus lebih kecil atau sama dengan harga OTR" }, { status: 400 });
+    }
+
     const data = {
       ...parsed.data,
       engineCapacityCc:
-        parsed.data.powertrain === Powertrain.LISTRIK ? null : parsed.data.engineCapacityCc ?? null
+        parsed.data.powertrain === Powertrain.LISTRIK ? null : parsed.data.engineCapacityCc ?? null,
+      promoStartAt,
+      promoEndAt
     };
 
     const car = await prisma.car.findUnique({ where: { id }, include: { sales: true, images: true } });
     if (!car) return api.json({ error: "Not found" }, { status: 404 });
 
     // plan limit for images
-    const _planConfig = getPlanConfigForSales(car.sales); // kept (even if unused) for future checks
+    const planConfig = getPlanConfigForSales(car.sales);
+    const promoAllowed = Boolean(planConfig.canUsePromos);
     const maxImages = getMaxCarImagesForSales(car.sales);
+
+    if (!promoAllowed) {
+      (data as any).promoEnabled = false;
+      (data as any).promoLabel = null;
+      (data as any).promoText = null;
+      (data as any).promoPrice = null;
+      (data as any).promoStartAt = null;
+      (data as any).promoEndAt = null;
+    } else if (!(data as any).promoEnabled) {
+      (data as any).promoLabel = null;
+      (data as any).promoText = null;
+      (data as any).promoPrice = null;
+      (data as any).promoStartAt = null;
+      (data as any).promoEndAt = null;
+    }
 
     const incomingImages: { id?: number; url: string; order?: number }[] = normalizeIncomingImages(body.images || []);
     if (incomingImages.length > maxImages) {

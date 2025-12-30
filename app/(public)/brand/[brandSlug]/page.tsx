@@ -5,7 +5,7 @@ import { slugToTitle } from "../../../../lib/slug";
 import CarCard, { CarWithImages } from "../../../../components/sales/car-card";
 
 type CarWithSales = CarWithImages & {
-  sales?: { id: number; name: string; slug: string; city: string; photoUrl: string | null };
+  sales?: { id: number; name: string; slug: string; city: string; photoUrl: string | null; plan?: string; planExpiresAt?: Date | string | null };
 };
 
 export const revalidate = 60;

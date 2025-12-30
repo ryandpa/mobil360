@@ -7,6 +7,9 @@ import { formatCurrencyIDR } from "../../lib/utils";
 import { toSlug } from "../../lib/slug";
 import { CarImageSlider } from "./car-image-slider";
 import { Powertrain, Transmission, VehicleCondition } from "@prisma/client";
+import { isPromoActive, normalizePlanId } from "../../lib/promo";
+import type { PlanId } from "../../lib/planConfig";
+import PromoBadge from "../ui/promo-badge";
 
 export type CarImageItem = { id?: number; url: string; order: number };
 export type CarWithImages = {
@@ -16,6 +19,12 @@ export type CarWithImages = {
   model: string;
   year: number;
   priceOtr: number;
+  promoEnabled?: boolean;
+  promoLabel?: string | null;
+  promoText?: string | null;
+  promoPrice?: number | null;
+  promoStartAt?: string | Date | null;
+  promoEndAt?: string | Date | null;
   vehicleCondition?: VehicleCondition | null;
   powertrain?: Powertrain | null;
   mileageKm?: number | null;
@@ -30,6 +39,8 @@ export type CarWithImages = {
   sales?: {
     slug: string;
     city: string | null;
+    plan?: string | null;
+    planExpiresAt?: string | Date | null;
   } | null;
 };
 
@@ -39,9 +50,43 @@ export interface CarCardProps {
   actions?: ReactNode;
   listingStateKey?: string;
   priorityImage?: boolean;
+  salesPlan?: string | null;
+  shimmerPromoBadge?: boolean;
 }
 
-function CarCard({ car, showBrandLinks = true, actions, listingStateKey, priorityImage = false }: CarCardProps) {
+function toDateOrNull(value: unknown): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value : null;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const d = new Date(trimmed);
+    return Number.isFinite(d.getTime()) ? d : null;
+  }
+  return null;
+}
+
+function getEffectivePlanId(salesPlan: string | null | undefined, sales: CarWithImages["sales"] | null | undefined): PlanId {
+  if (salesPlan) return normalizePlanId(salesPlan);
+
+  const raw = sales?.plan;
+  if (!raw) return "growth";
+
+  const expires = toDateOrNull(sales?.planExpiresAt);
+  if (expires && expires.getTime() < Date.now()) return "growth";
+
+  return normalizePlanId(raw);
+}
+
+function CarCard({
+  car,
+  showBrandLinks = true,
+  actions,
+  listingStateKey,
+  priorityImage = false,
+  salesPlan,
+  shimmerPromoBadge = false
+}: CarCardProps) {
   const router = useRouter();
   const didPrefetchRef = useRef(false);
   const rawImages = [
@@ -54,6 +99,11 @@ function CarCard({ car, showBrandLinks = true, actions, listingStateKey, priorit
   const primaryImage = sliderImages.slice(0, 1);
   const carSlug = toSlug(`${car.brand} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
   const detailHref = `/car/${car.id}-${carSlug}`;
+
+  const effectivePlanId = getEffectivePlanId(salesPlan, car.sales);
+  const promoPrice = typeof car.promoPrice === "number" ? car.promoPrice : null;
+  const showPromo = effectivePlanId !== "growth" && isPromoActive(car) && typeof promoPrice === "number" && promoPrice > 0;
+  const promoBadgeLabel = car.promoLabel?.trim() || "PROMO";
 
   const prefetch = useCallback(() => {
     if (didPrefetchRef.current) return;
@@ -80,16 +130,21 @@ function CarCard({ car, showBrandLinks = true, actions, listingStateKey, priorit
         onFocus={prefetch}
         onClick={handleClick}
       >
-        <CarImageSlider
-          images={primaryImage}
-          alt={`${car.brand} ${car.model} ${car.year}`}
-          priority={priorityImage}
-          thumbWidth={720}
-          sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 50vw"
-        />
-        <CarTitle car={car} />
+        <div className="relative">
+          <CarImageSlider
+            images={primaryImage}
+            alt={`${car.brand} ${car.model} ${car.year}`}
+            priority={priorityImage}
+            thumbWidth={720}
+            sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 50vw"
+          />
+          {showPromo ? (
+            <PromoBadge label={promoBadgeLabel} shimmer={shimmerPromoBadge} className="absolute left-3 top-3 z-10" />
+          ) : null}
+        </div>
+        <CarTitle car={car} salesPlan={effectivePlanId} />
       </Link>
-      <CarInfo car={car} showBrandLinks={showBrandLinks} />
+      <CarInfo car={car} showBrandLinks={showBrandLinks} salesPlan={effectivePlanId} />
       {actions && <div className="mt-auto px-3 pb-3 sm:px-4 sm:pb-4">{actions}</div>}
     </div>
   );
@@ -97,7 +152,12 @@ function CarCard({ car, showBrandLinks = true, actions, listingStateKey, priorit
 
 export default memo(CarCard);
 
-function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: boolean }) {
+function CarInfo({ car, showBrandLinks, salesPlan }: { car: CarWithImages; showBrandLinks: boolean; salesPlan?: string | null }) {
+  const planId = normalizePlanId(salesPlan);
+  const promoActive = planId !== "growth" && isPromoActive(car);
+  const promoPrice = typeof car.promoPrice === "number" ? car.promoPrice : null;
+  const showPromoPrice = promoActive && typeof promoPrice === "number" && promoPrice > 0;
+
   const chips = (() => {
     const list: string[] = [];
     if (car.vehicleCondition) list.push(car.vehicleCondition === VehicleCondition.BARU ? "Baru" : "Bekas");
@@ -111,7 +171,14 @@ function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: 
   return (
     <div className="flex-1 space-y-1 px-3 pt-1 pb-2 sm:px-4 sm:py-3">
       <p className="hidden text-xs uppercase tracking-wide text-slate-500 sm:block">{car.brand} | {car.model} | {car.year}</p>
-      <p className="text-sm font-semibold text-slate-700 sm:text-base">{formatCurrencyIDR(car.priceOtr)}</p>
+      {showPromoPrice ? (
+        <div className="space-y-0.5">
+          <p className="text-xs font-semibold text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</p>
+          <p className="text-sm font-semibold text-red-600 sm:text-base">{formatCurrencyIDR(promoPrice!)}</p>
+        </div>
+      ) : (
+        <p className="text-sm font-semibold text-slate-700 sm:text-base">{formatCurrencyIDR(car.priceOtr)}</p>
+      )}
       {chips.length ? (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {chips.map((c) => (
@@ -144,12 +211,22 @@ function CarInfo({ car, showBrandLinks }: { car: CarWithImages; showBrandLinks: 
   );
 }
 
-function CarTitle({ car }: { car: CarWithImages }) {
+function CarTitle({ car, salesPlan }: { car: CarWithImages; salesPlan?: string | null }) {
+  const planId = normalizePlanId(salesPlan);
+  const promoActive = planId !== "growth" && isPromoActive(car);
+  const promoPrice = typeof car.promoPrice === "number" ? car.promoPrice : null;
+  const showPromo = promoActive && typeof promoPrice === "number" && promoPrice > 0;
+
   return (
     <div className="space-y-0.5 px-3 pt-2 pb-1.5 sm:px-4 sm:py-3">
       <p className="line-clamp-2 text-[13px] font-semibold text-slate-900 sm:text-lg">
         {car.year} {car.brand} {car.name} {car.model}
       </p>
+      {showPromo && car.promoText ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-medium text-slate-600 line-clamp-1">{car.promoText}</span>
+        </div>
+      ) : null}
       <p className="line-clamp-2 text-xs text-slate-600 sm:text-sm">{car.name}</p>
     </div>
   );

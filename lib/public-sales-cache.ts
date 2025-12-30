@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "./prisma";
+import type { PlanId } from "./planConfig";
 
 export const getPublicSalesBase = unstable_cache(
   async (salesSlug: string) => {
@@ -19,6 +20,7 @@ export const getPublicSalesBase = unstable_cache(
         phone: true,
         slug: true,
         plan: true,
+        planExpiresAt: true,
         _count: { select: { promos: true, testimonials: true } }
       }
     });
@@ -62,3 +64,53 @@ export const getPublicCarsCount = unstable_cache(
   { revalidate: 120 }
 );
 
+function promoActiveWhere(now: Date) {
+  return {
+    promoEnabled: true,
+    OR: [{ promoStartAt: null }, { promoStartAt: { lte: now } }],
+    AND: [{ OR: [{ promoEndAt: null }, { promoEndAt: { gt: now } }] }]
+  } as const;
+}
+
+export const getPublicActivePromoCarsCount = unstable_cache(
+  async (salesId: number, planId: PlanId) => {
+    if (!Number.isInteger(salesId) || salesId <= 0) return 0;
+    if (planId !== "business" && planId !== "enterprise") return 0;
+    const now = new Date();
+    return (prisma.car as any).count({
+      where: { salesId, isAvailable: true, ...promoActiveWhere(now) }
+    }) as Promise<number>;
+  },
+  ["public-sales-active-promo-cars-count"],
+  { revalidate: 60 }
+);
+
+export const getPublicActivePromoCars = unstable_cache(
+  async (salesId: number, planId: PlanId) => {
+    if (!Number.isInteger(salesId) || salesId <= 0) return [];
+    if (planId !== "business" && planId !== "enterprise") return [];
+    const now = new Date();
+    return (prisma.car as any).findMany({
+      where: { salesId, isAvailable: true, ...promoActiveWhere(now) },
+      orderBy: [{ promoEndAt: "asc" }, { updatedAt: "desc" }],
+      take: 8,
+      select: {
+        id: true,
+        brand: true,
+        model: true,
+        name: true,
+        year: true,
+        priceOtr: true,
+        promoLabel: true,
+        promoText: true,
+        promoPrice: true,
+        promoStartAt: true,
+        promoEndAt: true,
+        imageUrl: true,
+        images: { take: 1, orderBy: { order: "asc" }, select: { url: true } }
+      }
+    }) as Promise<any[]>;
+  },
+  ["public-sales-active-promo-cars"],
+  { revalidate: 60 }
+);
