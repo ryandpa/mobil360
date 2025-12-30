@@ -67,6 +67,7 @@ export const getPublicCarsCount = unstable_cache(
 function promoActiveWhere(now: Date) {
   return {
     promoEnabled: true,
+    promoPrice: { gt: 0 },
     OR: [{ promoStartAt: null }, { promoStartAt: { lte: now } }],
     AND: [{ OR: [{ promoEndAt: null }, { promoEndAt: { gt: now } }] }]
   } as const;

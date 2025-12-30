@@ -130,7 +130,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
     { items, nextCursor: resolvedNextCursor },
     {
       headers: {
-        "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300"
+        "Cache-Control": "no-store"
       }
     }
   );

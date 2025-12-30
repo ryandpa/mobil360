@@ -2,6 +2,7 @@ import type { PlanId } from "./planConfig";
 
 export type PromoLike = {
   promoEnabled?: boolean | null;
+  promoPrice?: number | null;
   promoStartAt?: Date | string | null;
   promoEndAt?: Date | string | null;
 };
@@ -20,6 +21,7 @@ function toDateOrNull(value: unknown): Date | null {
 
 export function isPromoActive(input: PromoLike, now: Date = new Date()): boolean {
   if (!input?.promoEnabled) return false;
+  if (typeof input.promoPrice !== "number" || !(input.promoPrice > 0)) return false;
   const start = toDateOrNull(input.promoStartAt);
   const end = toDateOrNull(input.promoEndAt);
 
@@ -35,4 +37,3 @@ export function normalizePlanId(plan: string | null | undefined): PlanId {
   if (plan === "business" || plan === "enterprise") return plan;
   return "growth";
 }
-

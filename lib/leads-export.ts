@@ -59,7 +59,8 @@ export async function exportLeadsXlsx(req: Request) {
   const leads = await prisma.lead.findMany({
     where: {
       ...(salesId ? { salesId } : {}),
-      createdAt: { gte: from, lte: to }
+      createdAt: { gte: from, lte: to },
+      NOT: { source: { startsWith: "WA_CLICK:" } }
     },
     orderBy: { createdAt: "desc" },
     select: {
@@ -154,4 +155,3 @@ export async function exportLeadsXlsx(req: Request) {
     }
   });
 }
-

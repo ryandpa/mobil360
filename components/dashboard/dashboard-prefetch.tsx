@@ -21,6 +21,7 @@ export default function DashboardPrefetch({ role }: { role?: string | null }) {
         "/dashboard",
         "/dashboard/cars",
         "/dashboard/leads",
+        "/dashboard/whatsapp-clicks",
         "/dashboard/promos",
         "/dashboard/testimonials",
         "/dashboard/profile"
@@ -35,6 +36,7 @@ export default function DashboardPrefetch({ role }: { role?: string | null }) {
       void prefetchJson("dash:stats", "/api/dashboard/stats");
       void prefetchJson("dash:cars:list", "/api/cars");
       void prefetchJson("dash:leads:list", "/api/leads");
+      void prefetchJson("dash:wa-stats:all:all", "/api/leads/whatsapp-stats?waEntrypoint=all&waCarId=all");
       void prefetchJson("dash:promos:list", "/api/promos");
       void prefetchJson("dash:testimonials:list", "/api/testimonials");
       if (role === "admin") void prefetchJson("dash:sales:list", "/api/sales");
@@ -43,4 +45,3 @@ export default function DashboardPrefetch({ role }: { role?: string | null }) {
 
   return null;
 }
-

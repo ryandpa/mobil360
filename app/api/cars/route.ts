@@ -7,7 +7,7 @@ import { getMaxCarImagesForSales } from "../../../lib/planImages";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
 import type { Prisma } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { Powertrain } from "@prisma/client";
 
 function parseDateTimeOrNull(value: unknown) {
@@ -161,6 +161,7 @@ export async function POST(req: Request) {
 
   revalidatePath("/");
   revalidatePath(`/${sales.slug}`);
+  revalidateTag(`sales:${salesId}`, "default");
 
   return api.json(car, { status: 201 });
 }

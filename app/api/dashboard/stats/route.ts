@@ -16,7 +16,10 @@ export async function GET(req: Request) {
     prisma.promo.count({ where: salesId ? { salesId } : {} }),
     prisma.testimonial.count({ where: salesId ? { salesId } : {} }),
     prisma.lead.findMany({
-      where: salesId ? { salesId } : {},
+      where: {
+        ...(salesId ? { salesId } : {}),
+        NOT: { source: { startsWith: "WA_CLICK:" } }
+      },
       take: 5,
       orderBy: { createdAt: "desc" },
       select: {
@@ -78,4 +81,3 @@ export async function GET(req: Request) {
     }
   );
 }
-

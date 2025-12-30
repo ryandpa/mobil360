@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useCachedJson } from "../dashboard/data-cache";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { invalidateDashboardCache } from "../dashboard/data-cache";
@@ -32,7 +33,11 @@ export default function NotificationsBell() {
   const { csrfToken, refresh } = useCsrfToken();
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+  const [panelPos, setPanelPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
   const { data: unreadData, refetch: refetchUnread } = useCachedJson<UnreadResponse>(
     "dash:notifs:unread",
@@ -71,8 +76,9 @@ export default function NotificationsBell() {
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       const root = rootRef.current;
+      const panel = panelRef.current;
       if (!root) return;
-      if (e.target instanceof Node && root.contains(e.target)) return;
+      if (e.target instanceof Node && (root.contains(e.target) || panel?.contains(e.target))) return;
       setOpen(false);
     };
     document.addEventListener("mousedown", onDocClick);
@@ -84,10 +90,10 @@ export default function NotificationsBell() {
     es.onmessage = (ev) => {
       try {
         const parsed = JSON.parse(ev.data) as { unreadCount?: number };
-        if (typeof parsed.unreadCount === "number") setOptimisticCount(parsed.unreadCount);
-        invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
-        void refetchUnread();
-        if (open) void refetchList();
+    if (typeof parsed.unreadCount === "number") setOptimisticCount(parsed.unreadCount);
+    invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
+    void refetchUnread();
+    if (open) void refetchList();
       } catch {
         // ignore
       }
@@ -117,10 +123,41 @@ export default function NotificationsBell() {
 
   const items = Array.isArray(listData?.items) ? listData!.items : [];
 
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  const updatePanelPosition = () => {
+    const btn = buttonRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const panelWidth = 340;
+    const margin = 8;
+    const maxLeft = Math.max(margin, window.innerWidth - panelWidth - margin);
+    const left = Math.min(Math.max(margin, rect.right - panelWidth), maxLeft);
+    const top = Math.min(window.innerHeight - margin, rect.bottom + 8);
+    setPanelPos({ top, left });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updatePanelPosition();
+    const onResize = () => updatePanelPosition();
+    const onScroll = () => updatePanelPosition();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   return (
     <div ref={rootRef} className="relative">
       <button
         type="button"
+        ref={buttonRef}
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl hover:bg-slate-100"
         aria-label="Notifikasi"
         aria-expanded={open}
@@ -145,74 +182,82 @@ export default function NotificationsBell() {
         ) : null}
       </button>
 
-      {open ? (
-        <div className="absolute right-0 top-11 z-50 w-[340px] max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Notifikasi</p>
-              <p className="text-[11px] text-slate-500">{unreadCount} belum dibaca</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void markAllRead()}
-              disabled={unreadCount === 0}
-              className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
+      {open && portalReady
+        ? createPortal(
+            <div
+              ref={panelRef}
+              className="z-[110] w-[340px] max-w-[calc(100vw-16px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg"
+              style={{ position: "fixed", top: panelPos.top, left: panelPos.left }}
             >
-              Tandai semua
-            </button>
-          </div>
-
-          <div className="max-h-[60vh] overflow-auto">
-            {listLoading ? (
-              <div className="p-4 text-sm text-slate-600">Memuat...</div>
-            ) : listError ? (
-              <div className="p-4 text-sm text-slate-600">
-                <p className="font-semibold text-slate-900">Gagal memuat notifikasi</p>
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Notifikasi</p>
+                  <p className="text-[11px] text-slate-500">{unreadCount} belum dibaca</p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => void refetchList()}
-                  className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200"
+                  onClick={() => void markAllRead()}
+                  disabled={unreadCount === 0}
+                  className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
                 >
-                  Coba lagi
+                  Tandai semua
                 </button>
               </div>
-            ) : items.length === 0 ? (
-              <div className="p-4 text-sm text-slate-600">Belum ada notifikasi.</div>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {items.map((it) => {
-                  const unread = !it.readAt;
-                  return (
-                    <li key={it.id}>
-                      <button
-                        type="button"
-                        className="w-full px-4 py-3 text-left hover:bg-slate-50"
-                        onClick={() => {
-                          setOpen(false);
-                          if (unreadCount > 0 && unread) setOptimisticCount((c) => (typeof c === "number" ? Math.max(0, c - 1) : c));
-                          void markOneRead(it.id);
-                          router.push(it.url);
-                        }}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-900">{it.title}</p>
-                            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{it.body}</p>
-                          </div>
-                          <div className="flex flex-col items-end gap-1">
-                            <span className="text-[10px] text-slate-500">{formatTime(it.createdAt)}</span>
-                            {unread ? <span className="h-2 w-2 rounded-full bg-red-600" aria-label="Belum dibaca" /> : null}
-                          </div>
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </div>
-      ) : null}
+
+              <div className="max-h-[70vh] overflow-auto">
+                {listLoading ? (
+                  <div className="p-4 text-sm text-slate-600">Memuat...</div>
+                ) : listError ? (
+                  <div className="p-4 text-sm text-slate-600">
+                    <p className="font-semibold text-slate-900">Gagal memuat notifikasi</p>
+                    <button
+                      type="button"
+                      onClick={() => void refetchList()}
+                      className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200"
+                    >
+                      Coba lagi
+                    </button>
+                  </div>
+                ) : items.length === 0 ? (
+                  <div className="p-4 text-sm text-slate-600">Belum ada notifikasi.</div>
+                ) : (
+                  <ul className="divide-y divide-slate-100">
+                    {items.map((it) => {
+                      const unread = !it.readAt;
+                      return (
+                        <li key={it.id}>
+                          <button
+                            type="button"
+                            className="w-full px-4 py-3 text-left hover:bg-slate-50"
+                            onClick={() => {
+                              setOpen(false);
+                              if (unreadCount > 0 && unread)
+                                setOptimisticCount((c) => (typeof c === "number" ? Math.max(0, c - 1) : c));
+                              void markOneRead(it.id);
+                              router.push(it.url);
+                            }}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-slate-900">{it.title}</p>
+                                <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{it.body}</p>
+                              </div>
+                              <div className="flex flex-col items-end gap-1">
+                                <span className="text-[10px] text-slate-500">{formatTime(it.createdAt)}</span>
+                                {unread ? <span className="h-2 w-2 rounded-full bg-red-600" aria-label="Belum dibaca" /> : null}
+                              </div>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

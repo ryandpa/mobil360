@@ -306,7 +306,7 @@ export default function CarsGridClient({
           const qs = new URLSearchParams({ limit: "24" });
           if (cursor) qs.set("cursor", cursor);
 
-          const res = await fetch(`${baseUrl}?${qs.toString()}`, { cache: "force-cache", signal: controller.signal });
+          const res = await fetch(`${baseUrl}?${qs.toString()}`, { cache: "no-store", signal: controller.signal });
           const json = await res.json().catch(() => null);
           if (!res.ok) throw new Error(json?.error || "Gagal memuat listing");
 
@@ -376,7 +376,7 @@ export default function CarsGridClient({
     try {
       const qs = new URLSearchParams({ limit: "24", cursor: nextCursor });
       const url = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars?${qs.toString()}`;
-      const res = await fetch(url, { cache: "force-cache" });
+      const res = await fetch(url, { cache: "no-store" });
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error || "Gagal memuat listing");
       const newItems: CarWithImages[] = Array.isArray(json?.items) ? json.items : [];

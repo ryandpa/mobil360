@@ -4478,6 +4478,459 @@ Notes:
     - `npm test`
     - `npm run build`
 
+### [x] P3.3.23 - # MOBILHUB - PROMO + LISTING + NOTIFICATION + CACHE CONSISTENCY (SUPER NGEBUT, NO BUGS)
+
+    GLOBAL RULES (MANDATORY):
+    - DO NOT change existing user flows (dashboard, sales page, edit car).
+    - DO NOT redesign UI; only add conditional UI where specified.
+    - Performance first: no extra blocking fetch, no heavy deps.
+    - Responsive: desktop + mobile must be clean.
+    - PromoEnabled is the SINGLE source of truth.
+    - No infinite skeletons, no stale cache.
+
+    ====================================================
+    A) FIX: Promo badge missing on LIVE sales listing
+    ====================================================
+
+    Problem:
+    Promo appears on car detail + sidebar, but NOT on sales listing in LIVE.
+    Local works.
+
+    Cause:
+    Sales listing query/payload does not include promo fields.
+
+    Tasks:
+    1) Locate sales public listing data source (API / server action / prisma query).
+    2) Ensure listing query includes ALL promo fields:
+    - promoEnabled
+    - promoLabel
+    - promoText
+    - promoPrice
+    - promoStartAt
+    - promoEndAt
+    - priceOtr
+    If using `select`, explicitly add these fields.
+    3) Verify listing card receives promo fields (dev log once, then remove).
+
+    Acceptance:
+    - Sales listing LIVE shows promo badge + pricing same as local.
+
+    ====================================================
+    B) PROMO UI — LISTING, DETAIL, SIDEBAR (CONSISTENT)
+    ====================================================
+
+    Single source of truth:
+    Create ONE helper used everywhere:
+    `isPromoActive(car, now)`:
+    - promoEnabled === true
+    - AND (promoStartAt null OR <= now)
+    - AND (promoEndAt null OR > now)
+    - AND promoPrice != null
+
+    Fallback promoLabel = "PROMO".
+
+    Locations:
+    1) Sales listing cards:
+    - If active promo:
+      - Show promo badge (overlay on image).
+      - Show original price strikethrough.
+      - Show promo price emphasized.
+    - Else: existing UI unchanged.
+
+    2) Car detail page:
+    - Promo badge + pricing (existing behavior).
+    - Apply SAME badge component.
+
+    3) "Kendaraan lain dari sales ini":
+    - NO overlay badge on image.
+    - Place promo badge UNDER car title.
+    - Below badge, show promoText (small font, 1-line truncate).
+    - Show original price strikethrough + promo price.
+    - Keep layout unchanged.
+
+    ====================================================
+    C) SHIMMER PROMO BADGE (LIGHTWEIGHT)
+    ====================================================
+
+    Requirements:
+    - CSS-only shimmer (no libs).
+    - Subtle animation (2–3s).
+    - Respect `prefers-reduced-motion` (disable shimmer).
+
+    Implementation:
+    - Create reusable `<PromoBadge />` component with size variants.
+    - Use same component everywhere (listing, detail, sidebar).
+
+    ====================================================
+    D) REMOVE PROMO SECTION (ANTI DUPLICATE)
+    ====================================================
+
+    Problem:
+    Promo section duplicates listing and confuses users.
+
+    Tasks:
+    - Remove or fully hide the separate "Promo" section on sales page.
+    - Promo should exist ONLY as a state on listing cards.
+    - Keep "Promo Aktif: X" in sales info card if present.
+
+    Acceptance:
+    - Only ONE listing exists.
+    - No duplicate promo cars.
+
+    ====================================================
+    E) EDIT CAR — DISABLE PROMO MUST CLEAR EVERYWHERE
+    ====================================================
+
+    Problem:
+    After unchecking promo in dashboard, promo still appears publicly.
+
+    Fix:
+    1) On save when promo is disabled:
+    Set ALL fields to null:
+    - promoEnabled = false
+    - promoLabel = null
+    - promoText = null
+    - promoPrice = null
+    - promoStartAt = null
+    - promoEndAt = null
+
+    2) Ensure ALL UI uses `isPromoActive` and REQUIRES promoEnabled === true.
+    No checks like `if (promoPrice)` alone.
+
+    3) Cache invalidation:
+    After successful update:
+    - Revalidate public sales page.
+    - Revalidate car detail page.
+    - Revalidate related cars section.
+    Use route revalidation or cache tags (preferred):
+    - `sales:<salesId>`
+    - `car:<carId>`
+
+    Acceptance:
+    - Disable promo → badge/pricing disappears EVERYWHERE without hard refresh.
+
+    ====================================================
+    F) PRISMA CONNECTION POOL TIMEOUT (SAVE EDIT CAR)
+    ====================================================
+
+    Problem:
+    `Timed out fetching a new connection from the connection pool (limit: 1)`
+
+    Fix:
+    1) Ensure PrismaClient singleton in `lib/prisma.ts` (globalThis pattern).
+    2) In edit/save flow:
+    - Do NOT do parallel Prisma queries.
+    - Do NOT update then call `findUnique()` again.
+    - Use `update({ ..., select })` and return updated record directly.
+    3) Avoid double-fetch from client after save.
+
+    Acceptance:
+    - Save edit car repeatedly without pool timeout.
+
+    ====================================================
+    G) NOTIFICATION BELL POPUP CUT OFF (DESKTOP + MOBILE)
+    ====================================================
+
+    Problem:
+    Notification popup clipped by header/container.
+
+    Fix:
+    1) Render popup via Portal to `document.body` (or Radix Portal).
+    2) Ensure high z-index (>= z-100).
+    3) Handle collision & viewport bounds:
+    - max-h: ~70vh
+    - overflow-y-auto
+    - max-w: `calc(100vw - 16px)`
+    4) Remove/override parent `overflow-hidden` if clipping popup.
+
+    Acceptance:
+    - Popup fully visible on desktop & mobile (portrait + landscape).
+
+    ====================================================
+    H) NOTIFICATIONS → DEEP LINK + HIGHLIGHT
+    ====================================================
+
+    Behavior:
+    - Bell shows notifications for:
+      - Form Leads
+      - WhatsApp Clicks
+    - Clicking a notif:
+      - Navigates to correct page.
+      - Highlights the exact row.
+      - Marks notification as read.
+
+    Implementation:
+    - Navigate with query:
+      - `/dashboard/leads?highlight=<id>`
+      - `/dashboard/whatsapp-clicks?highlight=<id>`
+    - On page load:
+      - Scroll row into view.
+      - Temporary highlight (2–3s pulse).
+      - Clear highlight param after.
+
+    ====================================================
+    I) MOBILE RESPONSIVE TABLES (LEADS + WA CLICKS)
+    ====================================================
+
+    Problem:
+    Tables are unusable on mobile.
+
+    Fix:
+    - Desktop: keep table.
+    - Mobile: render CARD LIST instead of table.
+    Each card shows:
+    - Primary label
+    - Secondary info
+    - Status/action buttons full-width
+    - No horizontal overflow.
+
+    Acceptance:
+    - Mobile readable & usable.
+    - Desktop unchanged.
+
+    ====================================================
+    FINAL ACCEPTANCE CHECKLIST
+    ====================================================
+
+    1) Promo appears consistently on:
+    - Sales listing (LIVE)
+    - Car detail
+    - Related cars sidebar
+    2) Promo shimmer works and respects reduced motion.
+    3) Promo section removed.
+    4) Disable promo clears it everywhere.
+    5) No Prisma pool timeout on save.
+    6) Notification popup not clipped.
+    7) Bell → deep link + highlight works.
+    8) Mobile dashboard tables responsive.
+    9) No flow changes, no perf regression.
+
+    Done:
+    - Sales listing API explicitly includes all promo fields and uses cache headers that revalidate immediately (no stale UI after updates).
+    - `isPromoActive` now enforces `promoEnabled === true` AND `promoPrice > 0` (single source of truth), used across listing/detail/related.
+    - Edit car promo disable clears all promo fields (server-side guard) and revalidates public pages, reducing stale promo display.
+    - Reduced Prisma connection pressure in edit-car by removing redundant ownership DB query.
+    - Notification bell popup now renders via portal (no clipping), with high z-index and `max-h` scroll.
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+### [x] P3.3.24 - Fix: Promo fields persist visually after promo disabled (badge/price/desc still show)
+
+    Symptom:
+    If promo was previously filled (promoPrice/promoText), then user unchecks promo and saves,
+    promo badge + promo price + promo desc still appear.
+
+    Root cause options:
+    - Update endpoint only sets `promoEnabled=false` but does NOT clear other promo fields.
+    - UI renders promo based on promoPrice/promoText existence, not promoEnabled/isPromoActive.
+    - Cache not updated, UI still shows stale car data.
+
+    Tasks (must do all):
+
+    1) Server-side: hard reset promo fields on disable
+    In the car update handler/server action:
+    - If promoEnabled is false (or promo toggle turned off), set:
+      promoEnabled=false
+      promoLabel=null
+      promoText=null
+      promoPrice=null
+      promoStartAt=null
+      promoEndAt=null
+    Do it in the SAME update query (no separate calls).
+
+    2) Client/UI: render promo ONLY via helper
+    Create/confirm helper `isPromoActive(car, now)` MUST require:
+    - car.promoEnabled === true
+    - AND valid time window
+    - AND promoPrice != null (for strike price)
+    Then:
+    - Badge: show only if isPromoActive
+    - Promo desc: show only if isPromoActive (or if promoEnabled true + promoText exists, but recommended: tie to active)
+    - Promo pricing: show only if isPromoActive
+    Remove any checks like:
+    - `if (car.promoPrice)` or `if (car.promoText)` without promoEnabled.
+
+    3) Cache/state consistency after save
+    After save success:
+    - Update local state with returned updated car (so UI immediately reflects cleared fields).
+    - Revalidate relevant caches/tags/routes (sales page + detail + related).
+    - Ensure the update API returns the updated car including promo fields (now null).
+
+    4) Verification
+    - Create promo: set label/text/promoPrice -> appears in listing/detail/sidebar.
+    - Disable promo -> immediately disappears everywhere (badge, strike, promo desc).
+    - Refresh page -> still gone.
+    - Re-enable promo -> works again.
+
+    Output:
+    - Files changed list
+    - Steps to verify above.
+
+    Done:
+    - Enforced promo rendering via `isPromoActive` which requires `promoEnabled === true` AND `promoPrice > 0`.
+    - Tag-based cache invalidation for car detail + related cars (`car:<id>`, `sales:<salesId>`) so disabling promo clears without waiting on `unstable_cache` TTL.
+    - Car update/delete now calls `revalidateTag` + `revalidatePath` for both sales page and car detail.
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+### [x] P3.3.25 - Fix: Sales car listing still shows promo after promo disabled (detail page already correct)
+
+    Symptom:
+    - After disabling promo in dashboard, car detail shows no promo (correct)
+    - Sales listing still shows old promo badge/price (stale)
+
+    Goal:
+    - Listing reflects latest promo state immediately after save.
+    - No hard refresh needed.
+
+    Tasks:
+    1) Identify sales listing data caching method:
+    - Next fetch revalidate
+    - cache tags
+    - unstable_cache
+    - custom `data-cache.ts`
+    - ISR page caching
+
+    2) Ensure dashboard save invalidates BOTH:
+    - car detail cache/tag
+    - sales listing cache/tag for that sales
+    Implement one consistent invalidation strategy:
+    Option A (recommended): cache tags
+    - Listing fetch uses `next: { tags: ["sales:<salesId>"] }`
+    - Detail fetch uses `next: { tags: ["car:<carId>", "sales:<salesId>"] }`
+    - After update: call
+      - `revalidateTag("car:<carId>")`
+      - `revalidateTag("sales:<salesId>")`
+
+    Option B: route revalidation
+    - `revalidatePath("/<salesSlug>")`
+    - `revalidatePath("/car/<id>-<slug>")`
+
+    3) If using custom `data-cache.ts`, add explicit `invalidate(key/tag)` call after save.
+    - Ensure listing cache key includes salesId and is cleared on update.
+
+    4) Verify listing query uses promoEnabled as truth:
+    - Rendering must require `promoEnabled===true` via `isPromoActive`.
+    - No leftover promo based on promoPrice/promoText alone.
+
+    Acceptance:
+    - Disable promo -> listing immediately hides badge/strike/desc.
+    - No hard refresh required.
+    - Detail and listing consistent.
+
+    Output:
+    - Files changed + verify steps (disable promo, check listing + detail).
+
+    Done:
+    - Public sales listing cars API now uses `Cache-Control: no-store` to prevent stale promo state after edits.
+    - Sales listing client fetches now use `cache: "no-store"` (bypasses cached responses/session artifacts) so promo disable reflects immediately.
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+### [x] P3.3.26 - Fix: WhatsApp Clicks must NOT be treated as Leads
+
+    Problem:
+    WA Click events currently appear in Leads list.
+    This is wrong because WA Click has no customer contact and cannot be followed up.
+
+    Goal:
+    - Leads = actionable prospects only.
+    - WhatsApp Clicks = analytics/event, separate section.
+
+    Tasks:
+    1) Identify where WA Click is created/logged.
+    2) Stop inserting WA Click records into Leads table.
+    3) Create or reuse a separate storage:
+      - Table: `WhatsappClick` OR generic `EventLog` with type `WA_CLICK`.
+    4) Update dashboard:
+      - Leads page shows ONLY real leads (form / message-based).
+      - Add new page/section: "WhatsApp Clicks".
+      - Display fields: time, car (if any), source (listing/detail).
+    5) Update counts:
+      - Leads badge = count of real leads only.
+      - WA Clicks count optional (analytics only).
+    6) Migration (if existing data):
+      - Do NOT delete old data.
+      - Filter existing Leads list to hide entries with source = WA_CLICK.
+
+    Acceptance:
+    - Leads list contains only follow-up-able entries.
+    - WA Clicks visible in its own analytics section.
+    - No business flow broken.
+    - No performance regression.
+
+    Done:
+    - Stop creating `Lead` records from `/api/leads/whatsapp-click` (WA clicks stay in `whatsapp_click` table + notification only).
+    - Filter `source` prefix `WA_CLICK:` out of Leads list + dashboard stats preview + leads export (keeps old data, just hidden from Leads).
+
+    Checks:
+    - `npm run lint`
+    - `npm test`
+    - `npm run build`
+
+### [] P3.3.27 -  Move WhatsApp Clicks out of /dashboard/leads into dedicated page + move filters
+
+  Goal:
+  - /dashboard/leads shows ONLY actionable leads (form leads).
+  - Remove WhatsApp Clicks section from /dashboard/leads completely.
+  - Create/update dedicated page: /dashboard/whatsapp-clicks
+  - Implement WhatsApp Clicks filtering on that page (entrypoint, unit, sorting/date if exists).
+  - Keep existing flows and styling; no bugs; responsive.
+
+  Rules:
+  - No webpush.
+  - No schema changes unless WhatsAppClicks table already exists (assume it does).
+  - Desktop table ok; mobile must be responsive (cards).
+
+  Tasks:
+  1) Remove WhatsApp Clicks section from `/dashboard/leads`:
+  - Delete UI block and any data fetching for WA clicks on leads page.
+  - Leads page should fetch only leads endpoint.
+
+  2) Create or finalize `/dashboard/whatsapp-clicks` page:
+  - Title + description like screenshot.
+  - Fetch grouped WA click data (group by entrypoint + unit) as current section did.
+  - Add filters UI moved from leads:
+    - Entrypoint dropdown (default "Semua")
+    - Unit dropdown (default "Semua")
+    - Apply button (or auto-apply)
+  - Ensure filters work without resetting (single source of truth state).
+  - Support sorting (optional if already existed).
+
+  3) Routing + navigation:
+  - Add sidebar item "WhatsApp Clicks" (or "WA Clicks") near Leads.
+  - Ensure bell notification deep-links to this page for WA_CLICK type.
+
+  4) Responsive:
+  - Desktop: table layout as existing.
+  - Mobile: render as cards (no clipped columns).
+
+  5) Performance:
+  - No blocking SSR; render shell instantly then client fetch.
+  - No infinite skeleton: loading -> skeleton, error -> error+retry.
+
+  Acceptance:
+  - /dashboard/leads contains no WA clicks section anymore.
+  - /dashboard/whatsapp-clicks shows WA clicks with filters that work.
+  - Mobile responsive, desktop unchanged style.
+  - No regressions on leads flow.
+
+  Output:
+  - Files changed list
+  - Manual verify steps:
+    1) Open leads page: only leads
+    2) Open whatsapp-clicks page: filters visible + apply works
+    3) Mobile: cards render properly
+
 
 ### P4 â€” Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)

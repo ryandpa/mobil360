@@ -8,7 +8,7 @@ import { getMaxCarImagesForSales } from "../../../../lib/planImages";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
 import type { Prisma } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { Powertrain } from "@prisma/client";
 
 function parseDateTimeOrNull(value: unknown) {
@@ -19,13 +19,6 @@ function parseDateTimeOrNull(value: unknown) {
   if (!trimmed) return null;
   const d = new Date(trimmed);
   return Number.isFinite(d.getTime()) ? d : null;
-}
-
-async function ensureOwnership(id: number, salesId?: number | null, isAdmin?: boolean) {
-  if (isAdmin) return true;
-  if (!salesId) return false;
-  const car = await prisma.car.findUnique({ where: { id } });
-  return car?.salesId === salesId;
 }
 
 function normalizeIncomingImages(images: { id?: number; url: string; order?: number }[]) {
@@ -90,8 +83,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
     if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
 
-    const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin");
-    if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
+    const isAdmin = session.user.role === "admin" || session.user.role === "owner";
+    const salesId = session.user.salesId ?? null;
+    if (!isAdmin && !salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
     const body = await req.json();
     if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
@@ -128,6 +122,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
     const car = await prisma.car.findUnique({ where: { id }, include: { sales: true, images: true } });
     if (!car) return api.json({ error: "Not found" }, { status: 404 });
+    if (!isAdmin && car.salesId !== salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
     // plan limit for images
     const planConfig = getPlanConfigForSales(car.sales);
@@ -233,6 +228,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
     revalidatePath("/");
     revalidatePath(`/${car.sales.slug}`);
+    revalidatePath(`/car/${id}`);
+    revalidateTag(`car:${id}`, "default");
+    revalidateTag(`sales:${car.salesId}`, "default");
 
     return api.json(updated);
   } catch (err: any) {
@@ -259,16 +257,21 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     return api.json({ error: "Invalid CSRF token" }, { status: 400 });
   }
 
-  const allowed = await ensureOwnership(id, session.user.salesId, session.user.role === "admin");
-  if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
+  const isAdmin = session.user.role === "admin" || session.user.role === "owner";
+  const salesId = session.user.salesId ?? null;
+  if (!isAdmin && !salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
   const existing = await prisma.car.findUnique({ where: { id }, include: { sales: true } });
   if (!existing) return api.json({ error: "Not found" }, { status: 404 });
+  if (!isAdmin && existing.salesId !== salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
   await prisma.car.delete({ where: { id } });
 
   revalidatePath("/");
   revalidatePath(`/${existing.sales.slug}`);
+  revalidatePath(`/car/${id}`);
+  revalidateTag(`car:${id}`, "default");
+  revalidateTag(`sales:${existing.salesId}`, "default");
 
   return api.json({ success: true });
 }

@@ -57,6 +57,7 @@ export async function GET(req: Request) {
   const where: Prisma.LeadWhereInput = {};
   if (session.user.role !== "admin") where.salesId = session.user.salesId || -1;
   if (status) where.status = status;
+  where.NOT = { source: { startsWith: "WA_CLICK:" } };
 
   const leads = await prisma.lead.findMany({
     where,
