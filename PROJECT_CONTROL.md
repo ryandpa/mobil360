@@ -4931,7 +4931,7 @@ Notes:
     2) Open whatsapp-clicks page: filters visible + apply works
     3) Mobile: cards render properly
 
-### [] P3.3.27 -  Fix Edit->Save very slow + "Transaction API error: Unable to start a transaction in the given time"
+### [x] P3.3.27 -  Fix Edit->Save very slow + "Transaction API error: Unable to start a transaction in the given time"
 
     Goal:
     - Save should be fast (<1s typical) and reliable.
@@ -4993,6 +4993,120 @@ Notes:
     Output:
     - Files changed list
     - Verify steps: save 5x in a row, with/without promo, with/without image changes.
+
+### [] P3.3.28 - # DASHBOARD MUST BE SUPER NGEBUT + CONSISTENT (NO RANDOM SLOW/500) + PERF GUARDS FOR FUTURE
+
+    Goal:
+    - Dashboard navigation consistent fast (no random slow).
+    - No more "Gagal memuat ringkasan (500)".
+    - UI shell loads instantly; data hydrates progressively.
+    - Future changes must NOT regress speed (add perf guards + budgets).
+
+    Rules:
+    - Do NOT change user flow or UI structure (only loading strategy + reliability).
+    - No heavy deps.
+    - No infinite skeleton; always show error+retry.
+    - Prefer fewer requests, cached, deduped, parallelized safely.
+
+    ---
+
+    ## A) STOP RANDOM 500: Identify + fix failing endpoint
+    1) Locate endpoint used for "Ringkasan" (dashboard summary).
+    2) Add structured error handling in API:
+    - wrap in try/catch
+    - validate session + salesId early (401/403, not 500)
+    - validate params (400, not 500)
+    - return JSON error payload
+    3) Add server logs (dev only):
+    - endpoint name, salesId, timings, error stack
+    4) Fix root cause (common):
+    - Prisma pool limit/connection (singleton)
+    - query assumes null fields
+    - Promise.all + Prisma (limit 1) causing timeouts
+    - date formatting "Invalid time value"
+    - missing columns/migrations
+
+    Acceptance:
+    - Ringkasan endpoint never returns 500 for normal users.
+
+    ---
+
+    ## B) MAKE DASHBOARD FAST + CONSISTENT (architecture)
+    1) Dashboard pages must NOT block on heavy SSR:
+    - Render layout + skeleton instantly.
+    - Move data fetch to client with SWR/ReactQuery (already using data-cache.ts? reuse).
+    2) Reduce request storm:
+    - Consolidate summary queries into ONE endpoint `/api/dashboard/summary`.
+    - Inside endpoint use ONE Prisma connection and run queries sequentially if pool limited.
+    - Return minimal fields only.
+
+    3) Add caching + dedupe:
+    - Client: SWR with `dedupingInterval` (10–30s) + `keepPreviousData`.
+    - Server: cache tags or short revalidate (30–60s) for summary.
+    - Ensure navigations reuse cached data and do not refetch repeatedly.
+
+    4) Prefetch on navigation:
+    - When sidebar hover/click, prefetch target route + prefetch critical APIs (idle).
+    - Use router.prefetch + `requestIdleCallback` to warm cache.
+
+    Acceptance:
+    - Switching menus feels instant (shell immediate, data from cache).
+    - No random slow spikes from repeated refetch.
+
+    ---
+
+    ## C) PRISMA RELIABILITY (must)
+    1) Ensure Prisma singleton globalThis in `lib/prisma.ts`.
+    2) Never create new PrismaClient per request/module.
+    3) Avoid Promise.all with Prisma if connection limit is small.
+    4) Add timeout-safe queries (select only needed fields, proper indexes).
+
+    Acceptance:
+    - No "connection pool timeout", no transaction start issues.
+
+    ---
+
+    ## D) DATA-CACHE HARDENING (no infinite skeleton)
+    In `components/dashboard/data-cache.ts`:
+    1) Include URL in HttpError message.
+    2) For non-ok responses, read small `text()` for debugging (dev only).
+    3) Ensure callers handle:
+    - loading
+    - error (render ErrorState + retry)
+    - success
+    NO pattern: `if (!data) return <Skeleton/>` without error branch.
+
+    Acceptance:
+    - If API fails, user sees retry button, not stuck.
+
+    ---
+
+    ## E) FUTURE-PROOF: PERF GUARDS (so updates never slow it down)
+    Add "Performance Budget" + CI guard:
+    1) Add simple Playwright (or Vitest) perf smoke:
+    - Navigate /dashboard -> summary visible under X ms in dev/prod env (reasonable threshold).
+    - Navigate to Cars/Leads -> no 500; no more than N requests.
+    2) Add ESLint/code rule or checklist:
+    - New dashboard feature MUST:
+      - reuse existing endpoints
+      - avoid extra blocking SSR
+      - use cached fetch (tags/revalidate) or SWR
+      - not add heavy libs
+    3) Add lightweight instrumentation:
+    - log server timings for key endpoints (summary, cars list, leads list) in dev.
+
+    Acceptance:
+    - Any new PR that makes dashboard slow fails perf guard.
+
+    ---
+
+    ## Output
+    - Files changed list
+    - Verify steps:
+      1) reload dashboard 5x, no slow spikes
+      2) switch menu 20x, always instant shell, no 500
+      3) network: summary endpoint cached/deduped, no storms
+      4) simulate API fail -> error state + retry works
 
 
 ### P4 â€” Docs / Ops
