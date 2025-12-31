@@ -39,7 +39,7 @@ export async function GET(req: Request) {
 
     const where = (() => {
       if (paymentStatus === "unpaid" || paymentStatus === "paid") return { paymentStatus };
-      return { paymentStatus: "paid" as const };
+      return { paymentStatus: "paid" as const, isEnabled: true as const };
     })();
 
     const sales = await prisma.sales.findMany({

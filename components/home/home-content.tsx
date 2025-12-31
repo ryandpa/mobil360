@@ -7,6 +7,7 @@ import LandingSignupForm from "../forms/landing-signup-form";
 import { formatCurrencyIDR, formatDate } from "../../lib/utils";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
 
 export type SalesWithRelations = {
   id: number;
@@ -15,9 +16,20 @@ export type SalesWithRelations = {
   slug: string;
   photoUrl: string | null;
   bio: string | null;
-  promos: { id: number; title: string; validUntil: Date | null }[];
-  cars: { id: number; name: string; brand: string; model: string; year: number; priceOtr: number }[];
-  testimonials: { id: number; message: string; customerName: string }[];
+  cars: {
+    id: number;
+    name: string;
+    brand: string;
+    model: string;
+    year: number;
+    priceOtr: number;
+    imageUrl: string | null;
+    promoEnabled: boolean;
+    promoLabel: string | null;
+    promoPrice: number | null;
+    promoStartAt: Date | null;
+    promoEndAt: Date | null;
+  }[];
 };
 
 // Nav item untuk header
@@ -99,10 +111,24 @@ const PACKAGES = [
 
 type PlanKey = "growth" | "business" | "enterprise";
 
-export default function HomeContent({ salesList }: { salesList: SalesWithRelations[] }) {
+function isPromoActive(
+  car: Pick<SalesWithRelations["cars"][number], "promoEnabled" | "promoStartAt" | "promoEndAt">,
+  now: Date
+) {
+  if (!car.promoEnabled) return false;
+  if (car.promoStartAt && car.promoStartAt > now) return false;
+  if (car.promoEndAt && car.promoEndAt < now) return false;
+  return true;
+}
+
+const LeadForm = dynamic(() => import("../forms/lead-form"), { ssr: false });
+
+export default function HomeContent({ salesList, serverNowIso }: { salesList: SalesWithRelations[]; serverNowIso: string }) {
   const searchParams = useSearchParams();
   const initialPlanFromUrl = (searchParams.get("plan") as PlanKey | null) || "growth";
   const [selectedPlan, setSelectedPlan] = useState<PlanKey>(initialPlanFromUrl);
+  const serverNow = new Date(serverNowIso);
+  const [contactOpen, setContactOpen] = useState<null | { salesId: number; name: string; slug: string }>(null);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>("");
@@ -163,6 +189,15 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
   }, []);
 
   useEffect(() => {
+    if (!contactOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setContactOpen(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [contactOpen]);
+
+  useEffect(() => {
   const observer = new IntersectionObserver(
     (entries) => {
       if (isManualScroll) return; // lagi scroll manual, jangan ubah activeId
@@ -190,20 +225,20 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
 }, [isManualScroll]);
 
   const fadeIn = {
-    initial: { opacity: 0, y: 20 },
+    initial: { opacity: 1, y: 20 },
     animate: { opacity: 1, y: 0 },
     transition: { duration: 0.6, ease: "easeOut" }
   };
 
   const sectionFade = {
-    initial: { opacity: 0, y: 30 },
+    initial: { opacity: 1, y: 30 },
     whileInView: { opacity: 1, y: 0 },
     transition: { duration: 0.5 },
     viewport: { once: true, amount: 0.3 }
   };
 
     const stepVariant = {
-    hidden: { opacity: 0, x: 80 },
+    hidden: { opacity: 1, x: 80 },
     visible: {
         opacity: 1,
         x: 0,
@@ -262,7 +297,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
       )}
       {/* HEADER */}
       <motion.header
-        initial={{ y: -10, opacity: 0 }}
+        initial={{ y: -10, opacity: 1 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         className={`
@@ -551,14 +586,14 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
             {salesList.map((sales, idx) => (
                 <motion.div
                 key={sales.id}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 1, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.4, delay: idx * 0.05 }}
                 whileHover={{ y: -6 }}
                 className="group flex h-full flex-col rounded-3xl border border-[var(--m360-soft-silver)] bg-white/80 p-5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_45px_-24px_rgba(55,18,90,0.6)]"
                 >
-                <Link href={`/${sales.slug}`} className="flex h-full flex-col gap-4">
+                <div className="flex h-full flex-col">
                     {/* Header sales */}
                     <div className="flex items-center gap-3">
                     <div className="relative">
@@ -580,60 +615,78 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
                     </div>
 
                     {/* Bio */}
-                    <p className="text-sm text-[var(--m360-cool-grey)]">
+                    <p className="mt-4 line-clamp-1 overflow-hidden text-sm text-[var(--m360-cool-grey)]">
                     {sales.bio || "Sales terpercaya siap membantu Anda menemukan mobil terbaik."}
                     </p>
 
-                    {/* Promo */}
-                    {sales.promos[0] && (
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[var(--m360-lavender-grey)]/30 px-3 py-1 text-[11px] font-medium text-[var(--m360-royal-purple)]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--m360-electric-violet)]" />
-                        <span>
-                        Promo: {sales.promos[0].title}{" "}
-                        {sales.promos[0].validUntil ? `(s.d ${formatDate(sales.promos[0].validUntil)})` : ""}
-                        </span>
-                    </div>
-                    )}
-
                     {/* Cars */}
-                    <div className="space-y-2 pt-1">
-                    {sales.cars.map((car) => (
-                        <div
-                            key={car.id}
-                            className="
-                                rounded-2xl
-                                bg-[#EFE9FB] 
-                                border border-[rgba(120,70,170,0.20)]
-                                px-4 py-3 text-sm
-                                transition-all duration-300
-                                hover:bg-[#E9E2F9]
-                                hover:border-[rgba(120,70,170,0.35)]
-                                hover:shadow-[0_6px_18px_-8px_rgba(120,70,170,0.25)]
-                            "
-                            >
-                        <p className="font-semibold text-[var(--m360-deep-black)]">{car.name}</p>
-                        <p className="text-[11px] text-[var(--m360-cool-grey)]">
-                            {car.brand} • {car.year}
-                        </p>
-                        <p className="text-sm font-semibold text-[var(--m360-electric-violet)]">
-                            {formatCurrencyIDR(car.priceOtr)}
-                        </p>
-                        </div>
-                    ))}
+                    <div className="mt-4 space-y-2 pt-1 min-h-[152px]">
+                    {sales.cars.map((car) => {
+                      const promoActive = isPromoActive(car, serverNow);
+                      const showPromoPrice = promoActive && typeof car.promoPrice === "number" && car.promoPrice > 0;
+                      return (
+                        <a
+                          key={car.id}
+                          href={`https://${sales.slug}.mobilhub.id/car/${car.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block cursor-pointer rounded-2xl border border-sky-100 bg-sky-50 px-3 py-3 text-sm transition-all duration-300 hover:border-sky-200 hover:bg-sky-100/60 hover:shadow-[0_6px_18px_-10px_rgba(2,132,199,0.22)]"
+                        >
+                          <div className="flex items-start gap-3">
+                            <img
+                              src={car.imageUrl || "https://placehold.co/96x96?text=Mobil"}
+                              alt={car.name}
+                              className="h-12 w-12 flex-none rounded-xl object-cover ring-1 ring-sky-200/70"
+                              loading="lazy"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="truncate font-semibold text-[var(--m360-deep-black)]">
+                                  {car.brand} {car.model} {car.year}
+                                </p>
+                                {promoActive ? (
+                                  <span className="flex-none rounded-full bg-rose-100 px-2 py-[2px] text-[10px] font-semibold text-rose-700">
+                                    {car.promoLabel || "Promo"}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="mt-0.5 truncate text-[11px] text-[var(--m360-cool-grey)]">{car.name}</p>
+                              <div className="mt-1 flex items-baseline gap-2">
+                                {showPromoPrice ? (
+                                  <>
+                                    <span className="text-xs text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</span>
+                                    <span className="text-sm font-semibold text-sky-700">{formatCurrencyIDR(car.promoPrice!)}</span>
+                                  </>
+                                ) : (
+                                  <span className="text-sm font-semibold text-sky-700">{formatCurrencyIDR(car.priceOtr)}</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </a>
+                      );
+                    })}
                     </div>
 
-                    {/* Testimonial */}
-                    {sales.testimonials[0] && (
-                    <div className="mt-3 border-t border-[var(--m360-soft-silver)] pt-3 text-xs text-[var(--m360-cool-grey)]">
-                        <p className="italic">
-                        “{sales.testimonials[0].message}”
-                        </p>
-                        <p className="mt-1 font-semibold text-[var(--m360-deep-black)]">
-                        {sales.testimonials[0].customerName}
-                        </p>
+                    <div className="mt-auto grid gap-2 pt-4 sm:grid-cols-2">
+                      <a
+                        href={`https://${sales.slug}.mobilhub.id`}
+                        className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--m360-electric-violet)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--m360-royal-purple)]"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Kunjungi
+                      </a>
+                      <button
+                        type="button"
+                        className="inline-flex w-full items-center justify-center rounded-xl bg-[#25D366] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1EBE5D]"
+                        onClick={() => setContactOpen({ salesId: sales.id, name: sales.name, slug: sales.slug })}
+                      >
+                        Kontak
+                      </button>
                     </div>
-                    )}
-                </Link>
+
+                </div>
                 </motion.div>
             ))}
             </div>
@@ -659,7 +712,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
               ].map((item, idx) => (
                 <motion.div
                   key={item.title}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 1, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.4, delay: idx * 0.05 }}
@@ -713,7 +766,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
                 return (
                 <motion.div
                     key={pkg.id}
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 1, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.3 }}
                     transition={{ duration: 0.4, delay: idx * 0.05 }}
@@ -803,7 +856,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
         >
           <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 1, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.45 }}
@@ -835,7 +888,7 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 1, x: 20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.45 }}
@@ -846,6 +899,36 @@ export default function HomeContent({ salesList }: { salesList: SalesWithRelatio
           </div>
         </motion.section>
       </main>
+
+      {contactOpen && (
+        <div className="fixed inset-0 z-50">
+          <button
+            type="button"
+            aria-label="Tutup"
+            className="absolute inset-0 bg-slate-950/50"
+            onClick={() => setContactOpen(null)}
+          />
+          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:left-1/2 sm:top-1/2 sm:bottom-auto sm:max-h-[80vh] sm:w-[520px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-900">Kirim pesan ke {contactOpen.name}</p>
+                <p className="text-xs text-slate-500">Sales akan menghubungi Anda secepatnya.</p>
+              </div>
+              <button
+                type="button"
+                className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                onClick={() => setContactOpen(null)}
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div className="mt-4">
+              <LeadForm salesId={contactOpen.salesId} source="home-sales-card-modal" onSuccess={() => setContactOpen(null)} />
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="bg-[var(--m360-dark-purple)] py-8 text-white">
         <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-white/85">

@@ -6496,7 +6496,7 @@ DELIVERABLE
 - List the single file changed.
 - Confirm no other files touched.
 
-### [] P3.3.47 - FIX BUGS
+### [x] P3.3.47 - FIX BUGS
 You are Codex. STRICT HOTFIX: Fix ONLY GET /api/admin/sales-enabled returning 500.
 Must remain SUPER FAST. Must NOT change any other fast flows, and must NOT touch public sales page.
 Minimal diff.
@@ -6569,10 +6569,423 @@ DELIVERABLE
 - List exact files changed.
 - Confirm no other files were touched.
 
+### [x] P3.3.48 - IMPROVEMENT
+  Apply a strict filter so inactive sales are not shown on /dashboard/sales.
+
+  Constraints:
+  - Do NOT change any UI layout or other flows.
+  - Do NOT touch public sales page.
+  - Keep performance fast: only add a WHERE filter.
+  - Only change the data source for /dashboard/sales list (API route / server query used by that page).
+
+  Task:
+  1) Find the API/handler used by https://mobilhub.id/dashboard/sales to fetch sales list.
+  2) Add filter: where { isEnabled: true } (or isActive:true if that is the existing field; but in this project we added Sales.isEnabled).
+  3) Ensure default sorting/pagination stays the same.
+  4) Ensure response shape is unchanged.
+  5) No other code changes.
+
+  Acceptance:
+  - Disabled sales do not appear at all in /dashboard/sales.
+  - Enabled sales still appear normally.
+  - No performance regression.
+
+### [x] P3.3.48 - IMPROVEMENT MAIN PAGE
+    Hide inventory from disabled sales on the main public homepage (/) and any public car listing queries used there.
+
+    Constraints:
+    - Do NOT change any UI/markup/layout on the public homepage.
+    - Only change the data query/filter.
+    - Keep it SUPER FAST: add a simple WHERE filter, no heavy joins, no extra requests.
+    - Do NOT touch dashboard pages.
+    - Do NOT change caching behavior (keep current caching fast).
+
+    Task:
+    1) Locate the server query / API that provides car listings for the public homepage (/).
+    2) Add a filter so cars from disabled sales are excluded:
+      - where: { sales: { isEnabled: true } }
+      - AND keep existing filters (published/active/etc).
+    3) Ensure response shape and sorting remain unchanged.
+    4) Add/ensure indexes for performance if needed:
+      - Sales: index on isEnabled
+      - Car: index on salesId (already likely)
+    5) Do not introduce new includes; use a minimal relational filter.
+
+    Acceptance:
+    - If a sales is disabled (Sales.isEnabled=false), none of their cars appear on /.
+    - Enabled sales cars still appear.
+    - No UI changes and no performance regression.
+
+### [x] P3.3.49 - IMPROVEMENT MAIN PAGE
+STRICT CHANGE: Update ONLY the Sales cards section on the main homepage (the section that shows multiple Sales cards with sample cars + promo + testimonial). Do not change any other page/section. Must remain fast.
+
+GOALS (only inside each Sales card):
+1) Remove the current "Promo: ..." line at Sales level.
+   Replace with per-car promo display, matching the Sales Page sidebar card style:
+   - show car thumbnail image
+   - car name (brand + model + year)
+   - promo badge (if promo active for that car)
+   - price: show original price struck-through + promo price (if promo), else normal price
+   - keep it compact like sidebar card (no heavy layout)
+
+2) Change the car item card background from purple to a soft blue theme
+   - use subtle blue background + border, not loud
+   - keep consistent with existing design system classes
+
+3) Under the car items list, add ONE CTA button:
+   - Primary button label: "Lihat mobil"
+   - It should link to the sales public profile (subdomain): https://{sales.slug}.mobilhub.id
+   - Use <a> for external subdomain, not Next <Link>.
+   - Button style: clean, full width, nice (rounded, good padding)
+
+4) Remove testimonials completely from these homepage Sales cards
+   - Replace that space with the CTA button (or keep button at bottom after cars list)
+   - No testimonial fetching anywhere.
+
+PERFORMANCE / SCOPE RULES
+- Change ONLY this homepage section + its data query.
+- Must remain super fast:
+  - Do NOT fetch all cars; only fetch TOP 2 cars per sales (or whatever currently shown).
+  - Select minimal fields only (id, title/brand/model/year, mainImage, price, promo fields needed).
+  - Do NOT fetch testimonials at all.
+  - Do NOT add new API routes.
+  - Do NOT add extra client-side fetching; keep it server-side like current.
+- Do NOT touch Sales Page, dashboard pages, or other homepage sections.
+
+DATA RULES (promo per car)
+- Use existing car promo logic:
+  - promo active if promoEnabled && (startAt <= now or null) && (endAt >= now or null)
+  - ensure timezone correctness uses server time consistently (no client Date.now mismatch in SSR)
+- Promo display:
+  - If active promo: show badge "Promo" (or existing promo label) + show original price struck + promo price
+  - If not promo: show only normal price, no badge
+
+UI DETAILS
+- Car list items inside each Sales card:
+  - show image (small square thumbnail)
+  - text: car name bold, meta small, price prominent
+  - promo badge small pill
+  - background soft blue, no purple
+- Add "Lihat mobil" button at bottom of Sales card, full width
+
+DELIVERABLE
+- Only files related to homepage Sales cards changed.
+- Testimonials removed from this section only.
+- Promo is per-car and matches sidebar card style (image, badge, strike-through).
+- Still fast (less data than before).
+- Provide list of changed files.
+
+### [x] P3.3.50 - IMPROVEMENT MAIN PAGE
+STRICT EXTENSION: Add ONE additional "Kontak" button to the homepage Sales cards section that was just updated.
+Do NOT change anything else. Keep everything fast.
+
+SCOPE (ONLY):
+- Homepage Sales cards section component
+- Reuse existing Sales Page contact form component
+
+GOALS
+- Each Sales card has TWO buttons at the bottom:
+  1) Primary: "Kunjungi"
+     - Link to https://{sales.slug}.mobilhub.id
+     - Use <a>, external subdomain
+  2) Secondary: "Kontak"
+     - Opens the SAME contact form used on the Sales Page
+     - Submits lead to that sales (same logic, same API)
+
+STRICT RULES
+- DO NOT create a new contact form.
+- DO NOT create a new API endpoint.
+- DO NOT duplicate validation or submit logic.
+- DO NOT add extra data fetching.
+- DO NOT touch dashboard pages or public sales page.
+- DO NOT degrade performance.
+
+IMPLEMENTATION DETAILS
+1) Reuse existing Sales Page contact form component:
+   - Import and render it in a lightweight modal/dialog/sheet.
+   - Pass the minimal required props (salesId / slug / name).
+   - Lazy-mount the form ONLY when user clicks "Kontak".
+     (Do NOT render it by default.)
+
+2) Modal behavior:
+   - Open on "Kontak" click
+   - Close button + ESC support
+   - No background scroll lock heavy logic
+
+3) Lead behavior:
+   - Submit creates a Lead for that sales (same as Sales Page).
+   - On success:
+     - Show success message (reuse existing success state).
+     - Close modal.
+   - Do NOT redirect user.
+
+4) Performance guarantees:
+   - No additional network request on initial page load.
+   - Contact form JS should be code-split / dynamic import if possible.
+   - No global revalidation or refresh.
+
+5) Styling:
+   - Buttons aligned horizontally:
+     - "Kunjungi" = primary (filled)
+     - "Kontak" = secondary (outline)
+   - Full width on mobile, side-by-side on desktop.
+   - Consistent with existing design tokens.
+
+ACCEPTANCE
+- Homepage loads just as fast as before.
+- Clicking "Kontak" opens the exact same form as Sales Page.
+- Submitting form creates a lead for the correct sales.
+- No new APIs, no duplicate logic.
+- Only homepage Sales cards code changed.
+
+DELIVERABLE
+- List of changed files (must be only homepage Sales cards + modal import).
+
+### [x] P3.3.51 - IMPROVEMENT MAIN PAGE
+STRICT UI PATCH: Apply ONLY to the homepage Sales cards section shown in screenshot. Do not change any data fetching logic, APIs, or other pages. Keep performance identical.
+
+Tasks:
+
+1) Make card contents aligned even with different content lengths
+- Ensure each Sales card has a consistent layout structure:
+  header (avatar/name/city) + description (clamped) + car list (fixed space) + buttons (bottom).
+- Use flex-col with h-full and keep buttons pinned to bottom using mt-auto.
+- Clamp description to a fixed number of lines (e.g. line-clamp-2 or 3) so cards have consistent height.
+- Ensure car list area has consistent spacing and max height, preventing one card from pushing buttons down differently.
+
+2) Make the blue car item cards clickable
+- Each blue car card must be clickable and navigate to that car’s SALES detail page (not global car page).
+- Use the sales subdomain (existing rule: no /slug path):
+  URL format: https://{sales.slug}.mobilhub.id/car/{car.id}
+  (If your sales car detail route differs, use the existing sales-page car detail route.)
+- Use <a> with target="_blank" rel="noreferrer" (external subdomain).
+- Add hover affordance (cursor-pointer + subtle hover background/border) without heavy JS.
+
+3) Make "Kontak" button green background
+- Change "Kontak" to a green filled button (WhatsApp-like) but keep typography and sizing consistent.
+- Keep "Kunjungi" as red primary.
+- Do not change button behavior; only styling.
+
+Constraints:
+- Do not modify any queries, caching, or business logic.
+- Do not touch public sales page or dashboard.
+- No new components unless purely local and minimal.
+
+Deliverable:
+- Cards are visually aligned.
+- Car blue cards are clickable to sales subdomain car detail.
+- "Kontak" button is green filled.
+- Only homepage Sales cards component/style changed.
+
+### [x] P3.3.51 - IMPROVEMENT MAIN PAGE
+STRICT UI MICRO PATCH — MAIN PAGE ONLY
+
+Scope clarification (IMPORTANT):
+- This change applies ONLY to the MAIN PAGE of MobilHub (/).
+- Do NOT apply this change to Sales Page, Dashboard, Admin pages, or any other route.
+
+Task:
+Clamp the Sales description text to exactly 1 line with ellipsis on the MAIN PAGE Sales cards section only.
+
+Rules:
+- Change ONLY text styling (CSS / utility classes).
+- Do NOT modify any data fetching, queries, or business logic.
+- Do NOT change any layout outside the Sales cards on the MAIN PAGE (/).
+- Do NOT affect Sales Page sidebar, Sales Profile page, or Dashboard.
+- Keep performance identical (no extra JS, no re-render cost).
+
+Implementation:
+- Locate the Sales description text inside the Sales card component used on the MAIN PAGE.
+- Apply single-line truncation:
+  - CSS:
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  - OR Tailwind: line-clamp-1 / truncate (whichever is already used in the project).
+- Ensure responsive behavior remains correct.
+
+Acceptance:
+- Sales description shows only 1 line with "…" if overflowed.
+- Only MAIN PAGE is affected.
+- Card heights are visually consistent.
+- No other UI or page behavior changes.
+
+### [] P3.3.52 - IMPROVEMENT MAIN PAGE
+Fix homepage sales list so ADMIN does not appear.
+
+Scope: MAIN PAGE (/) data query only. Do not change UI. Do not touch dashboard or sales page.
+
+Task:
+- In the query that fetches Sales shown on homepage, add filters:
+  - Sales.isEnabled = true
+  - related User.role = 'SALES'
+- Preserve existing ordering, pagination, and response shape.
+- Keep query minimal and fast (select only required fields).
+
+Acceptance:
+- Admin accounts never appear on homepage Sales cards.
+- Only enabled SALES accounts appear.
+- No performance regression.
+
+### [] P3.3.53 - IMPROVEMENT MAIN PAGE
+Add minimal logic so Sales without any cars are NOT shown on the MAIN PAGE (/) Sales cards section.
+
+Scope:
+- MAIN PAGE (/) data query only.
+- Do NOT change UI/layout.
+- Do NOT touch sales page or dashboard pages.
+- Keep it super fast (no extra queries, no full scans).
+
+Task:
+1) Locate the query that fetches Sales cards for the MAIN PAGE.
+2) Add filters:
+   - Sales.isEnabled = true
+   - related User.role = 'SALES'
+   - Sales must have at least 1 car: cars: { some: <existing car visibility filter> }
+     Examples:
+       cars: { some: { isActive: true } }
+     or if you have status/published:
+       cars: { some: { status: 'PUBLISHED' } }
+   - Keep existing ordering/take/select the same.
+
+3) Ensure performance:
+   - Do NOT fetch counts.
+   - Do NOT fetch all cars; still fetch top 1-2 cars per sales as before.
+   - If needed, ensure index on Car.salesId and Car.isActive/status (but do not change other models).
+
+Acceptance:
+- Sales with 0 cars never appears on MAIN PAGE.
+- Enabled sales with cars still appear.
+- No UI changes and no perf regression.
+- Only homepage query file changed.
+
+### [x] P3.3.54 - IMPROVEMENT SALES PAGE
+STRICT UI CHANGE — SALES PAGE (DETAIL CAR) ONLY
+
+Add:
+1) SAME footer as Sales Page
+2) Sticky header on Car Detail page
+
+Scope (VERY IMPORTANT):
+- Applies ONLY to Sales subdomain Car Detail page (e.g. {slug}.mobilhub.id/car/[id])
+- Do NOT apply to:
+  - Main MobilHub homepage (/)
+  - Sales Profile / Listing page
+  - Dashboard / Admin pages
+- Do NOT touch any data fetching or business logic.
+- Must remain SUPER FAST (no new API calls).
+
+TASKS
+
+A) Footer (reuse only)
+1) Locate the footer component already used on the Sales Page.
+2) Reuse/import the SAME footer component in the Car Detail page.
+3) Render it at the very bottom of the Car Detail page.
+4) Footer must:
+   - Not introduce new network requests
+   - Not cause horizontal overflow
+   - Match spacing/padding of Sales Page footer
+
+B) Sticky Header on Car Detail
+1) Make the existing header on the Car Detail page sticky.
+2) Implementation rules:
+   - Use CSS only (position: sticky; top: 0;)
+   - Add proper z-index so it stays above content
+   - Add background color (white/blur) so content behind doesn’t bleed through
+   - Do NOT change header content or layout
+3) Ensure:
+   - No layout shift
+   - No extra JS
+   - Works on mobile & desktop
+   - Does not overlap footer
+
+PERFORMANCE RULES
+- No new API calls
+- No new state managers
+- No scroll listeners
+- No revalidation or refresh
+- No client-side effects
+
+ACCEPTANCE
+- Car Detail page has:
+  - Sticky header
+  - Same footer as Sales Page
+- Everything else remains unchanged.
+- No performance regression.
+- No impact to other pages.
+
+DELIVERABLE
+- List only the files changed for:
+  - Sales subdomain Car Detail page
+  - Footer import
+- Confirm no other files/pages were touched.
+
+### [x] P3.3.54.1 - IMPROVEMENT SALES PAGE
+- header harusnya sticky detail car  http://localhost:3000/car/17-honda-rs-2013
+
+### [x] P3.3.54.2 - IMPROVEMENT SALES PAGE
+- add whatsapp floating button in detail car, like sales page (no touch anything else)
+
 ### P4 â€” Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)
 - [ ] Add Operations runbook (incident: â€œlemotâ€, error spikes, DB issues)
 - [ ] Add Architecture overview (routes/modules/data)
+
+### [] P3.3.55 - IMPROVEMENT MAIN PAGE MOBILHUB
+Fix the mobile fast-scroll blank white issue on the MAIN PAGE (/) only.
+When user scrolls quickly on phone, sections appear as blank white until a second scroll. Must be fixed.
+Do NOT change any other pages. Keep performance fast.
+
+Likely causes:
+- Sections are conditionally rendered only after IntersectionObserver/inView triggers (return null before inView).
+- Dynamic imports/Suspense without fallback height cause blank areas.
+- Animations (e.g. Framer Motion whileInView) set initial opacity/translate causing invisible content until viewport triggers.
+
+GOALS
+1) No blank white gaps on fast scroll (mobile).
+2) Sections may still lazy-load heavy content, BUT must render a placeholder of stable height immediately.
+3) Maintain speed: do not remove all lazy loading, just prevent empty render.
+
+SCOPE (STRICT)
+- Only the main page (app/page.tsx and components used ONLY by main page sections).
+- Do NOT touch dashboard, sales subdomain pages, or APIs.
+- No heavy new libraries.
+
+TASKS
+A) Identify sections that do `if (!inView) return null` or mount content only after observer triggers.
+- Replace "return null" with a lightweight placeholder skeleton container that has:
+  - min-height / fixed height matching the section’s typical height
+  - background/spacing consistent
+  - so layout is never blank.
+- Once inView, replace placeholder with real content.
+
+B) If using Framer Motion / whileInView:
+- Ensure content is not fully invisible before inView on mobile.
+- For example:
+  - initial should not be opacity:0 with no fallback.
+  - Or set `viewport={{ once: true, amount: 0.1 }}` and ensure SSR shows a visible placeholder.
+- Prefer: show a visible skeleton while animation waits.
+
+C) If using dynamic import / Suspense:
+- Add fallback that has a stable height (skeleton) so scroll doesn’t show blank.
+- Ensure fallback renders immediately on SSR.
+
+D) Prevent layout shift due to images:
+- Ensure images in main page sections reserve space:
+  - set width/height or aspect-ratio
+  - use placeholder styling
+- This avoids white gaps while images load.
+
+E) Mobile-specific safeguard:
+- Ensure main page root has no accidental overflow/paint issues.
+- Avoid content-visibility: auto (if used) on critical sections on mobile, or ensure it has contain-intrinsic-size.
+
+ACCEPTANCE
+- On mobile, fast scroll down never shows blank white sections.
+- Instead shows skeleton/placeholder instantly, then content appears.
+- No changes to other pages.
+- Performance remains fast (still lazy load heavy parts).
+Deliverable: list only files changed related to main page.
 
 ---
 

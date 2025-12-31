@@ -10,12 +10,14 @@ export default function LeadForm({
   salesId,
   source,
   prefill,
-  prefillNonce
+  prefillNonce,
+  onSuccess
 }: {
   salesId: number;
   source: string;
   prefill?: { carInterest?: string; message?: string } | null;
   prefillNonce?: number;
+  onSuccess?: () => void;
 }) {
   const [form, setForm] = useState({
     name: "",
@@ -83,6 +85,7 @@ export default function LeadForm({
         carInterest: "",
         message: ""
       });
+      if (onSuccess) window.setTimeout(onSuccess, 600);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       setStatus("error");
