@@ -21,14 +21,27 @@ function toNotificationDto(n: {
   lead?: { id: number; name: string; carInterest: string | null } | null;
   waClick?: { id: number; entrypoint: string; carId: string | null } | null;
 }) {
-  const url =
-    n.type === "WA_CLICK"
-      ? n.waClickId
-        ? `/dashboard/whatsapp-clicks?highlight=${n.waClickId}`
-        : "/dashboard/whatsapp-clicks"
-      : n.leadId
-        ? `/dashboard/leads?highlight=${n.leadId}`
-        : "/dashboard/leads";
+  const url = (() => {
+    if (n.type === "WA_CLICK") {
+      const qs = new URLSearchParams();
+
+      const entrypoint = n.waClick?.entrypoint ?? null;
+      const carIdText = n.waClick?.carId ?? null;
+
+      if (entrypoint) qs.set("waEntrypoint", entrypoint);
+
+      const carIdNum = carIdText ? Number(carIdText) : NaN;
+      if (Number.isInteger(carIdNum) && carIdNum > 0) qs.set("waCarId", String(carIdNum));
+
+      if (entrypoint) qs.set("hlEntry", entrypoint);
+      qs.set("hlCarId", carIdText ?? "null");
+
+      const s = qs.toString();
+      return s ? `/dashboard/whatsapp-clicks?${s}` : "/dashboard/whatsapp-clicks";
+    }
+
+    return n.leadId ? `/dashboard/leads?highlight=${n.leadId}` : "/dashboard/leads";
+  })();
   const title = n.type === "WA_CLICK" ? "WhatsApp click" : "Lead baru";
   const body =
     n.type === "LEAD_NEW"

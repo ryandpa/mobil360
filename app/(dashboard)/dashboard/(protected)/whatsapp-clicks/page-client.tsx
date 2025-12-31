@@ -3,8 +3,7 @@
 import Card from "../../../../../components/ui/card";
 import { SkeletonTable } from "../../../../../components/ui/skeletons";
 import Skeleton from "../../../../../components/ui/skeleton";
-import { useCachedJson, invalidateDashboardCache } from "../../../../../components/dashboard/data-cache";
-import { useCsrfToken } from "../../../../../components/lib/use-csrf-token";
+import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 import { formatDateTime } from "../../../../../lib/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,32 +28,30 @@ function carTitle(car: CarLite) {
   return `${car.brand} ${car.model} ${car.year}`;
 }
 
-type RecentWaClickItem = {
-  id: number;
-  carId: string | null;
-  entrypoint: string;
-  pagePath: string | null;
-  referrer: string | null;
-  clickCount: number;
-  firstClickedAt: string;
-  lastClickedAt: string;
-};
+function toDomIdPart(value: string) {
+  return encodeURIComponent(value).replace(/%/g, "_");
+}
 
-type RecentWaClicksResponse = { items: RecentWaClickItem[]; cars: CarLite[] };
+function waGroupKey(entrypoint: string, carId: string | null) {
+  return `${entrypoint}::${carId ?? "null"}`;
+}
+
+function waGroupDomId(entrypoint: string, carId: string | null) {
+  return `wa-group-${toDomIdPart(entrypoint)}-${toDomIdPart(carId ?? "null")}`;
+}
 
 export default function WhatsAppClicksPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
   const searchParamsString = searchParams.toString();
 
   const waEntrypoint = searchParams.get("waEntrypoint") || "all";
   const waCarId = searchParams.get("waCarId") || "all";
-  const highlight = searchParams.get("highlight");
-  const highlightId = (() => {
-    const n = Number(highlight);
-    return Number.isInteger(n) && n > 0 ? n : null;
-  })();
+
+  const highlightEntrypoint = searchParams.get("hlEntry");
+  const highlightCarIdRaw = searchParams.get("hlCarId");
+  const highlightCarId = highlightCarIdRaw === "null" || highlightCarIdRaw === "" ? null : highlightCarIdRaw;
+  const highlightKey = highlightEntrypoint ? waGroupKey(highlightEntrypoint, highlightCarId) : null;
 
   const [entrypointDraft, setEntrypointDraft] = useState(waEntrypoint);
   const [carDraft, setCarDraft] = useState(waCarId);
@@ -75,74 +72,38 @@ export default function WhatsAppClicksPageClient() {
 
   const carById = useMemo(() => new Map((waStats?.cars ?? []).map((c) => [c.id, c])), [waStats?.cars]);
 
-  const recentUrl = useMemo(() => {
-    const qs = new URLSearchParams({ limit: "120" });
-    if (highlightId) qs.set("highlight", String(highlightId));
-    return `/api/dashboard/whatsapp-clicks?${qs.toString()}`;
-  }, [highlightId]);
-
-  const recentKey = useMemo(() => `dash:wa-clicks:recent:${highlightId ?? 0}`, [highlightId]);
-  const {
-    data: recent,
-    error: recentError,
-    isLoading: recentLoading,
-    refetch: refetchRecent
-  } = useCachedJson<RecentWaClicksResponse>(recentKey, recentUrl, { staleTimeMs: 15_000 });
-
-  const recentCarById = useMemo(() => new Map((recent?.cars ?? []).map((c) => [c.id, c])), [recent?.cars]);
-
-  const [flashId, setFlashId] = useState<number | null>(null);
+  const [flashKey, setFlashKey] = useState<string | null>(null);
   const highlightHandledRef = useRef(false);
 
   useEffect(() => {
-    if (!highlightId) return;
-
-    const run = async () => {
-      try {
-        const token = csrfToken || (await refreshCsrf());
-        if (!token) return;
-        await fetch("/api/notifications", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json", "x-csrf-token": token },
-          body: JSON.stringify({ waClickId: highlightId, csrfToken: token })
-        });
-      } catch {
-        // ignore
-      } finally {
-        invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
-      }
-    };
-    void run();
-  }, [csrfToken, highlightId, refreshCsrf]);
-
-  useEffect(() => {
-    if (!highlightId) {
+    if (!highlightKey) {
       highlightHandledRef.current = false;
       return;
     }
     if (highlightHandledRef.current) return;
-    if (recentLoading) return;
-    if (!recent && !recentError) return;
+    if (isLoading) return;
+    if (!waStats) return;
 
     highlightHandledRef.current = true;
 
-    const el = document.getElementById(`wa-click-${highlightId}`);
+    const el = highlightEntrypoint ? document.getElementById(waGroupDomId(highlightEntrypoint, highlightCarId)) : null;
     if (el) {
-      setFlashId(highlightId);
+      setFlashKey(highlightKey);
       el.scrollIntoView({ behavior: "smooth", block: "center" });
-      window.setTimeout(() => setFlashId(null), 2800);
+      window.setTimeout(() => setFlashKey(null), 2800);
     }
 
     const clear = window.setTimeout(() => {
       const qs = new URLSearchParams(searchParamsString);
-      qs.delete("highlight");
+      qs.delete("hlEntry");
+      qs.delete("hlCarId");
       router.replace(qs.toString() ? `?${qs.toString()}` : "?", { scroll: false });
     }, 700);
 
     return () => {
       window.clearTimeout(clear);
     };
-  }, [highlightId, recentLoading, recent, recentError, router, searchParamsString]);
+  }, [highlightCarId, highlightEntrypoint, highlightKey, isLoading, router, searchParamsString, waStats]);
 
   return (
     <div className="space-y-4">
@@ -177,6 +138,8 @@ export default function WhatsAppClicksPageClient() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const qs = new URLSearchParams(searchParams.toString());
+                qs.delete("hlEntry");
+                qs.delete("hlCarId");
                 qs.set("waEntrypoint", entrypointDraft || "all");
                 qs.set("waCarId", carDraft || "all");
                 router.replace(`/dashboard/whatsapp-clicks?${qs.toString()}`);
@@ -254,8 +217,17 @@ export default function WhatsAppClicksPageClient() {
                 {waStats.grouped.map((g) => {
                   const parsedCarId = typeof g.carId === "string" ? Number(g.carId) : null;
                   const car = typeof parsedCarId === "number" && Number.isInteger(parsedCarId) ? carById.get(parsedCarId) : null;
+                  const key = waGroupKey(g.entrypoint, g.carId);
+                  const isFlash = flashKey === key;
                   return (
-                    <div key={`${g.entrypoint}::${g.carId ?? "null"}`} className="rounded-2xl border border-slate-200 bg-white p-4">
+                    <div
+                      key={key}
+                      id={waGroupDomId(g.entrypoint, g.carId)}
+                      className={[
+                        "rounded-2xl border bg-white p-4 transition",
+                        isFlash ? "border-emerald-300 bg-emerald-50" : "border-slate-200"
+                      ].join(" ")}
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-slate-900">{g.entrypoint}</p>
@@ -296,8 +268,17 @@ export default function WhatsAppClicksPageClient() {
                     {waStats.grouped.map((g) => {
                       const parsedCarId = typeof g.carId === "string" ? Number(g.carId) : null;
                       const car = typeof parsedCarId === "number" && Number.isInteger(parsedCarId) ? carById.get(parsedCarId) : null;
+                      const key = waGroupKey(g.entrypoint, g.carId);
+                      const isFlash = flashKey === key;
                       return (
-                        <tr key={`${g.entrypoint}::${g.carId ?? "null"}`} className="border-t border-slate-100">
+                        <tr
+                          key={key}
+                          id={waGroupDomId(g.entrypoint, g.carId)}
+                          className={[
+                            "border-t border-slate-100",
+                            isFlash ? "bg-emerald-50 ring-1 ring-inset ring-emerald-200" : ""
+                          ].join(" ")}
+                        >
                           <td className="px-3 py-2 font-medium text-slate-900">{g.entrypoint}</td>
                           <td className="px-3 py-2 text-slate-700">{car ? carTitle(car) : "-"}</td>
                           <td className="px-3 py-2 text-slate-700">{g.clicks}</td>
@@ -323,135 +304,7 @@ export default function WhatsAppClicksPageClient() {
           )}
         </div>
       </Card>
-
-      <Card className="overflow-x-auto">
-        <div className="space-y-4 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Klik terbaru</h2>
-              <p className="text-sm text-slate-600">Daftar sesi klik terbaru (untuk notifikasi & highlight).</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => invalidateDashboardCache(["dash:wa-clicks:recent"])}
-              className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200"
-            >
-              Refresh
-            </button>
-          </div>
-
-          {recentLoading ? (
-            <SkeletonTable
-              columns={[
-                { key: "id", widthClass: "w-16" },
-                { key: "entry", widthClass: "w-28" },
-                { key: "car", widthClass: "w-48" },
-                { key: "count", widthClass: "w-16" },
-                { key: "first", widthClass: "w-24" },
-                { key: "last", widthClass: "w-24" },
-                { key: "page", widthClass: "w-36" },
-                { key: "ref", widthClass: "w-40" }
-              ]}
-              rows={6}
-            />
-          ) : recentError ? (
-            <EditErrorState title="Gagal memuat klik terbaru" error={recentError} onRetry={refetchRecent} />
-          ) : !recent ? (
-            <EditErrorState title="Gagal memuat klik terbaru" error={"Data tidak tersedia."} onRetry={refetchRecent} />
-          ) : recent.items.length === 0 ? (
-            <p className="text-sm text-slate-600">Belum ada klik WhatsApp tercatat.</p>
-          ) : (
-            <>
-              <div className="space-y-3 md:hidden">
-                {recent.items.map((it) => {
-                  const carIdNum = it.carId ? Number(it.carId) : null;
-                  const car = typeof carIdNum === "number" && Number.isInteger(carIdNum) ? recentCarById.get(carIdNum) : null;
-                  const isFlash = flashId === it.id;
-                  return (
-                    <div
-                      key={it.id}
-                      id={`wa-click-${it.id}`}
-                      className={[
-                        "rounded-2xl border bg-white p-4 transition",
-                        isFlash ? "border-emerald-300 bg-emerald-50" : "border-slate-200"
-                      ].join(" ")}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900">#{it.id} ƒ?› {it.entrypoint}</p>
-                          <p className="mt-0.5 text-xs text-slate-600">{car ? carTitle(car) : it.carId ? `Car ID: ${it.carId}` : "-"}</p>
-                        </div>
-                        <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-800">{it.clickCount}x</span>
-                      </div>
-                      <div className="mt-3 grid gap-1 text-[11px] text-slate-600">
-                        <div>First: {formatDateTime(it.firstClickedAt)}</div>
-                        <div>Last: {formatDateTime(it.lastClickedAt)}</div>
-                        <div className="truncate" title={it.pagePath ?? ""}>
-                          Page: {it.pagePath || "-"}
-                        </div>
-                        <div className="truncate" title={it.referrer ?? ""}>
-                          Ref: {it.referrer || "-"}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="hidden md:block overflow-x-auto">
-                <table className="min-w-[980px] w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-slate-600">
-                      <th className="px-3 py-2">ID</th>
-                      <th className="px-3 py-2">Entrypoint</th>
-                      <th className="px-3 py-2">Unit</th>
-                      <th className="px-3 py-2">Clicks</th>
-                      <th className="px-3 py-2">First</th>
-                      <th className="px-3 py-2">Last</th>
-                      <th className="px-3 py-2">Page</th>
-                      <th className="px-3 py-2">Referrer</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recent.items.map((it) => {
-                      const carIdNum = it.carId ? Number(it.carId) : null;
-                      const car = typeof carIdNum === "number" && Number.isInteger(carIdNum) ? recentCarById.get(carIdNum) : null;
-                      const isFlash = flashId === it.id;
-                      return (
-                        <tr
-                          key={it.id}
-                          id={`wa-click-${it.id}`}
-                          className={[
-                            "border-t border-slate-100",
-                            isFlash ? "bg-emerald-50 ring-1 ring-inset ring-emerald-200" : ""
-                          ].join(" ")}
-                        >
-                          <td className="px-3 py-2 font-semibold text-slate-900">#{it.id}</td>
-                          <td className="px-3 py-2 font-medium text-slate-900">{it.entrypoint}</td>
-                          <td className="px-3 py-2 text-slate-700">{car ? carTitle(car) : it.carId ? `Car ID: ${it.carId}` : "-"}</td>
-                          <td className="px-3 py-2 text-slate-700">{it.clickCount}</td>
-                          <td className="px-3 py-2 text-slate-700">{formatDateTime(it.firstClickedAt)}</td>
-                          <td className="px-3 py-2 text-slate-700">{formatDateTime(it.lastClickedAt)}</td>
-                          <td className="px-3 py-2 text-slate-700">{it.pagePath || "-"}</td>
-                          <td className="px-3 py-2 text-slate-700">
-                            {it.referrer ? (
-                              <span className="block max-w-[320px] truncate" title={it.referrer}>
-                                {it.referrer}
-                              </span>
-                            ) : (
-                              "-"
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-      </Card>
     </div>
   );
 }
+

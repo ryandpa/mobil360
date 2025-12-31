@@ -5857,7 +5857,7 @@ Notes:
       - Mark all => unread becomes 0 instantly.
       - No slowdown to existing fast dashboard navigation; no global refresh/revalidate introduced.
 
-### [] P3.3.36 - fix ONLY dashboard notifications loading (currently shows "Gagal memuat notifikasi").
+### [X] P3.3.36 - fix ONLY dashboard notifications loading (currently shows "Gagal memuat notifikasi").
 
       You are Codex. STRICT MINIMAL PATCH: Fix ONLY dashboard notifications loading (currently shows "Gagal memuat notifikasi"). Do not change anything else. Do not refactor. Do not touch sales page. Do not affect dashboard performance.
 
@@ -5940,6 +5940,106 @@ Notes:
       - Still fast, no extra requests on navigation.
       - Only notification-related files changed.
       - Provide a short list of changed files at the end (as a code comment).
+
+### [] P3.3.37 - You are Codex. EMERGENCY FIX: Undo the wrong change that added a new "Klik terbaru" section and made dashboard slow. Then implement the correct behavior using ONLY existing Leads and WhatsApp Clicks data. Do NOT add any new dashboard section/page widgets. Do NOT touch public Sales Page.
+
+      ABSOLUTE REQUIREMENTS
+      - Remove the newly added "Klik terbaru" section completely (UI + component + route + API + DB queries) so dashboard returns to previous fast state.
+      - DO NOT create any new section/card/table anywhere.
+      - The ONLY UI change allowed is the Bell notification dropdown/badge.
+      - Must NOT make dashboard slow again: no heavy queries, no frequent polling, no global refresh, no revalidatePath("/").
+
+      DESIRED BEHAVIOR (THE ONLY FEATURE TO IMPLEMENT)
+      When there are NEW Leads or NEW WhatsApp Clicks:
+      1) Bell icon shows red badge with total new items count (lead new + wa click new).
+      2) Clicking bell shows a list of those new items grouped by type (Lead / WhatsApp Click).
+      3) Clicking one item:
+        - instantly decreases the badge by 1 (optimistic)
+        - navigates to the correct existing section/menu:
+          - lead -> /dashboard/leads
+          - wa click -> /dashboard/whatsapp-click (existing page/section)
+        - focuses/highlights the exact row so user knows "this is the new one"
+      4) When the row is clicked/opened, that item is considered "read" and removed from "new" list.
+
+      IMPORTANT: "New" definition MUST use existing data, no new tracking table unless absolutely necessary.
+      Preferred: use createdAt > lastSeenAt per user, OR add a single lightweight per-user cursor timestamp.
+      If there is already a Notification table, you may use it ONLY if it is already in schema; otherwise DO NOT introduce a new notification system that requires heavy data creation. Minimal additions only.
+
+      PERFORMANCE RULES
+      - Badge count endpoint must be O(1) indexed queries and extremely fast:
+        - count leads where salesId=... and createdAt > lastSeenLeadAt (or unread flag)
+        - count waClicks where salesId=... and createdAt > lastSeenWAClickAt (or unread flag)
+      - List endpoint must fetch only TOP 20 newest combined items with minimal select fields.
+      - NO joins. NO includes. NO full scans. Add indexes if missing.
+      - Fetch ONLY when bell dropdown opens. Do not fetch on every route change.
+      - Optional polling: 20–30s max, or only on focus. Keep light.
+
+      TASKS (DO IN ORDER)
+
+      1) ROLLBACK THE WRONG ADDITION (MANDATORY FIRST)
+      - Find and delete the "Klik terbaru" section from dashboard UI.
+      - Remove any new routes/components/API endpoints added for it.
+      - Remove any new heavy queries causing slowness.
+      - Confirm dashboard returns to previous performance baseline.
+
+      2) IMPLEMENT "NEW ITEM" TRACKING (MINIMAL)
+      Choose the lightest safe approach:
+      Option A (recommended, minimal DB change):
+      - Add fields to User table:
+        - lastSeenLeadAt DateTime?
+        - lastSeenWAClickAt DateTime?
+      These act as cursors. "New" = createdAt > lastSeenXAt.
+      When user clicks an item (lead/wa click), update the relevant cursor to at least that item's createdAt (or now).
+      This avoids creating many Notification rows and is extremely fast.
+
+      Option B (only if already exists):
+      - Use existing Notification table with isRead and entityId, but do NOT create new UI sections.
+
+      3) API endpoints (dashboard only)
+      - GET /api/dashboard/notifications/unread-count
+        returns { ok:true, data:{ count:number } }
+        count = leadsNewCount + waNewCount
+      - GET /api/dashboard/notifications/list?limit=20
+        returns { ok:true, data:{ items:[ { type:'LEAD'|'WA_CLICK', id, createdAt, label, focusId } ] } }
+        - label should be lightweight (e.g. lead name or car title)
+      - POST /api/dashboard/notifications/mark-read
+        body: { type, focusId, createdAt }
+        updates lastSeenLeadAt or lastSeenWAClickAt accordingly OR marks notification read.
+
+      Ensure auth + salesId scoping.
+      Add required indexes if missing:
+      - Lead: index (salesId, createdAt)
+      - WhatsappClick: index (salesId, createdAt)
+
+      4) Bell UI (ONLY UI change allowed)
+      - Add red badge with unread count.
+      - On open dropdown: fetch list + count.
+      - On click item:
+        - optimistic decrement badge
+        - call mark-read
+        - navigate to target page with query param:
+          /dashboard/leads?focus=<leadId>&new=1
+          /dashboard/whatsapp-click?focus=<waClickId>&new=1
+      No global refresh.
+
+      5) Target pages highlight (minimal & safe)
+      - On leads page and whatsapp-click page:
+        - read focus param
+        - after table renders (or data exists), scroll to row and apply highlight for 2–3s
+        - NO heavy refetch
+        - If row not in current page due to pagination: fetch that single entity by id (tiny endpoint) and show a small pinned "Focused item" row at top; do not reload full list.
+
+      6) Verify
+      - No "Klik terbaru" section exists anymore.
+      - Dashboard speed is restored.
+      - Bell shows correct new count.
+      - Clicking reduces count and navigates + highlights row.
+      - No performance regression.
+
+      OUTPUT
+      - Provide list of files removed/changed.
+      - Confirm no other dashboard sections were modified.
+      - Confirm Sales Page untouched.
 
 
 ### P4 â€” Docs / Ops
