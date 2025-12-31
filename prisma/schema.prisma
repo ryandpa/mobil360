@@ -80,6 +80,7 @@ model Car {
 
   @@index([salesId, createdAt])
   @@index([isAvailable])
+  @@index([salesId, isAvailable, createdAt])
   @@index([salesId, promoEnabled, promoEndAt])
 }
 
@@ -138,6 +139,7 @@ model Lead {
   notifications Notification[]
 
   @@index([salesId, createdAt])
+  @@index([salesId, status, createdAt])
   @@index([createdAt])
 }
 

@@ -143,6 +143,10 @@ export function getCached<T>(key: string) {
   return cache.get(key) as CacheEntry<T> | undefined;
 }
 
+export function setDashboardCache<T>(key: string, data: T, updatedAt: number = now()) {
+  cache.set(key, { data, updatedAt });
+}
+
 export function useCachedJson<T>(
   key: string,
   url: string,

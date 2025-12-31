@@ -91,11 +91,15 @@ function countBy(list: CarWithImages[], getKey: (car: CarWithImages) => string |
 export default function SalesDealerPage({
   sales,
   salesSlug,
-  whatsappMessage
+  whatsappMessage,
+  initialCars = [],
+  initialNextCursor = null
 }: {
   sales: SalesSummary;
   salesSlug: string;
   whatsappMessage: string;
+  initialCars?: CarWithImages[];
+  initialNextCursor?: string | null;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -136,9 +140,9 @@ export default function SalesDealerPage({
   const [prefillNonce, setPrefillNonce] = useState(0);
   const [prefill, setPrefill] = useState<{ carInterest?: string; message?: string } | null>(null);
 
-  const [cars, setCars] = useState<CarWithImages[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [cars, setCars] = useState<CarWithImages[]>(() => (Array.isArray(initialCars) ? initialCars : []));
+  const [nextCursor, setNextCursor] = useState<string | null>(() => (typeof initialNextCursor === "string" ? initialNextCursor : null));
+  const [loadingInitial, setLoadingInitial] = useState(() => !(Array.isArray(initialCars) && initialCars.length > 0));
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -345,18 +349,33 @@ export default function SalesDealerPage({
 
     const loadAll = async () => {
       const started = performance.now();
-      if (!hasCached) setLoadingInitial(true);
+      if (!hasCached && cars.length === 0) setLoadingInitial(true);
       setLoadError(null);
-      if (!hasCached) setNextCursor(null);
+      if (!hasCached && cars.length === 0) setNextCursor(null);
 
       try {
         const baseUrl = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars`;
-        let cursor: string | null = null;
+        let cursor: string | null =
+          !hasCached && Array.isArray(initialCars) && initialCars.length > 0
+            ? (typeof initialNextCursor === "string" ? initialNextCursor : null)
+            : null;
         let pageCount = 0;
         const maxPages = 6; // up to 144 items (MAX_LIMIT=24) for fast client-side filtering
 
         const merged: CarWithImages[] = [];
         const seen = new Set<number>();
+
+        if (!hasCached && Array.isArray(initialCars) && initialCars.length > 0) {
+          for (const c of initialCars) {
+            if (seen.has(c.id)) continue;
+            seen.add(c.id);
+            merged.push(c);
+          }
+          setCars(merged);
+          setNextCursor(cursor);
+          setLoadingInitial(false);
+          setLoadError(null);
+        }
 
         while (!cancelled && pageCount < maxPages) {
           const qs = new URLSearchParams({ limit: "24" });
@@ -380,7 +399,7 @@ export default function SalesDealerPage({
           pageCount += 1;
 
           // update UI as soon as first page lands (no blank listing)
-          if (pageCount === 1) {
+          if (pageCount === 1 && !(Array.isArray(initialCars) && initialCars.length > 0)) {
             setCars(merged);
             setNextCursor(cursor);
             if (!hasCached) setLoadingInitial(false);
@@ -401,10 +420,12 @@ export default function SalesDealerPage({
       } catch (e: any) {
         if (cancelled) return;
         if (controller.signal.aborted) return;
-        if (!hasCached) setLoadError(e?.message || "Gagal memuat listing");
+        if (!hasCached && !(Array.isArray(initialCars) && initialCars.length > 0)) {
+          setLoadError(e?.message || "Gagal memuat listing");
+        }
       } finally {
         if (cancelled) return;
-        if (!hasCached) setLoadingInitial(false);
+        if (!hasCached && !(Array.isArray(initialCars) && initialCars.length > 0)) setLoadingInitial(false);
       }
     };
 

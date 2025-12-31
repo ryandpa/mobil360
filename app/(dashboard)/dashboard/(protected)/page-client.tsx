@@ -7,8 +7,9 @@ import Skeleton from "../../../../components/ui/skeleton";
 import { SkeletonKPIWidgets } from "../../../../components/ui/skeletons";
 import { formatDate, formatDateTime } from "../../../../lib/utils";
 import { PLAN_CONFIGS } from "../../../../lib/planConfig";
-import { invalidateDashboardCache, useCachedJson } from "../../../../components/dashboard/data-cache";
+import { invalidateDashboardCache, setDashboardCache, useCachedJson } from "../../../../components/dashboard/data-cache";
 import { EditErrorState } from "../../../../components/dashboard/edit-resource";
+import { useEffect } from "react";
 
 const ICON_CLASS = "h-5 w-5";
 
@@ -131,7 +132,12 @@ function DashboardHomeSkeleton() {
   );
 }
 
-export default function DashboardPageClient() {
+type DashboardInitialOverviewResponse = {
+  me: { id: number | null; role: string | null; salesId: number | null };
+  stats: StatsResponse;
+};
+
+function DashboardPageClientLegacy() {
   const { data, error, isLoading, refetch } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
   if (isLoading) return <DashboardHomeSkeleton />;
@@ -139,6 +145,103 @@ export default function DashboardPageClient() {
   if (!data) return <EditErrorState title="Gagal memuat ringkasan" error={"Data tidak tersedia."} onRetry={refetch} />;
 
   const { counts, sales, plan, leads } = data;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Ringkasan</h1>
+          <p className="text-sm text-slate-600">Pantau katalog, promo, testimoni, dan leads terbaru.</p>
+        </div>
+        {sales && (
+          <Link href={`/${sales.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+            Lihat profil publik →
+          </Link>
+        )}
+      </div>
+
+      {sales && plan && (
+        <Card className="bg-gradient-to-r from-slate-50 to-white">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm text-slate-500">Paket aktif</p>
+              <p className="text-lg font-semibold text-slate-900">
+                {plan.label || PLAN_CONFIGS[plan.effectivePlan as keyof typeof PLAN_CONFIGS]?.label} {plan.isExpired ? "(Expired)" : ""}
+              </p>
+              <p className="text-sm text-slate-600">
+                Berlaku sampai: {sales.planExpiresAt ? formatDateTime(sales.planExpiresAt) : "Tanpa batas"}
+              </p>
+              {plan.isExpired && (
+                <p className="text-sm text-red-600">Paket kedaluwarsa, fitur dibatasi ke Growth sampai diperpanjang.</p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm text-slate-700">
+              <div>
+                Mobil: {counts.cars} / {plan.maxCars}
+              </div>
+              <div>
+                Testimoni: {counts.testimonials} / {plan.maxTestimonials === null ? "Unlimited" : plan.maxTestimonials}
+              </div>
+              <div>Promo: {plan.canUsePromos ? "Aktif" : "Terkunci"}</div>
+              <div>Subdomain: {plan.canUseCustomSubdomain ? "Aktif" : "Tidak aktif"}</div>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Total Mobil" value={counts.cars} icon={icons.cars} />
+        <Stat label="Promo Aktif" value={counts.promos} icon={icons.promos} />
+        <Stat label="Testimoni" value={counts.testimonials} icon={icons.testimonials} />
+        <Stat label="Leads Terbaru" value={leads.length} icon={icons.leads} />
+      </div>
+
+      <Card>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-900">Leads terbaru</h2>
+          <button type="button" onClick={() => invalidateDashboardCache(["dash:stats"])} className="text-sm text-blue-600 hover:text-blue-700">
+            Refresh
+          </button>
+        </div>
+        <div className="mt-4 space-y-3">
+          {leads.length === 0 ? (
+            <p className="text-sm text-slate-600">Belum ada leads masuk.</p>
+          ) : (
+            leads.map((lead) => (
+              <div key={lead.id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-slate-900">{lead.name}</p>
+                  <p className="text-xs text-slate-500">{formatDate(lead.createdAt)}</p>
+                </div>
+                <p className="text-xs text-slate-600">Telp: {lead.phone}</p>
+                {lead.carInterest && <p className="text-xs text-slate-600">Minat: {lead.carInterest}</p>}
+                {lead.message && <p className="text-sm text-slate-700">"{lead.message}"</p>}
+              </div>
+            ))
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+export default function DashboardPageClient() {
+  const { data, error, isLoading, refetch } = useCachedJson<DashboardInitialOverviewResponse>(
+    "dash:init:overview",
+    "/api/dashboard/initial?page=overview",
+    { staleTimeMs: 60_000 }
+  );
+
+  useEffect(() => {
+    if (!data?.stats) return;
+    setDashboardCache("dash:stats", data.stats);
+  }, [data]);
+
+  if (isLoading) return <DashboardHomeSkeleton />;
+  if (error) return <DashboardPageClientLegacy />;
+  if (!data?.stats) return <EditErrorState title="Gagal memuat ringkasan" error={"Data tidak tersedia."} onRetry={refetch} />;
+
+  const { counts, sales, plan, leads } = data.stats;
 
   return (
     <div className="space-y-6">

@@ -4994,7 +4994,7 @@ Notes:
     - Files changed list
     - Verify steps: save 5x in a row, with/without promo, with/without image changes.
 
-### [] P3.3.28 - # DASHBOARD MUST BE SUPER NGEBUT + CONSISTENT (NO RANDOM SLOW/500) + PERF GUARDS FOR FUTURE
+### [x] P3.3.28 - # DASHBOARD MUST BE SUPER NGEBUT + CONSISTENT (NO RANDOM SLOW/500) + PERF GUARDS FOR FUTURE
 
     Goal:
     - Dashboard navigation consistent fast (no random slow).
@@ -5107,6 +5107,91 @@ Notes:
       2) switch menu 20x, always instant shell, no 500
       3) network: summary endpoint cached/deduped, no storms
       4) simulate API fail -> error state + retry works
+
+### [] P3.3.29 - IMPROVE SALES PUBLIC PAGE AND DASHBOARD
+
+    You are Codex working on MOBILHUB (Next.js + Prisma). Goal: make FIRST LOAD of Public Sales Page and Dashboard VERY FAST while preserving existing caching (menus already fast after first load). Do NOT change business logic, output shape of existing endpoints, or UI behavior except speeding up initial render and deferring non-critical sections. Avoid risky refactors.
+
+    HARD REQUIREMENTS
+    - First load of public sales page must show car listing quickly (critical path). Non-critical widgets can load after.
+    - Dashboard first load must be fast: show main table + key summary quickly. Non-critical charts/sections can load after.
+    - Keep existing caching system and existing endpoints working unchanged.
+    - Add timing instrumentation to identify slow parts. No console spam in production (guard by env).
+    - Ensure DB queries are optimized: minimal select fields, avoid N+1, use proper indexes.
+    - Ensure SSR/route rendering does not block on non-critical data.
+
+    TASKS (DO ALL)
+
+    A) Add "initial" endpoints (BFF style) to reduce round-trips on first load
+    1) Public sales page:
+      - Create route handler: /api/public/sales/[slug]/initial
+      - Response should include only critical data needed to render above-the-fold immediately:
+        { sales: {id, name, slug, photo, whatsapp, dealerName?}, cars: [...first page], totalCars, filtersMeta? minimal }
+      - Keep response small; DO NOT include heavy relations unless needed for listing cards.
+      - Must support existing filters/sort/pagination used on sales page. If page already uses query params, forward them.
+
+    2) Dashboard:
+      - Create route handler: /api/dashboard/initial
+      - Response should include:
+        { me: {id, role, salesId}, summary: {...minimal cards}, leadsFirstPage or carsFirstPage (whichever dashboard shows first), counts needed }
+      - Respect role-based access (sales/admin). Use existing auth middleware/util.
+      - Again: response small, minimal fields.
+
+    B) Update pages to use initial endpoint for FIRST load only (preserve existing caching)
+    1) Public Sales Page
+      - On server render (or first client load), call the new /initial endpoint ONCE.
+      - Render listing immediately from initial payload.
+      - Defer non-critical sections (stats, testimonials, extra dealer info, recommendations) using lazy client fetch or Suspense boundary so they do not block first paint.
+      - Keep existing caching hooks (SWR/React Query/etc). If currently it fetches multiple endpoints at mount, replace that with a single initial fetch + populate cache so subsequent navigations remain fast.
+
+    2) Dashboard
+      - Same pattern: one initial request for first render.
+      - Defer non-critical sections.
+      - Preserve current menu navigation behavior and cache.
+
+    C) Parallelize and slim queries (Prisma)
+    - Ensure any remaining multi-fetch is run via Promise.all, not serial awaits.
+    - For listing queries, use Prisma select to fetch only needed fields for cards:
+      id, title/model/year, price, promoActive/promoPrice, coverImage, mileage, transmission, fuel, city, createdAt, updatedAt, status, etc.
+    - Avoid include of large nested relations if not displayed above the fold.
+    - If counts are needed, compute in parallel and/or within a prisma.$transaction.
+
+    D) DB Indexes (safe migration)
+    - Add/verify indexes for the most common where/orderBy on first load:
+      - Car: salesId, isPublished/status, createdAt, updatedAt, price, brandId/modelId if used
+      - Lead: salesId, createdAt, status
+      - Any promoActive field if filtered/sorted
+    - Create a Prisma migration adding @@index where missing. Keep it minimal. No destructive changes.
+
+    E) Add request timing instrumentation (dev + staging only)
+    - Add a small utility to measure:
+      - total handler time
+      - db query time segments (at least around main queries)
+    - Log only when process.env.NODE_ENV !== 'production' OR a specific flag (e.g. DEBUG_PERF=1).
+    - Include route name and durations in ms.
+
+    F) Guardrails
+    - Do NOT change existing endpoints response shapes.
+    - Do NOT remove caching; only prefill it.
+    - Do NOT introduce new dependencies unless absolutely necessary.
+    - Ensure no hydration mismatch: avoid Date.now/random in SSR output.
+    - Handle errors gracefully: if initial endpoint fails, fallback to existing fetch flow (so no blank page).
+
+    DELIVERABLES
+    1) New route handlers:
+      - /api/public/sales/[slug]/initial
+      - /api/dashboard/initial
+    2) Updated Sales Page and Dashboard data loading strategy:
+      - first load uses initial payload, others keep cached behavior
+    3) Prisma query improvements (select minimal, transaction/parallel)
+    4) Prisma migration with indexes if needed
+    5) Perf logs in dev/staging, guarded in prod
+    6) Confirm with code comments where critical path ends and deferred sections start
+
+    When finished, provide a short checklist in code comments explaining how to verify:
+    - First load faster (measure TTFB + first paint)
+    - Subsequent navigation still fast
+    - No 500 errors introduced
 
 
 ### P4 â€” Docs / Ops

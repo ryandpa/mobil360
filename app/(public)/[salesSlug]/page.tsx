@@ -10,6 +10,7 @@ import { buildSalesJsonLd } from "../../../lib/seo";
 import { Suspense } from "react";
 import { getPublicActivePromoCarsCount, getPublicCarsCount, getPublicSalesBase } from "../../../lib/public-sales-cache";
 import { getEffectivePlan } from "../../../lib/planConfig";
+import { getPublicSalesInitial } from "../../../lib/public-sales-initial";
 
 export const revalidate = 60;
 
@@ -42,6 +43,14 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
     getPublicCarsCount(sales.id),
     getPublicActivePromoCarsCount(sales.id, planId)
   ]);
+
+  const initial = await (async () => {
+    try {
+      return await getPublicSalesInitial({ salesSlug: sales.slug, limitParam: "24" });
+    } catch {
+      return null;
+    }
+  })();
 
   if (process.env.PERF_LOG === "1") {
     const ms = performance.now() - started;
@@ -146,6 +155,8 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
             }}
             salesSlug={sales.slug}
             whatsappMessage={whatsappMessage}
+            initialCars={initial?.cars ?? []}
+            initialNextCursor={initial?.nextCursor ?? null}
           />
 
           <Suspense fallback={<SalesPromoTestimoniSkeleton />}>
