@@ -47,18 +47,16 @@ const PACKAGES = [
     name: "Growth",
     icon: "📈",
     price: "Rp 99.000 / bulan",
-    tagline: "Paket dasar untuk personal branding sales",
+    tagline: "Cocok untuk sales yang mulai mengumpulkan dan mengelola lead.",
     priceNote: "Limit 10 mobil • 6 foto/mobil",
     recommended: false,
     features: [
       "1 website sales aktif",
       "Maksimal 10 listing mobil",
       "Maksimal 6 foto per mobil",
-      "Dashboard Leads",
-      "Terima & kelola leads dari form dan WhatsApp",
-      "Update status lead (New, Contacted, Follow Up, Deal, Lost)",
-      "Tampilan katalog standar",
-      "Tanpa promo katalog",
+      "Dashboard leads (lihat lead masuk)",
+      "Bagikan profil sales ke calon pembeli",
+      "Tanpa promo permobil",
       "Tanpa custom subdomain"
     ]
   },
@@ -68,20 +66,21 @@ const PACKAGES = [
     name: "Business",
     icon: "🏢",
     price: "Rp 199.000 / bulan",
-    tagline: "Paket favorit untuk sales aktif",
+    tagline: "Untuk sales aktif yang ingin menjaga setiap peluang agar tidak terlewat.",
     priceNote: "Limit 50 mobil • 10 foto/mobil",
     recommended: true,
     features: [
       "1 website sales aktif",
       "Maksimal 50 listing mobil",
       "Maksimal 10 foto per mobil",
-      "Promo katalog aktif",
-      "Custom subdomain (namasales.mobilhub)",
-      "Prioritas tampilan katalog",
+      "Bisa menambahkan promo permobil",
+      "Dapat subdomain (namasales.mobilhub)",
       "Dashboard Leads lengkap",
+      "Update status lead",
       "Follow-up lead langsung dari dashboard",
-      "Update status & catatan aktivitas lead",
-      "Filter & sortir leads"
+      "Filter & sortir leads",
+      "Export leads",
+      "Bagikan profil sales ke calon pembeli"
     ]
   },
   {
@@ -90,20 +89,21 @@ const PACKAGES = [
     name: "Enterprise",
     icon: "🏬",
     price: "Rp 299.000 / bulan",
-    tagline: "Untuk sales dengan volume listing tinggi",
+    tagline: "Untuk sales dengan banyak stok dan traffic tinggi yang butuh kontrol lebih detail.",
     priceNote: "Limit 300 mobil • 20 foto/mobil",
     recommended: false,
     features: [
       "1 website sales aktif",
       "Maksimal 300 listing mobil",
       "Maksimal 20 foto per mobil",
-      "Promo katalog aktif",
-      "Custom subdomain",
-      "Prioritas tampilan katalog maksimal",
+      "Bisa menambahkan promo permobil",
+      "Dapat subdomain (namasales.mobilhub)",
       "Dashboard Leads lengkap",
-      "Follow-up & update status lead secara detail",
-      "Riwayat aktivitas lead lebih panjang",
-      "Cocok untuk traffic & stok tinggi"
+      "Update status lead",
+      "Follow-up lead langsung dari dashboard",
+      "Filter & sortir leads",
+      "Export leads",
+      "Bagikan profil sales ke calon pembeli"
     ]
   }
 ];
@@ -254,18 +254,18 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
   const steps = [
     {
       number: "1",
-      title: "Input detail mobil",
-      desc: "(nama, merk, model, tahun, harga OTR, transmisi, warna)."
+      title: "Input stok mobil yang siap dijual",
+      desc: "nama, merk, model, tahun, harga, dan detail penting lainnya"
     },
     {
       number: "2",
-      title: "Tambahkan promo & testimoni",
-      desc: "untuk meningkatkan kepercayaan calon pembeli."
+      title: "Atur penawaran agar lebih menarik calon pembeli",
+      desc: "harga, promo jika ada, dan informasi pendukung"
     },
     {
       number: "3",
-      title: "Bagikan tautan profil sales",
-      desc: "leads masuk lewat form atau WhatsApp."
+      title: "Bagikan tautan profil sales untuk kumpulkan lead",
+      desc: "Semua calon pembeli masuk ke satu dashboard untuk dikelola"
     }
   ];
 
@@ -279,7 +279,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
               Nama paket adalah penanda tingkat fitur. Anda bisa mulai dari Growth, lalu upgrade kapan saja.
             </p>
             <div className="mt-4 space-y-2 text-sm text-slate-700">
-              <p><span className="font-semibold">Growth</span>: paket dasar untuk personal branding dan katalog.</p>
+              <p><span className="font-semibold">Growth</span>: Cocok untuk sales yang mulai mengumpulkan dan mengelola lead.</p>
               <p><span className="font-semibold">Business</span>: cocok untuk sales aktif &amp; kebutuhan promo/subdomain.</p>
               <p><span className="font-semibold">Enterprise</span>: untuk showroom besar dengan kapasitas lebih tinggi.</p>
             </div>
@@ -469,11 +469,11 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
         <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
             <motion.div {...fadeIn} className="space-y-4">
               <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold leading-tight text-[var(--m360-deep-black)]">
-                Tingkatkan <span className="text-[var(--m360-royal-purple)]">peluang closing</span> dengan profil penjualan yang <span className="text-[var(--m360-royal-purple)]">rapi & profesional.</span>
+                Closing <span className="text-[var(--m360-royal-purple)]">Lebih</span> <span className="text-[var(--m360-royal-purple)]">Banyak</span>
               </h1>
+              <p className="text-lg sm:text-xl font-bold text-[var(--m360-deep-black)]">Karena peluang terjaga dan follow-up leads terkontrol</p>
               <p className="text-base text-[var(--m360-cool-grey)]">
-                MobilHub membantu sales mobil di Indonesia membangun branding personal, menampilkan stok mobil, promo, dan menerima
-                leads via form atau WhatsApp. Fokus jualan, bukan urus teknis.
+                Semua lead terkumpul rapi dalam satu dashboard. Follow-up jelas dan terarah. Kamu fokus ngejar closing, bukan kehilangan peluang.
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -518,7 +518,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                 Dashboard MobilHub
             </p>
             <h3 className="text-xl font-bold text-[var(--m360-royal-purple)]">
-              Pantau stok &amp; leads real-time
+              Kelola peluang &amp; follow-up Leads dalam satu tempat
             </h3>
 
             <div className="space-y-3 pt-2">
@@ -569,7 +569,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                 Contoh profil MobilHub
                 </h2>
                 <p className="mt-1 text-sm text-[var(--m360-cool-grey)]">
-                Tampilkan branding personal lengkap dengan katalog dan promo terbaik Anda.
+                Contoh profil MobilHub untuk menampilkan stok mobil dan menangkap peluang closing.
                 </p>
             </div>
             <button
@@ -699,16 +699,16 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
           <div className="container space-y-6">
             <div className="text-center space-y-2">
               <p className="text-sm font-semibold uppercase tracking-wide text-[var(--m360-royal-purple)]">Keunggulan</p>
-              <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">Kenapa pilih MobilHub?</h2>
+              <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">Kenapa MobilHub bantu closing lebih banyak?</h2>
               <p className="text-sm text-[var(--m360-cool-grey)]">
-                Branding personal, katalog rapi, dan leads yang mudah di-follow up.
+                Peluang lebih terjaga, follow-up lebih jelas, dan kerja sales lebih terarah.
               </p>
             </div>
             <div className="grid gap-6 md:grid-cols-3">
               {[
-                { title: "Katalog rapi", desc: "Foto, spesifikasi, status ketersediaan, dan harga OTR.", icon: "☑" },
-                { title: "Leads cepat", desc: "Form ke dashboard + tombol WhatsApp instan untuk follow-up.", icon: "⚡" },
-                { title: "Branding personal", desc: "Bio, foto, testimoni, dan promo agar pelanggan yakin memilih Anda.", icon: "★" }
+                { title: "Stok jelas & siap dijual", desc: "Foto, spesifikasi, dan harga tampil rapi agar calon pembeli cepat paham dan tidak ragu.", icon: "☑" },
+                { title: "Follow-up terkontrol", desc: "Semua lead masuk ke satu dashboard sehingga tidak ada peluang yang terlewat.", icon: "⚡" },
+                { title: "Sales lebih meyakinkan", desc: "Profil rapi dan informasi jelas membantu calon pembeli lebih yakin untuk lanjut.", icon: "★" }
               ].map((item, idx) => (
                 <motion.div
                   key={item.title}
@@ -744,10 +744,10 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                 Paket berlangganan
             </p>
             <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">
-                Pilih paket sesuai kebutuhan penjualan Anda.
+                Pilih paket sesuai kebutuhan closing Anda
             </h2>
             <p className="text-sm text-[var(--m360-cool-grey)] max-w-2xl mx-auto">
-                Semua paket sudah termasuk profil sales, katalog mobil, promo, dan leads WhatsApp.
+                Semua paket membantu mengumpulkan lead dan mengatur follow-up agar peluang tetap terjaga.
             </p>
             <button
               type="button"
@@ -863,26 +863,26 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
               className="space-y-4"
             >
               <p className="text-sm uppercase tracking-wide text-white/80">Daftar sales</p>
-              <h3 className="text-2xl font-bold">Mulai profil Anda, pembayaran menyusul.</h3>
+              <h3 className="text-2xl font-bold">Mulai profil sales Anda, aktifkan saat siap closing.</h3>
               <p className="text-sm text-white/85">
                 Isi data singkat, pilih paket. Akun akan aktif setelah pembayaran dikonfirmasi admin.
               </p>
               <div className="grid gap-3 text-sm text-white/85 sm:grid-cols-2">
                 <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-white">5K+ Leads/bln</p>
-                  <p>Saluran masuk siap follow-up.</p>
+                  <p className="font-semibold text-white">Lead terpusat</p>
+                  <p>Semua minat pembeli masuk ke satu dashboard.</p>
                 </div>
                 <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-white">Katalog premium</p>
-                  <p>Tampilan rapi untuk stok Anda.</p>
+                  <p className="font-semibold text-white">Katalog rapi</p>
+                  <p>Stok mobil jelas, mudah dilihat calon pembeli.</p>
                 </div>
                 <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-white">Promo & Testimoni</p>
-                  <p>Bangun kepercayaan cepat.</p>
+                  <p className="font-semibold text-white">Promo & penawaran</p>
+                  <p>Dorong minat beli dengan promo yang tepat.</p>
                 </div>
                 <div className="rounded-xl border border-white/20 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-white">Support cepat</p>
-                  <p>Tim kami bantu setup awal.</p>
+                  <p className="font-semibold text-white">Support awal</p>
+                  <p>Tim kami bantu Anda mulai dengan cepat.</p>
                 </div>
               </div>
             </motion.div>

@@ -6926,12 +6926,7 @@ DELIVERABLE
 ### [x] P3.3.54.2 - IMPROVEMENT SALES PAGE
 - add whatsapp floating button in detail car, like sales page (no touch anything else)
 
-### P4 â€” Docs / Ops
-- [ ] Add README (local run, env, prisma migrate, deploy)
-- [ ] Add Operations runbook (incident: â€œlemotâ€, error spikes, DB issues)
-- [ ] Add Architecture overview (routes/modules/data)
-
-### [] P3.3.55 - IMPROVEMENT MAIN PAGE MOBILHUB
+### [X] P3.3.55 - IMPROVEMENT MAIN PAGE MOBILHUB
 Fix the mobile fast-scroll blank white issue on the MAIN PAGE (/) only.
 When user scrolls quickly on phone, sections appear as blank white until a second scroll. Must be fixed.
 Do NOT change any other pages. Keep performance fast.
@@ -6986,6 +6981,233 @@ ACCEPTANCE
 - No changes to other pages.
 - Performance remains fast (still lazy load heavy parts).
 Deliverable: list only files changed related to main page.
+
+### [X] P3.3.56 - IMPROVEMENT MAIN PAGE MOBILHUB
+STRICT PACKAGE CONTENT UPDATE — BULLET LIST ONLY
+
+SCOPE (LOCKED):
+- Update ONLY the package bullet list content (features list).
+- Do NOT modify layout, structure, pricing, CTA buttons, or any other text.
+- Do NOT touch logic, data fetching, caching, API routes, or performance.
+- Do NOT refactor components.
+- Do NOT add new features.
+- Do NOT remove existing features beyond what is explicitly listed below.
+
+TASK:
+Replace the CURRENT package bullet lists with the following FINAL APPROVED content.
+
+========================
+GROWTH — Rp 99.000 / bulan
+========================
+Bullet list (replace exactly):
+
+- 1 profil sales publik aktif
+- Maksimal 10 listing mobil
+- Maksimal 6 foto per mobil
+- Dashboard leads (lihat lead masuk)
+- Bagikan profil sales ke calon pembeli
+
+Notes:
+- Leads are READ-ONLY.
+- Do NOT expose update status, follow-up, filter, export, or promo features in Growth.
+
+========================
+BUSINESS — Rp 199.000 / bulan
+========================
+Bullet list (replace exactly):
+
+- 1 profil sales publik aktif
+- Maksimal 50 listing mobil
+- Maksimal 10 foto per mobil
+- Bisa tambah promo mobil
+- Custom subdomain (namasales.mobilhub.id)
+- Dashboard leads lengkap
+- Update status lead
+- Follow-up lead langsung dari dashboard
+- Filter & sortir leads
+- Export leads
+- Bagikan profil sales ke calon pembeli
+
+========================
+ENTERPRISE — Rp 299.000 / bulan
+========================
+Bullet list (replace exactly):
+
+- 1 profil sales publik aktif
+- Maksimal 300 listing mobil
+- Maksimal 20 foto per mobil
+- Bisa tambah promo mobil
+- Custom subdomain (namasales.mobilhub.id)
+- Dashboard leads lengkap
+- Update status lead
+- Follow-up lead langsung dari dashboard
+- Filter & sortir leads
+- Export leads
+- Bagikan profil sales ke calon pembeli
+
+ABSOLUTE RULES (CRITICAL):
+- DO NOT change any other copy outside the bullet lists.
+- DO NOT change headings, descriptions, prices, badges, or highlights.
+- DO NOT introduce or remove any UI elements.
+- DO NOT change feature availability logic.
+- Performance must remain EXACTLY the same.
+
+ACCEPTANCE CRITERIA:
+- Only the bullet list text for each package is updated.
+- No visual or behavioral regression.
+- No performance impact.
+- All other parts of the page remain identical.
+
+DELIVERABLE:
+- List the file(s) where bullet list text was updated.
+- Confirm no other changes were made.
+
+### [x] P3.3.57 - IMPROVEMENT MAIN PAGE MOBILHUB
+CRITICAL FIX — PRICING BULLET LIST MUST MATCH FINAL SPEC
+
+PROBLEM:
+Old and deprecated feature bullets are still visible in pricing cards.
+This is NOT acceptable.
+
+SCOPE (LOCKED & STRICT):
+- ONLY modify the pricing package bullet lists.
+- REMOVE all deprecated bullets.
+- REPLACE bullet lists entirely.
+- Do NOT append.
+- Do NOT modify layout, pricing, CTA, badges, or styling.
+- Do NOT touch logic, API, caching, or performance.
+- Do NOT introduce any new feature text beyond what is explicitly listed.
+
+TASK:
+1. Find ALL sources of pricing package bullet lists (desktop + mobile).
+2. Remove ALL existing bullet items for Growth, Business, and Enterprise.
+3. Replace them EXACTLY with the following content.
+4. Ensure NO other bullet text remains visible.
+
+========================
+GROWTH — Rp 99.000 / bulan
+========================
+FINAL bullet list (ONLY these):
+
+- 1 profil sales publik aktif
+- Maksimal 10 listing mobil
+- Maksimal 6 foto per mobil
+- Dashboard leads (lihat lead masuk)
+- Bagikan profil sales ke calon pembeli
+
+EXPLICITLY REMOVE from Growth:
+- Update status lead
+- Follow-up lead
+- Filter & sortir leads
+- Promo katalog
+- Custom subdomain
+- Any mention of WhatsApp management
+
+========================
+BUSINESS — Rp 199.000 / bulan
+========================
+FINAL bullet list (ONLY these):
+
+- 1 profil sales publik aktif
+- Maksimal 50 listing mobil
+- Maksimal 10 foto per mobil
+- Bisa tambah promo mobil
+- Custom subdomain (namasales.mobilhub.id)
+- Dashboard leads lengkap
+- Update status lead
+- Follow-up lead langsung dari dashboard
+- Filter & sortir leads
+- Export leads
+- Bagikan profil sales ke calon pembeli
+
+EXPLICITLY REMOVE:
+- Prioritas tampilan katalog
+- Any activity history wording
+- Any automation wording
+
+========================
+ENTERPRISE — Rp 299.000 / bulan
+========================
+FINAL bullet list (ONLY these):
+
+- 1 profil sales publik aktif
+- Maksimal 300 listing mobil
+- Maksimal 20 foto per mobil
+- Bisa tambah promo mobil
+- Custom subdomain (namasalesales.mobilhub.id)
+- Dashboard leads lengkap
+- Update status lead
+- Follow-up lead langsung dari dashboard
+- Filter & sortir leads
+- Export leads
+- Bagikan profil sales ke calon pembeli
+
+FINAL VALIDATION (MANDATORY):
+- Compare rendered UI with this specification.
+- If ANY extra bullet appears, remove it.
+- Output list of files modified.
+- Confirm no other text or logic was changed.
+
+### [] P3.3.58 - IMPROVEMENT MAIN PAGE MOBILHUB
+STRICT HERO STRUCTURE & COPY FIX — MAIN PAGE MOBILHUB ONLY (/)
+
+GOAL:
+Adjust the HERO text hierarchy so the approved subheadline appears directly under the main headline, with correct visual emphasis.
+
+FINAL APPROVED COPY (DO NOT MODIFY TEXT):
+
+Headline (H1):
+"Closing Lebih Banyak"
+
+Subheadline (H2 / Strong):
+"Karena peluang terjaga dan follow-up leads terkontrol"
+
+Body text (unchanged, exact text):
+"Semua lead terkumpul rapi dalam satu dashboard. Follow-up jelas dan terarah. Kamu fokus ngejar closing, bukan kehilangan peluang."
+
+TASK DETAILS:
+1. Move the sentence:
+   "Karena peluang terjaga dan follow-up leads terkontrol"
+   so it appears IMMEDIATELY below "Closing Lebih Banyak".
+
+2. Style rules for the subheadline:
+   - Font size smaller than the main headline.
+   - Still bold / strong emphasis.
+   - Same font family as the hero.
+   - No color change.
+
+3. Keep the body paragraph exactly as-is and positioned below the subheadline.
+
+ABSOLUTE RULES (CRITICAL):
+- DO NOT change layout structure outside the hero text hierarchy.
+- DO NOT change spacing system except what is strictly required to insert the subheadline.
+- DO NOT change font family, colors, gradients, background, buttons, or CTAs.
+- DO NOT change CTA text, links, or behavior.
+- DO NOT add animations, transitions, or JS.
+- DO NOT change data fetching, caching, or rendering logic.
+- DO NOT touch any other section or page.
+- Performance must remain IDENTICAL (no new re-renders, no new components).
+
+SCOPE LOCK:
+- Main page (/) ONLY.
+- Hero section text hierarchy ONLY.
+
+ACCEPTANCE CRITERIA:
+- "Closing Lebih Banyak" remains the largest text.
+- The subheadline appears directly below it, smaller but bold.
+- Body text remains unchanged.
+- The only visible change is text hierarchy & copy placement.
+- Page load speed remains the same.
+
+DELIVERABLE:
+- Confirm which hero file/component was edited.
+- Confirm no other UI or logic was modified.
+
+
+### P4 â€” Docs / Ops
+- [ ] Add README (local run, env, prisma migrate, deploy)
+- [ ] Add Operations runbook (incident: â€œlemotâ€, error spikes, DB issues)
+- [ ] Add Architecture overview (routes/modules/data)
 
 ---
 

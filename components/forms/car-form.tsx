@@ -14,8 +14,9 @@ import { useCsrfToken } from "../lib/use-csrf-token";
 import { Powertrain, VehicleCondition } from "@prisma/client";
 import { normalizePowertrain, normalizeVehicleCondition } from "../../lib/car-enums";
 import { useToast } from "../ui/toast";
-import { invalidateDashboardCache } from "../dashboard/data-cache";
+import { invalidateDashboardCache, useCachedJson } from "../dashboard/data-cache";
 import { formatDateTimeLocalInTimeZone, parseDateTimeLocalInTimeZone } from "../../lib/timezone";
+import { buildUpgradeWhatsAppUrl, getUpgradeCtaLabel } from "../../lib/upgrade-whatsapp";
 
 type CarImageItem = {
   id?: number;
@@ -62,6 +63,9 @@ type Props = {
   method?: "POST" | "PATCH";
   plan?: string;
 };
+
+type StatsResponse = { sales: { id: number; slug: string } | null };
+type SalesResponse = { id: number; name: string; slug: string };
 
 function digitsOnly(value: string) {
   return value.replace(/[^\d]/g, "");
@@ -219,6 +223,20 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
   const maxImages = getMaxCarImagesForPlan(plan as string | null | undefined);
   const planId = plan === "business" || plan === "enterprise" ? plan : "growth";
   const canUsePromos = planId !== "growth";
+
+  const { data: stats } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000, enabled: !canUsePromos });
+  const salesId = stats?.sales?.id ?? null;
+  const upgradeLabel = getUpgradeCtaLabel(planId);
+  const { data: sales } = useCachedJson<SalesResponse>(
+    typeof salesId === "number" && salesId > 0 ? `dash:sales:${salesId}` : "dash:sales:none",
+    typeof salesId === "number" && salesId > 0 ? `/api/sales/${salesId}` : "/api/sales/0",
+    { staleTimeMs: 60_000, enabled: !canUsePromos && !!upgradeLabel && typeof salesId === "number" && salesId > 0 }
+  );
+  const upgradeUrl = buildUpgradeWhatsAppUrl({
+    effectivePlan: planId,
+    salesName: sales?.name,
+    salesSlug: sales?.slug ?? stats?.sales?.slug
+  });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -388,7 +406,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-slate-900">Promo (Opsional)</p>
-            <p className="mt-1 text-xs text-slate-600">Promo menampilkan badge + harga promo (Business+) dan countdown (Enterprise).</p>
+            <p className="mt-1 text-xs text-slate-600">menampilkan badge + harga promo dihalaman</p>
           </div>
           {canUsePromos ? (
             <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -401,7 +419,14 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
               Aktifkan
             </label>
           ) : (
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Business+</span>
+            <div className="flex flex-col items-end gap-1">
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Business+</span>
+              {upgradeUrl && upgradeLabel ? (
+                <a href={upgradeUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                  {upgradeLabel}
+                </a>
+              ) : null}
+            </div>
           )}
         </div>
 

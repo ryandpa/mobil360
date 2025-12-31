@@ -9,6 +9,7 @@ import { formatDate } from "../../../../../lib/utils";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { SkeletonTable } from "../../../../../components/ui/skeletons";
 import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
+import { buildUpgradeWhatsAppUrl, getUpgradeCtaLabel } from "../../../../../lib/upgrade-whatsapp";
 
 const DeleteButton = dynamic(() => import("../../../../../components/forms/delete-button"), {
   ssr: false,
@@ -22,7 +23,8 @@ type PromoRow = {
   validUntil: string | null;
 };
 
-type StatsResponse = { plan: { canUsePromos: boolean } | null };
+type StatsResponse = { sales: { id: number; slug: string } | null; plan: { canUsePromos: boolean; effectivePlan: string } | null };
+type SalesResponse = { id: number; name: string; slug: string };
 
 export default function PromosPageClient() {
   const { data: promos, error: promosError, isLoading: promosLoading, refetch: refetchPromos } =
@@ -30,6 +32,18 @@ export default function PromosPageClient() {
   const { data: stats } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
   const promosLocked = stats?.plan ? !stats.plan.canUsePromos : false;
+  const upgradeLabel = getUpgradeCtaLabel(stats?.plan?.effectivePlan);
+  const salesId = stats?.sales?.id ?? null;
+  const { data: sales } = useCachedJson<SalesResponse>(
+    typeof salesId === "number" && salesId > 0 ? `dash:sales:${salesId}` : "dash:sales:none",
+    typeof salesId === "number" && salesId > 0 ? `/api/sales/${salesId}` : "/api/sales/0",
+    { staleTimeMs: 60_000, enabled: promosLocked && !!upgradeLabel && typeof salesId === "number" && salesId > 0 }
+  );
+  const upgradeUrl = buildUpgradeWhatsAppUrl({
+    effectivePlan: stats?.plan?.effectivePlan,
+    salesName: sales?.name,
+    salesSlug: sales?.slug ?? stats?.sales?.slug
+  });
 
   return (
     <div className="space-y-4">
@@ -46,7 +60,16 @@ export default function PromosPageClient() {
           ) : (
             <div className="h-10 w-28 rounded-xl bg-slate-100" aria-hidden="true" />
           )}
-          {promos && promosLocked && <p className="text-xs text-red-600">Fitur promo terkunci di paket Anda.</p>}
+          {promos && promosLocked && (
+            <div className="flex flex-col items-start gap-2 sm:items-end">
+              <p className="text-xs text-red-600">Fitur promo terkunci di paket Anda.</p>
+              {upgradeUrl && upgradeLabel ? (
+                <LinkButton href={upgradeUrl} target="_blank" rel="noreferrer" variant="primary">
+                  {upgradeLabel}
+                </LinkButton>
+              ) : null}
+            </div>
+          )}
         </div>
       </div>
 

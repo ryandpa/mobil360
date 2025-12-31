@@ -10,6 +10,7 @@ import { PLAN_CONFIGS } from "../../../../lib/planConfig";
 import { invalidateDashboardCache, setDashboardCache, useCachedJson } from "../../../../components/dashboard/data-cache";
 import { EditErrorState } from "../../../../components/dashboard/edit-resource";
 import { useEffect } from "react";
+import { buildUpgradeWhatsAppUrl, getUpgradeCtaLabel } from "../../../../lib/upgrade-whatsapp";
 
 const ICON_CLASS = "h-5 w-5";
 
@@ -81,6 +82,8 @@ type StatsResponse = {
   leads: Array<{ id: number; name: string; phone: string; carInterest: string | null; message: string | null; createdAt: string }>;
 };
 
+type SalesResponse = { id: number; name: string; slug: string };
+
 function DashboardHomeSkeleton() {
   return (
     <div className="space-y-6">
@@ -140,12 +143,24 @@ type DashboardInitialOverviewResponse = {
 
 function DashboardPageClientLegacy() {
   const { data, error, isLoading, refetch } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
+  const salesId = data?.sales?.id ?? null;
+  const upgradeLabel = getUpgradeCtaLabel(data?.plan?.effectivePlan);
+  const { data: salesDetail } = useCachedJson<SalesResponse>(
+    typeof salesId === "number" && salesId > 0 ? `dash:sales:${salesId}` : "dash:sales:none",
+    typeof salesId === "number" && salesId > 0 ? `/api/sales/${salesId}` : "/api/sales/0",
+    { staleTimeMs: 60_000, enabled: !!upgradeLabel && typeof salesId === "number" && salesId > 0 }
+  );
 
   if (isLoading) return <DashboardHomeSkeleton />;
   if (error) return <EditErrorState title="Gagal memuat ringkasan" error={error} onRetry={refetch} />;
   if (!data) return <EditErrorState title="Gagal memuat ringkasan" error={"Data tidak tersedia."} onRetry={refetch} />;
 
   const { counts, sales, plan, leads } = data;
+  const upgradeUrl = buildUpgradeWhatsAppUrl({
+    effectivePlan: plan?.effectivePlan,
+    salesName: salesDetail?.name,
+    salesSlug: salesDetail?.slug ?? sales?.slug
+  });
 
   return (
     <div className="space-y-6">
@@ -172,6 +187,11 @@ function DashboardPageClientLegacy() {
               <p className="text-sm text-slate-600">
                 Berlaku sampai: {sales.planExpiresAt ? formatDateTime(sales.planExpiresAt) : "Tanpa batas"}
               </p>
+              {upgradeUrl && upgradeLabel ? (
+                <a href={upgradeUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm font-semibold text-blue-600 hover:text-blue-700">
+                  {upgradeLabel}
+                </a>
+              ) : null}
               {plan.isExpired && (
                 <p className="text-sm text-red-600">Paket kedaluwarsa, fitur dibatasi ke Growth sampai diperpanjang.</p>
               )}
@@ -232,6 +252,13 @@ export default function DashboardPageClient() {
     "/api/dashboard/initial?page=overview",
     { staleTimeMs: 300_000 }
   );
+  const salesId = data?.data?.stats?.sales?.id ?? null;
+  const upgradeLabel = getUpgradeCtaLabel(data?.data?.stats?.plan?.effectivePlan);
+  const { data: salesDetail } = useCachedJson<SalesResponse>(
+    typeof salesId === "number" && salesId > 0 ? `dash:sales:${salesId}` : "dash:sales:none",
+    typeof salesId === "number" && salesId > 0 ? `/api/sales/${salesId}` : "/api/sales/0",
+    { staleTimeMs: 60_000, enabled: !!upgradeLabel && typeof salesId === "number" && salesId > 0 }
+  );
 
   useEffect(() => {
     if (!data?.ok) return;
@@ -245,6 +272,11 @@ export default function DashboardPageClient() {
   if (!data.data?.stats) return <EditErrorState title="Gagal memuat ringkasan" error={"Data tidak tersedia."} onRetry={refetch} />;
 
   const { counts, sales, plan, leads } = data.data.stats;
+  const upgradeUrl = buildUpgradeWhatsAppUrl({
+    effectivePlan: plan?.effectivePlan,
+    salesName: salesDetail?.name,
+    salesSlug: salesDetail?.slug ?? sales?.slug
+  });
 
   return (
     <div className="space-y-6">
@@ -271,6 +303,11 @@ export default function DashboardPageClient() {
               <p className="text-sm text-slate-600">
                 Berlaku sampai: {sales.planExpiresAt ? formatDateTime(sales.planExpiresAt) : "Tanpa batas"}
               </p>
+              {upgradeUrl && upgradeLabel ? (
+                <a href={upgradeUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm font-semibold text-blue-600 hover:text-blue-700">
+                  {upgradeLabel}
+                </a>
+              ) : null}
               {plan.isExpired && (
                 <p className="text-sm text-red-600">Paket kedaluwarsa, fitur dibatasi ke Growth sampai diperpanjang.</p>
               )}
