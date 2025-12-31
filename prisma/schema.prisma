@@ -145,7 +145,7 @@ model Lead {
 
 enum NotificationType {
   LEAD_NEW
-  WA_CLICK
+  WA_CLICK_NEW
 }
 
 model Notification {
