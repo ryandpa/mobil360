@@ -30,6 +30,12 @@ export async function createWaClickNotification(params: { salesId: number; waCli
   });
   if (!user) return null;
 
+  const existingUnread = await prisma.notification.findFirst({
+    where: { userId: user.id, type: "WA_CLICK", waClickId: params.waClickId, readAt: null },
+    select: { id: true, createdAt: true }
+  });
+  if (existingUnread) return existingUnread;
+
   return prisma.notification.create({
     data: {
       userId: user.id,

@@ -104,9 +104,7 @@ export async function POST(req: Request) {
     const first = row[0];
     if (!first) return api.json({ error: "Server error" }, { status: 500 });
 
-    if (first.click_count === 1) {
-      void createWaClickNotification({ salesId: salesIdNum, waClickId: first.id }).catch(() => null);
-    }
+    void createWaClickNotification({ salesId: salesIdNum, waClickId: first.id }).catch(() => null);
 
     const res = api.json(
       {

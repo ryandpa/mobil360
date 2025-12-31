@@ -5941,7 +5941,7 @@ Notes:
       - Only notification-related files changed.
       - Provide a short list of changed files at the end (as a code comment).
 
-### [] P3.3.37 - You are Codex. EMERGENCY FIX: Undo the wrong change that added a new "Klik terbaru" section and made dashboard slow. Then implement the correct behavior using ONLY existing Leads and WhatsApp Clicks data. Do NOT add any new dashboard section/page widgets. Do NOT touch public Sales Page.
+### [x] P3.3.37 - You are Codex. EMERGENCY FIX: Undo the wrong change that added a new "Klik terbaru" section and made dashboard slow. Then implement the correct behavior using ONLY existing Leads and WhatsApp Clicks data. Do NOT add any new dashboard section/page widgets. Do NOT touch public Sales Page.
 
       ABSOLUTE REQUIREMENTS
       - Remove the newly added "Klik terbaru" section completely (UI + component + route + API + DB queries) so dashboard returns to previous fast state.
@@ -6040,6 +6040,52 @@ Notes:
       - Provide list of files removed/changed.
       - Confirm no other dashboard sections were modified.
       - Confirm Sales Page untouched.
+
+### [] P3.3.38 - STRICT FIX: Add missing WA_CLICK notifications. Do not change anything else.
+
+      FACTS:
+      - Notification table exists and works for LEAD_NEW.
+      - whatsapp_click table exists, id is TEXT.
+      - Currently NO Notification rows are created for WA clicks.
+      - Bell notification logic already reads from Notification table.
+
+      GOAL:
+      Whenever a new whatsapp_click is created, create ONE corresponding Notification row.
+      No UI changes. No new sections. No performance regression.
+
+      SCOPE LOCK:
+      - Allowed to modify ONLY the code path that handles whatsapp_click creation.
+      - Allowed to insert into Notification table.
+      - Do NOT touch dashboard UI, sales page, or other features.
+
+      IMPLEMENTATION:
+      1) Locate where whatsapp_click rows are created (API / server action / backend handler).
+      2) After successful whatsapp_click insert:
+        - Find the related sales userId.
+        - Insert into Notification:
+          {
+            userId,
+            type: 'WA_CLICK_NEW',
+            waClickId: whatsapp_click.id (TEXT),
+            createdAt: now(),
+            readAt: null
+          }
+      3) Ensure this insert is:
+        - Fire-and-forget OR inside same transaction (preferred).
+        - Very lightweight (single insert).
+      4) Do NOT add any joins or extra queries in notification listing.
+      5) Do NOT add any new UI or dashboard section.
+
+      VERIFY:
+      - Trigger a new WA click.
+      - One new Notification row with type=WA_CLICK_NEW appears.
+      - Bell unread count increases.
+      - Clicking notification navigates to existing whatsapp-clicks page and highlights row.
+
+      DELIVERABLE:
+      - Only whatsapp_click creation code touched.
+      - Only Notification insert added.
+      - Performance unchanged.
 
 
 ### P4 â€” Docs / Ops
