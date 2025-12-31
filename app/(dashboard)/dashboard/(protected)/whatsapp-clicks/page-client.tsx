@@ -6,7 +6,7 @@ import Skeleton from "../../../../../components/ui/skeleton";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 import { formatDateTime } from "../../../../../lib/utils";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 type WaStatsResponse = {
@@ -28,30 +28,12 @@ function carTitle(car: CarLite) {
   return `${car.brand} ${car.model} ${car.year}`;
 }
 
-function toDomIdPart(value: string) {
-  return encodeURIComponent(value).replace(/%/g, "_");
-}
-
-function waGroupKey(entrypoint: string, carId: string | null) {
-  return `${entrypoint}::${carId ?? "null"}`;
-}
-
-function waGroupDomId(entrypoint: string, carId: string | null) {
-  return `wa-group-${toDomIdPart(entrypoint)}-${toDomIdPart(carId ?? "null")}`;
-}
-
 export default function WhatsAppClicksPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const searchParamsString = searchParams.toString();
 
   const waEntrypoint = searchParams.get("waEntrypoint") || "all";
   const waCarId = searchParams.get("waCarId") || "all";
-
-  const highlightEntrypoint = searchParams.get("hlEntry");
-  const highlightCarIdRaw = searchParams.get("hlCarId");
-  const highlightCarId = highlightCarIdRaw === "null" || highlightCarIdRaw === "" ? null : highlightCarIdRaw;
-  const highlightKey = highlightEntrypoint ? waGroupKey(highlightEntrypoint, highlightCarId) : null;
 
   const [entrypointDraft, setEntrypointDraft] = useState(waEntrypoint);
   const [carDraft, setCarDraft] = useState(waCarId);
@@ -71,39 +53,6 @@ export default function WhatsAppClicksPageClient() {
   const { data: waStats, error, isLoading, refetch } = useCachedJson<WaStatsResponse>(waKey, waUrl, { staleTimeMs: 120_000 });
 
   const carById = useMemo(() => new Map((waStats?.cars ?? []).map((c) => [c.id, c])), [waStats?.cars]);
-
-  const [flashKey, setFlashKey] = useState<string | null>(null);
-  const highlightHandledRef = useRef(false);
-
-  useEffect(() => {
-    if (!highlightKey) {
-      highlightHandledRef.current = false;
-      return;
-    }
-    if (highlightHandledRef.current) return;
-    if (isLoading) return;
-    if (!waStats) return;
-
-    highlightHandledRef.current = true;
-
-    const el = highlightEntrypoint ? document.getElementById(waGroupDomId(highlightEntrypoint, highlightCarId)) : null;
-    if (el) {
-      setFlashKey(highlightKey);
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      window.setTimeout(() => setFlashKey(null), 2800);
-    }
-
-    const clear = window.setTimeout(() => {
-      const qs = new URLSearchParams(searchParamsString);
-      qs.delete("hlEntry");
-      qs.delete("hlCarId");
-      router.replace(qs.toString() ? `?${qs.toString()}` : "?", { scroll: false });
-    }, 700);
-
-    return () => {
-      window.clearTimeout(clear);
-    };
-  }, [highlightCarId, highlightEntrypoint, highlightKey, isLoading, router, searchParamsString, waStats]);
 
   return (
     <div className="space-y-4">
@@ -138,8 +87,6 @@ export default function WhatsAppClicksPageClient() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const qs = new URLSearchParams(searchParams.toString());
-                qs.delete("hlEntry");
-                qs.delete("hlCarId");
                 qs.set("waEntrypoint", entrypointDraft || "all");
                 qs.set("waCarId", carDraft || "all");
                 router.replace(`/dashboard/whatsapp-clicks?${qs.toString()}`);
@@ -217,17 +164,9 @@ export default function WhatsAppClicksPageClient() {
                 {waStats.grouped.map((g) => {
                   const parsedCarId = typeof g.carId === "string" ? Number(g.carId) : null;
                   const car = typeof parsedCarId === "number" && Number.isInteger(parsedCarId) ? carById.get(parsedCarId) : null;
-                  const key = waGroupKey(g.entrypoint, g.carId);
-                  const isFlash = flashKey === key;
+                  const key = `${g.entrypoint}::${g.carId ?? "null"}`;
                   return (
-                    <div
-                      key={key}
-                      id={waGroupDomId(g.entrypoint, g.carId)}
-                      className={[
-                        "rounded-2xl border bg-white p-4 transition",
-                        isFlash ? "border-emerald-300 bg-emerald-50" : "border-slate-200"
-                      ].join(" ")}
-                    >
+                    <div key={key} className="rounded-2xl border border-slate-200 bg-white p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-slate-900">{g.entrypoint}</p>
@@ -268,17 +207,9 @@ export default function WhatsAppClicksPageClient() {
                     {waStats.grouped.map((g) => {
                       const parsedCarId = typeof g.carId === "string" ? Number(g.carId) : null;
                       const car = typeof parsedCarId === "number" && Number.isInteger(parsedCarId) ? carById.get(parsedCarId) : null;
-                      const key = waGroupKey(g.entrypoint, g.carId);
-                      const isFlash = flashKey === key;
+                      const key = `${g.entrypoint}::${g.carId ?? "null"}`;
                       return (
-                        <tr
-                          key={key}
-                          id={waGroupDomId(g.entrypoint, g.carId)}
-                          className={[
-                            "border-t border-slate-100",
-                            isFlash ? "bg-emerald-50 ring-1 ring-inset ring-emerald-200" : ""
-                          ].join(" ")}
-                        >
+                        <tr key={key} className="border-t border-slate-100">
                           <td className="px-3 py-2 font-medium text-slate-900">{g.entrypoint}</td>
                           <td className="px-3 py-2 text-slate-700">{car ? carTitle(car) : "-"}</td>
                           <td className="px-3 py-2 text-slate-700">{g.clicks}</td>
@@ -307,4 +238,3 @@ export default function WhatsAppClicksPageClient() {
     </div>
   );
 }
-

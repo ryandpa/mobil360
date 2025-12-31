@@ -3,7 +3,6 @@
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import Button from "../ui/button";
-import NotificationsBell from "../notifications/notifications-bell";
 
 export default function Topbar({ user }: { user?: { email?: string | null; role?: string | null } }) {
   return (
@@ -21,7 +20,6 @@ export default function Topbar({ user }: { user?: { email?: string | null; role?
               <p className="text-xs uppercase tracking-wide text-slate-500">{user.role}</p>
             </div>
           )}
-          <NotificationsBell />
           <Button
             variant="secondary"
             onClick={() => signOut({ callbackUrl: "/dashboard/login" })}

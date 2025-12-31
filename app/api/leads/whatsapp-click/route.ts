@@ -103,19 +103,6 @@ export async function POST(req: Request) {
     const first = row[0];
     if (!first) return api.json({ error: "Server error" }, { status: 500 });
 
-    if (first.click_count === 1) {
-      prisma.user
-        .findUnique({ where: { salesId: salesIdNum }, select: { id: true } })
-        .then((user) => {
-          if (!user) return null;
-          return prisma.notification.create({
-            data: { userId: user.id, type: "WA_CLICK", waClickId: first.id },
-            select: { id: true }
-          });
-        })
-        .catch(() => null);
-    }
-
     const res = api.json(
       {
         ok: true,

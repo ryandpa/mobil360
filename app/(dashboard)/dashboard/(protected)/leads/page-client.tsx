@@ -9,8 +9,6 @@ import ExportDropdown from "../../../../../components/leads/export-dropdown";
 import type { LeadRow } from "../../../../../components/leads/leads-table";
 import { useCachedJson } from "../../../../../components/dashboard/data-cache";
 import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
-import { useCsrfToken } from "../../../../../components/lib/use-csrf-token";
-import { invalidateDashboardCache } from "../../../../../components/dashboard/data-cache";
 import { useToast } from "../../../../../components/ui/toast";
 
 const LeadsTable = dynamic(() => import("../../../../../components/leads/leads-table"), {
@@ -36,7 +34,6 @@ export default function LeadsPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
-  const { csrfToken, refresh: refreshCsrf } = useCsrfToken();
 
   const fromQuery = searchParams.get("from");
   const toQuery = searchParams.get("to");
@@ -66,24 +63,6 @@ export default function LeadsPageClient() {
       router.replace(qs.toString() ? `?${qs.toString()}` : "?", { scroll: false });
       return;
     }
-
-    const run = async () => {
-      try {
-        const token = csrfToken || (await refreshCsrf());
-        if (!token) return;
-        await fetch("/api/notifications", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json", "x-csrf-token": token },
-          body: JSON.stringify({ leadId: highlightLeadId, csrfToken: token })
-        });
-      } catch {
-        // ignore
-      } finally {
-        invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list", "dash:leads:unread"]);
-      }
-    };
-
-    void run();
 
     const t = window.setTimeout(() => {
       const qs = new URLSearchParams(searchParams.toString());

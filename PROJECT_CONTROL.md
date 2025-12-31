@@ -6237,7 +6237,7 @@ Notes:
     - List the exact files changed (must be within allowed scope).
     - Confirm no other files were modified.
 
-### [] P3.3.41 - Fix ONLY the errors that happen WHEN clicking a notification (lead/wa click). Keep everything fast. Do NOT change sales page. Do NOT add any new UI sections. Minimal diffs.
+### [X] P3.3.41 - Fix ONLY the errors that happen WHEN clicking a notification (lead/wa click). Keep everything fast. Do NOT change sales page. Do NOT add any new UI sections. Minimal diffs.
 
     Observed:
     Clicking notifications triggers a cascade of 500 errors:
@@ -6297,6 +6297,32 @@ Notes:
     - whatsapp-stats no longer 500 even with waEntrypoint=all&waCarId=all.
     - Notification click remains instant and dashboard stays fast.
     - Only the specified files changed.
+
+### [] P3.3.42 - STRICT ROLLBACK: Remove Bell Notifications (lonceng) feature entirely and everything related to it. Do not touch any other dashboard features. Keep Leads and WhatsApp Click pages/menus exactly as they were before notifications were introduced. Keep performance fast.
+
+      ALLOWED CHANGES ONLY:
+      - Remove bell icon UI and dropdown from dashboard header/navbar
+      - Remove /api/notifications endpoints (all files under app/api/notifications/**)
+      - Remove any notification helpers (lib/notifications.ts etc) and their imports/usages
+      - Remove any code added to create Notification rows when a Lead/WhatsAppClick is created
+      - Remove any click-to-highlight logic that depends on bell notifications (only if it was introduced for bell; revert to previous behavior)
+      - Remove any notification-related query params handling (focus/hlEntry/hlCarId) if it was introduced solely for bell
+
+      FORBIDDEN:
+      - Do NOT change Leads page logic/data fetching/UI
+      - Do NOT change WhatsApp Click page logic/data fetching/UI (except removing bell-introduced highlight hooks)
+      - Do NOT change cars/mobil pages or dashboard stats
+      - Do NOT touch public Sales Page
+      - Do NOT add any new section/widgets/pages
+      - Do NOT modify caching/performance code outside notifications
+
+      ACCEPTANCE:
+      - No bell icon, no dropdown, no notif requests.
+      - No network calls to /api/notifications or unread-count.
+      - Leads & WhatsApp Click menus remain and work normally.
+      - Dashboard remains fast or faster.
+      - Build passes.
+      - Provide list of changed/deleted files only related to notifications.
 
 
 ### P4 â€” Docs / Ops
