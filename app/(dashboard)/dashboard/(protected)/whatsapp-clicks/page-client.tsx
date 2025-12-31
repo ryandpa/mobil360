@@ -7,7 +7,7 @@ import { useCachedJson, invalidateDashboardCache } from "../../../../../componen
 import { useCsrfToken } from "../../../../../components/lib/use-csrf-token";
 import { EditErrorState } from "../../../../../components/dashboard/edit-resource";
 import { formatDateTime } from "../../../../../lib/utils";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 type WaStatsResponse = {
@@ -28,6 +28,19 @@ type CarLite = { id: number; brand: string; model: string; year: number };
 function carTitle(car: CarLite) {
   return `${car.brand} ${car.model} ${car.year}`;
 }
+
+type RecentWaClickItem = {
+  id: number;
+  carId: string | null;
+  entrypoint: string;
+  pagePath: string | null;
+  referrer: string | null;
+  clickCount: number;
+  firstClickedAt: string;
+  lastClickedAt: string;
+};
+
+type RecentWaClicksResponse = { items: RecentWaClickItem[]; cars: CarLite[] };
 
 export default function WhatsAppClicksPageClient() {
   const router = useRouter();
@@ -62,6 +75,25 @@ export default function WhatsAppClicksPageClient() {
 
   const carById = useMemo(() => new Map((waStats?.cars ?? []).map((c) => [c.id, c])), [waStats?.cars]);
 
+  const recentUrl = useMemo(() => {
+    const qs = new URLSearchParams({ limit: "120" });
+    if (highlightId) qs.set("highlight", String(highlightId));
+    return `/api/dashboard/whatsapp-clicks?${qs.toString()}`;
+  }, [highlightId]);
+
+  const recentKey = useMemo(() => `dash:wa-clicks:recent:${highlightId ?? 0}`, [highlightId]);
+  const {
+    data: recent,
+    error: recentError,
+    isLoading: recentLoading,
+    refetch: refetchRecent
+  } = useCachedJson<RecentWaClicksResponse>(recentKey, recentUrl, { staleTimeMs: 15_000 });
+
+  const recentCarById = useMemo(() => new Map((recent?.cars ?? []).map((c) => [c.id, c])), [recent?.cars]);
+
+  const [flashId, setFlashId] = useState<number | null>(null);
+  const highlightHandledRef = useRef(false);
+
   useEffect(() => {
     if (!highlightId) return;
 
@@ -81,6 +113,25 @@ export default function WhatsAppClicksPageClient() {
       }
     };
     void run();
+  }, [csrfToken, highlightId, refreshCsrf]);
+
+  useEffect(() => {
+    if (!highlightId) {
+      highlightHandledRef.current = false;
+      return;
+    }
+    if (highlightHandledRef.current) return;
+    if (recentLoading) return;
+    if (!recent && !recentError) return;
+
+    highlightHandledRef.current = true;
+
+    const el = document.getElementById(`wa-click-${highlightId}`);
+    if (el) {
+      setFlashId(highlightId);
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => setFlashId(null), 2800);
+    }
 
     const clear = window.setTimeout(() => {
       const qs = new URLSearchParams(searchParamsString);
@@ -91,7 +142,7 @@ export default function WhatsAppClicksPageClient() {
     return () => {
       window.clearTimeout(clear);
     };
-  }, [csrfToken, highlightId, refreshCsrf, router, searchParamsString]);
+  }, [highlightId, recentLoading, recent, recentError, router, searchParamsString]);
 
   return (
     <div className="space-y-4">
@@ -257,6 +308,135 @@ export default function WhatsAppClicksPageClient() {
                             {g.sample?.referrer ? (
                               <span className="block max-w-[320px] truncate" title={g.sample.referrer}>
                                 {g.sample.referrer}
+                              </span>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      </Card>
+
+      <Card className="overflow-x-auto">
+        <div className="space-y-4 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Klik terbaru</h2>
+              <p className="text-sm text-slate-600">Daftar sesi klik terbaru (untuk notifikasi & highlight).</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => invalidateDashboardCache(["dash:wa-clicks:recent"])}
+              className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200"
+            >
+              Refresh
+            </button>
+          </div>
+
+          {recentLoading ? (
+            <SkeletonTable
+              columns={[
+                { key: "id", widthClass: "w-16" },
+                { key: "entry", widthClass: "w-28" },
+                { key: "car", widthClass: "w-48" },
+                { key: "count", widthClass: "w-16" },
+                { key: "first", widthClass: "w-24" },
+                { key: "last", widthClass: "w-24" },
+                { key: "page", widthClass: "w-36" },
+                { key: "ref", widthClass: "w-40" }
+              ]}
+              rows={6}
+            />
+          ) : recentError ? (
+            <EditErrorState title="Gagal memuat klik terbaru" error={recentError} onRetry={refetchRecent} />
+          ) : !recent ? (
+            <EditErrorState title="Gagal memuat klik terbaru" error={"Data tidak tersedia."} onRetry={refetchRecent} />
+          ) : recent.items.length === 0 ? (
+            <p className="text-sm text-slate-600">Belum ada klik WhatsApp tercatat.</p>
+          ) : (
+            <>
+              <div className="space-y-3 md:hidden">
+                {recent.items.map((it) => {
+                  const carIdNum = it.carId ? Number(it.carId) : null;
+                  const car = typeof carIdNum === "number" && Number.isInteger(carIdNum) ? recentCarById.get(carIdNum) : null;
+                  const isFlash = flashId === it.id;
+                  return (
+                    <div
+                      key={it.id}
+                      id={`wa-click-${it.id}`}
+                      className={[
+                        "rounded-2xl border bg-white p-4 transition",
+                        isFlash ? "border-emerald-300 bg-emerald-50" : "border-slate-200"
+                      ].join(" ")}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">#{it.id} ƒ?› {it.entrypoint}</p>
+                          <p className="mt-0.5 text-xs text-slate-600">{car ? carTitle(car) : it.carId ? `Car ID: ${it.carId}` : "-"}</p>
+                        </div>
+                        <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-800">{it.clickCount}x</span>
+                      </div>
+                      <div className="mt-3 grid gap-1 text-[11px] text-slate-600">
+                        <div>First: {formatDateTime(it.firstClickedAt)}</div>
+                        <div>Last: {formatDateTime(it.lastClickedAt)}</div>
+                        <div className="truncate" title={it.pagePath ?? ""}>
+                          Page: {it.pagePath || "-"}
+                        </div>
+                        <div className="truncate" title={it.referrer ?? ""}>
+                          Ref: {it.referrer || "-"}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="min-w-[980px] w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-slate-600">
+                      <th className="px-3 py-2">ID</th>
+                      <th className="px-3 py-2">Entrypoint</th>
+                      <th className="px-3 py-2">Unit</th>
+                      <th className="px-3 py-2">Clicks</th>
+                      <th className="px-3 py-2">First</th>
+                      <th className="px-3 py-2">Last</th>
+                      <th className="px-3 py-2">Page</th>
+                      <th className="px-3 py-2">Referrer</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recent.items.map((it) => {
+                      const carIdNum = it.carId ? Number(it.carId) : null;
+                      const car = typeof carIdNum === "number" && Number.isInteger(carIdNum) ? recentCarById.get(carIdNum) : null;
+                      const isFlash = flashId === it.id;
+                      return (
+                        <tr
+                          key={it.id}
+                          id={`wa-click-${it.id}`}
+                          className={[
+                            "border-t border-slate-100",
+                            isFlash ? "bg-emerald-50 ring-1 ring-inset ring-emerald-200" : ""
+                          ].join(" ")}
+                        >
+                          <td className="px-3 py-2 font-semibold text-slate-900">#{it.id}</td>
+                          <td className="px-3 py-2 font-medium text-slate-900">{it.entrypoint}</td>
+                          <td className="px-3 py-2 text-slate-700">{car ? carTitle(car) : it.carId ? `Car ID: ${it.carId}` : "-"}</td>
+                          <td className="px-3 py-2 text-slate-700">{it.clickCount}</td>
+                          <td className="px-3 py-2 text-slate-700">{formatDateTime(it.firstClickedAt)}</td>
+                          <td className="px-3 py-2 text-slate-700">{formatDateTime(it.lastClickedAt)}</td>
+                          <td className="px-3 py-2 text-slate-700">{it.pagePath || "-"}</td>
+                          <td className="px-3 py-2 text-slate-700">
+                            {it.referrer ? (
+                              <span className="block max-w-[320px] truncate" title={it.referrer}>
+                                {it.referrer}
                               </span>
                             ) : (
                               "-"

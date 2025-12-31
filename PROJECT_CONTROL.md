@@ -5739,6 +5739,124 @@ Notes:
     - Provide a minimal diff touching ONLY promo-related files/lines.
     - Confirm no other behavior changed.
 
+### [] P3.3.35 - Implement dashboard notifications for new Lead and WhatsApp Click with unread badge count, click-to-navigate, and row highlight. 
+
+      MUST NOT slow down dashboard (already fast). DO NOT refactor unrelated code. Keep existing performance and caching.
+
+      CURRENT STATE / ISSUE
+      - Bell dropdown shows "Gagal memuat notifikasi".
+      - Desired behavior:
+        1) Bell icon shows red badge with unread count (e.g. 2).
+        2) Dropdown lists unread notifications (Lead or WA Click).
+        3) Clicking one notification:
+          - immediately decreases badge count (optimistic) e.g. 2 -> 1
+          - navigates to the correct menu/section (Leads or WA Click)
+          - auto-scrolls to the specific row and highlights it so user knows which one is new
+        4) If user marks all as read, badge becomes 0.
+      - Must not introduce lag, global refetch, or heavy queries.
+
+      HARD REQUIREMENTS
+      - No global revalidatePath("/") or router.refresh() for the whole dashboard.
+      - Avoid heavy queries. Use count queries with indexes.
+      - Use optimistic UI updates: badge decrements instantly.
+      - Navigation must be instant. Only fetch minimal data needed.
+      - Must gracefully handle errors (no "Gagal memuat notifikasi" without retry path).
+      - Only touch notification-related files + target pages (Leads/WA Click) for focus/highlight. Do not change other menus.
+
+      DATA MODEL ASSUMPTION
+      We already have Notification[] on User model. Use it.
+      Notification must minimally contain:
+      - id
+      - userId
+      - type (LEAD | WA_CLICK)
+      - entityId (leadId or waClickId)
+      - isRead boolean
+      - createdAt
+      - title/message (optional)
+      If missing fields, add only what’s necessary via Prisma migration (minimal).
+
+      TASKS
+
+      1) Fix "Gagal memuat notifikasi"
+      - Locate notification fetch endpoint used by bell dropdown.
+      - Ensure it returns properly and handles auth.
+      - Add server-side try/catch; return { ok:false, error } instead of throwing.
+      - Ensure frontend handles ok=false by showing retry.
+
+      2) Add super-light unread count endpoint (FAST)
+      - Create GET /api/dashboard/notifications/unread-count
+      - Returns: { ok:true, data:{ unreadCount:number } }
+      - Query MUST be a single prisma.notification.count({ where:{ userId, isRead:false } })
+      - Add DB index if missing:
+        - Notification: @@index([userId, isRead, createdAt]) or at least @@index([userId, isRead])
+      - Add short TTL cache (optional) 5–15s max OR rely on client staleTime. Keep correct.
+
+      3) Bell badge UI
+      - On dashboard layout mount, fetch unread-count once and set badge.
+      - Polling strategy (must not be heavy):
+        - Either: poll unread-count every 20–30 seconds
+        - Or: refetch on window focus ONLY for this count
+      - Do NOT refetch heavy dropdown list unless user opens dropdown.
+
+      4) Dropdown list endpoint (paged, fast)
+      - GET /api/dashboard/notifications?limit=20&cursor=...
+      - Returns unread first; small payload.
+      - Query must be indexed: where { userId } orderBy createdAt desc, select minimal fields.
+      - No joins unless needed.
+
+      5) Clicking a notification (core behavior)
+      - On click:
+        A) Optimistic UI:
+          - Immediately mark notification as read in local state
+          - Decrement unreadCount immediately (min 0)
+        B) Server mutation:
+          - POST /api/dashboard/notifications/mark-read { notificationId }
+          - Updates isRead=true where userId matches
+          - Returns ok
+        C) Navigate:
+          - If type=LEAD: router.push(`/dashboard/leads?focus=<entityId>&notif=<notificationId>`)
+          - If type=WA_CLICK: router.push(`/dashboard/whatsapp-click?focus=<entityId>&notif=<notificationId>`)
+      - DO NOT trigger any global cache invalidation.
+      - If server call fails, revert optimistic state and show toast.
+
+      6) "Mark all as read"
+      - Add POST /api/dashboard/notifications/mark-all-read
+      - Updates all unread notifications for userId to isRead=true
+      - Optimistic set unreadCount=0 and clear unread list.
+
+      7) Leads page and WA Click page: focus + highlight without heavy refetch
+      - On those pages, implement:
+        - Read query param focus=<id>
+        - When the table data is already in memory (or after current page loads), find the row with that id:
+          - scrollIntoView({ behavior:"smooth", block:"center" })
+          - add highlight class (e.g. ring/ bg) for 2–3 seconds then fade
+        - If the row is not on the current page due to pagination:
+          - minimal approach: fetch that single entity by id with a tiny endpoint (GET /api/dashboard/leads/<id> or /wa-click/<id>) and then:
+            - either show a "Focused item" pinned mini-row at top OR
+            - jump pagination to the page containing it if your API supports it
+        - MUST NOT refetch the whole list just for focus.
+      - Ensure the highlight is purely client-side and cheap.
+
+      8) Create notifications on new Lead / WA Click (if not already)
+      - When new lead is created or new WA click recorded:
+        - Create Notification row for the relevant user (sales user)
+        - type and entityId set accordingly
+      - This must be done in the existing creation flow only; minimal addition.
+
+      9) Performance guardrails
+      - Any notification query must be select-minimal.
+      - No extra queries on every route change.
+      - No blocking SSR.
+      - Use React Query/SWR staleTime to avoid repeated calls.
+      - Ensure PrismaClient singleton remains intact.
+
+      DELIVERABLES
+      - Bell shows unread badge number (red) reliably.
+      - Dropdown loads fast, no "Gagal memuat notifikasi" except transient with retry.
+      - Click notification => badge decrements instantly and navigates to correct menu and highlights correct row.
+      - Mark all => unread becomes 0 instantly.
+      - No slowdown to existing fast dashboard navigation; no global refresh/revalidate introduced.
+
 
 ### P4 â€” Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)

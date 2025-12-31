@@ -734,9 +734,6 @@ export default function SalesDealerPage({
                 <p className="truncate text-sm text-slate-600">
                   {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
                 </p>
-                {typeof promoCarsCount === "number" ? (
-                  <p className="mt-0.5 text-xs font-semibold text-emerald-700">Promo Aktif: {promoCarsCount}</p>
-                ) : null}
                 {sales.bio && <p className="mt-1 line-clamp-1 text-sm text-slate-600">{sales.bio}</p>}
               </div>
             </div>
