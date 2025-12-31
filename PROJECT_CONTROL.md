@@ -6128,7 +6128,7 @@ Notes:
       - notifications endpoints work
       - only notification-related code changed
 
-### [] P3.3.41 - FIX BUGS
+### [x] P3.3.41 - FIX BUGS
     You are Codex. STRICT MICRO-PATCH ONLY. DO NOT change ANYTHING except: (1) fix notifications-related 500 errors, (2) add a red bell indicator (badge/dot) that appears when there are unread notifications and disappears after they are read. NO other files, NO refactors, NO new sections/pages/widgets, NO performance regressions, NO changes to public sales page.
 
     ALLOWED SCOPE ONLY
@@ -6236,6 +6236,67 @@ Notes:
     OUTPUT
     - List the exact files changed (must be within allowed scope).
     - Confirm no other files were modified.
+
+### [] P3.3.41 - Fix ONLY the errors that happen WHEN clicking a notification (lead/wa click). Keep everything fast. Do NOT change sales page. Do NOT add any new UI sections. Minimal diffs.
+
+    Observed:
+    Clicking notifications triggers a cascade of 500 errors:
+    - /api/leads/whatsapp-stats?waEntrypoint=all&waCarId=all
+    - /api/cars
+    - /api/sales/2
+    - /api/dashboard/stats
+    This indicates notification click is causing a global refresh/refetch or navigation that re-triggers multiple dashboard requests.
+
+    GOALS
+    A) Clicking a notification must NOT trigger global refetch/refresh.
+    B) Clicking a WA-click notification must NOT call whatsapp-stats with invalid params that crash (handle 'all').
+    C) Marking notification read must be lightweight and never 500.
+
+    SCOPE LIMIT
+    Allowed changes ONLY in:
+    - Bell notification click handler component
+    - /api/notifications endpoints (mark-read only)
+    - /api/leads/whatsapp-stats endpoint parsing (only to handle 'all' without crashing)
+    FORBIDDEN:
+    - Changing other dashboard APIs (/api/cars, /api/dashboard/stats, /api/sales/2)
+    - Any new widgets/sections/pages
+    - router.refresh(), revalidatePath(), global invalidations
+
+    TASKS
+
+    1) Remove global refresh/refetch on notification click
+    - Find the bell dropdown item click handler.
+    - Ensure it does ONLY:
+      a) optimistic UI decrement unread count
+      b) fire PATCH /api/notifications to mark read (do NOT await before navigating)
+      c) navigate via router.push() to existing pages:
+        - Lead -> /dashboard/leads?focus=<leadId>&hl=1
+        - WA click -> /dashboard/whatsapp-clicks?focus=<waClickId>&hl=1
+    - Explicitly remove any calls like:
+      router.refresh(), revalidatePath(), mutate('*'), queryClient.invalidateQueries(global), or any “refresh dashboard stats” after click.
+    - Ensure click does NOT cause full page reload (no window.location, no form submit). Use button with type="button".
+
+    2) Fix whatsapp-stats endpoint to accept 'all' safely (must stop 500)
+    - In /api/leads/whatsapp-stats:
+      - If waEntrypoint === 'all' => do not filter by entrypoint
+      - If waCarId === 'all' => do not filter by carId
+      - Do not parse 'all' as number.
+      - Wrap handler in try/catch and return { ok:false, error } status 200 instead of throwing.
+    - Keep query minimal. No new joins.
+
+    3) Make /api/notifications PATCH never 500
+    - Wrap in try/catch, return { ok:false, error } status 200.
+    - Accept waClickId as string (TEXT). No number validation.
+
+    4) Highlight behavior must NOT fetch global dashboard data
+    - If highlight feature currently triggers extra requests, limit it to client-side scroll/highlight only after existing list loads.
+    - Do NOT add any new fetches besides what's already on the target page.
+
+    ACCEPTANCE
+    - Clicking notification does NOT trigger requests to /api/cars, /api/dashboard/stats, /api/sales/2.
+    - whatsapp-stats no longer 500 even with waEntrypoint=all&waCarId=all.
+    - Notification click remains instant and dashboard stays fast.
+    - Only the specified files changed.
 
 
 ### P4 â€” Docs / Ops

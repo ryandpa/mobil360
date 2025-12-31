@@ -113,7 +113,7 @@ export default function NotificationsBell() {
     return () => es.close();
   }, [open, refetchList, refetchUnread]);
 
-  const markOneRead = async (id: number) => {
+  const markOneRead = async (id: number, prevUnreadCount: number) => {
     try {
       const token = csrfToken || (await refresh());
       if (!token) return;
@@ -126,10 +126,11 @@ export default function NotificationsBell() {
       if (!(json && json.ok === true)) throw new Error("failed");
     } catch {
       toast.error("Gagal menandai notifikasi");
-      setOptimisticCount(null);
+      setOptimisticCount(prevUnreadCount);
     } finally {
       invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
-      void refetchUnread();
+      await refetchUnread();
+      setOptimisticCount(null);
     }
   };
 
@@ -249,9 +250,9 @@ export default function NotificationsBell() {
                             className="w-full px-4 py-3 text-left hover:bg-slate-50"
                             onClick={() => {
                               setOpen(false);
-                              if (unreadCount > 0 && unread)
-                                setOptimisticCount((c) => (typeof c === "number" ? Math.max(0, c - 1) : c));
-                              void markOneRead(it.id);
+                              const prev = unreadCount;
+                              if (prev > 0 && unread) setOptimisticCount(Math.max(0, prev - 1));
+                              void markOneRead(it.id, prev);
                               router.push(it.url);
                             }}
                           >
