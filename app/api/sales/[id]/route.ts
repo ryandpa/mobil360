@@ -22,18 +22,55 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
+  if (!Number.isInteger(id) || id <= 0) {
+    return api.json({ error: "Not found" }, { status: 404 });
+  }
   const sessionSalesId = session?.user?.salesId ? Number(session.user.salesId) : undefined;
   const isAdmin = session?.user?.role === "admin" || session?.user?.role === "owner";
   if (!session?.user || (!isAdmin && sessionSalesId !== id)) {
     return api.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const sales = await prisma.sales.findUnique({ where: { id } });
-  if (!sales) return api.json({ error: "Not found" }, { status: 404 });
-  return api.json(sales, {
-    status: 200,
-    headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=120" }
-  });
+  try {
+    const sales = await prisma.sales.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        whatsapp: true,
+        city: true,
+        dealership: true,
+        photoUrl: true,
+        slug: true,
+        bio: true,
+        plan: true,
+        planExpiresAt: true,
+        paymentStatus: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+    if (!sales) return api.json({ error: "Not found" }, { status: 404 });
+    return api.json(sales, {
+      status: 200,
+      headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=120" }
+    });
+  } catch (err: any) {
+    if (process.env.DEBUG_API_SALES === "1") {
+      const userId = Number((session as any)?.user?.id);
+      // eslint-disable-next-line no-console
+      console.log("[api] /api/sales/[id] GET error", {
+        userId: Number.isInteger(userId) ? userId : null,
+        salesId: sessionSalesId ?? null,
+        role: session?.user?.role ?? null,
+        id,
+        message: err?.message || "unknown"
+      });
+    }
+    return api.json({ error: "Not found" }, { status: 404 });
+  }
 }
 
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {

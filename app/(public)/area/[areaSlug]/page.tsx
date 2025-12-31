@@ -24,8 +24,43 @@ export default async function AreaPage({ params }: { params: Promise<{ areaSlug:
 
   const salesList = (await prisma.sales.findMany({
     where: { city: { equals: areaName, mode: "insensitive" } },
-    include: {
-      cars: { orderBy: { createdAt: "desc" }, include: { images: { orderBy: { order: "asc" } } } }
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      city: true,
+      photoUrl: true,
+      phone: true,
+      plan: true,
+      planExpiresAt: true,
+      cars: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          brand: true,
+          model: true,
+          year: true,
+          priceOtr: true,
+          promoEnabled: true,
+          promoLabel: true,
+          promoText: true,
+          promoPrice: true,
+          promoStartAt: true,
+          promoEndAt: true,
+          vehicleCondition: true,
+          powertrain: true,
+          mileageKm: true,
+          engineCapacityCc: true,
+          transmission: true,
+          passengerCount: true,
+          color: true,
+          description: true,
+          imageUrl: true,
+          isAvailable: true,
+          images: { orderBy: { order: "asc" }, select: { id: true, url: true, order: true } }
+        }
+      }
     },
     orderBy: { createdAt: "desc" }
   })) as SalesWithCars[];

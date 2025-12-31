@@ -8,7 +8,7 @@ export const getPublicSalesBase = unstable_cache(
     if (!slug) return null;
 
     return prisma.sales.findFirst({
-      where: { slug, paymentStatus: "paid" },
+      where: { slug, paymentStatus: "paid", isEnabled: true },
       select: {
         id: true,
         name: true,

@@ -6324,7 +6324,7 @@ Notes:
       - Build passes.
       - Provide list of changed/deleted files only related to notifications.
 
-### [] P3.3.43 - Tight UI cleanup for /dashboard/sales table ONLY. Do not change business logic, API, or performance.
+### [x] P3.3.43 - Tight UI cleanup for /dashboard/sales table ONLY. Do not change business logic, API, or performance.
 
     Tasks:
     1) Replace "Buka profil" and "Kelola paket" text links with compact buttons:
@@ -6342,6 +6342,232 @@ Notes:
     5) No new components/pages. Only styling/layout in this page/component.
     Deliverable: visually clean, aligned, no text clipping.
 
+### [X] P3.3.44 - Create a new Admin-only page to manage Sales enable/disable, without touching existing /dashboard/sales behavior besides adding a link/button to the new page. Must remain fast. Do not touch public sales page UI.
+
+    New page:
+    - Route: /dashboard/sales/status (admin only)
+    - Shows list of sales with status + actions Enable/Disable
+    - Keep UI clean and responsive.
+
+    Data model (minimal):
+    - Add Sales.isActive Boolean @default(true)
+    - Add User.isActive Boolean @default(true) (or reuse existing if already exists)
+    - Add Car.isActive Boolean @default(true) if not exists
+    - Add Car.disabledReason String? (only if needed to restore correctly)
+
+    Disable action (transactional, fast):
+    - When admin disables a sales:
+      1) set Sales.isActive=false
+      2) set User.isActive=false for the linked user
+      3) updateMany Car where salesId = X and isActive=true:
+        set isActive=false and disabledReason='SALES_DISABLED'
+    - Use a single transaction and updateMany (no per-row updates).
+    - No global revalidatePath/refresh.
+
+    Enable action:
+    - set Sales.isActive=true
+    - set User.isActive=true
+    - updateMany Car where salesId = X and disabledReason='SALES_DISABLED':
+      set isActive=true and disabledReason=null
+
+    Access control:
+    - Only admin role can access /dashboard/sales/status and its APIs.
+
+    API:
+    - Create minimal endpoints under /api/admin/sales-status:
+      - GET list (paged)
+      - POST disable {salesId}
+      - POST enable {salesId}
+    - Queries must be indexed and select minimal fields.
+
+    Integration:
+    - On /dashboard/sales, add a single small button "Kelola Status" that links to /dashboard/sales/status.
+    - Do not change any other UI/logic on /dashboard/sales.
+
+    Performance:
+    - Use server-side list with pagination (take 20/50).
+    - Add needed DB indexes: Sales.isActive, Car.salesId+isActive, Car.salesId+disabledReason.
+    - Must not slow down other pages.
+
+    Deliverables:
+    - New page exists and works.
+    - Disable/Enable affects related data as specified.
+    - No changes to public pages.
+    - No regressions and stays fast.
+
+### [x] P3.3.45 - FIX BUGS
+You are Codex. STRICT HOTFIX: Fix ONLY GET /api/sales returning 500. MUST remain SUPER NGEBUT. MUST NOT change any existing fast flow, caching behavior, or other endpoints/pages. Minimal diff.
+
+NON-NEGOTIABLE RULES
+- Do NOT touch public sales page.
+- Do NOT touch components/dashboard/data-cache.ts or any caching/flow logic that is already fast.
+- Do NOT refactor, rename, or reorganize files.
+- Only edit the /api/sales route handler and the minimal query inside it.
+- No new features. No new UI. No new endpoints.
+
+GOAL
+- /api/sales must NEVER respond with 500.
+- /api/sales must be EXTREMELY FAST (single small query, minimal select).
+- Must not cause any additional refetch or revalidate elsewhere.
+
+IMPLEMENTATION REQUIREMENTS
+
+1) Keep response backward-compatible
+- Preserve the existing JSON shape the frontend expects (do NOT change key names/structure).
+- If the current code returns {sales: ...} keep it.
+- Only adjust error-handling and query internals.
+
+2) Make it fast
+- Exactly ONE Prisma query in the success path.
+- Use findUnique/findFirst with a strict WHERE and SELECT only fields actually used by dashboard header/menu.
+- Absolutely NO include, NO nested relations, NO aggregates, NO full table scans.
+
+3) Make it robust (no 500)
+- Wrap the handler in try/catch.
+- If auth missing or user has no salesId:
+  - Return a safe non-500 response that the existing UI can handle without breaking.
+  - Do NOT throw.
+- If Prisma throws, return the same safe non-500 response (log behind env only).
+
+4) Auth must not add overhead
+- Use the existing auth method already used by other dashboard APIs (do not introduce a new auth library).
+- Extract only userId + role + salesId.
+
+5) Debug logs must be OFF by default
+- Only log when process.env.DEBUG_API_SALES === '1'
+- Log minimal: { userId, salesId, message } (no sensitive data)
+
+ACCEPTANCE TESTS
+- Opening dashboard no longer throws HttpError for /api/sales.
+- /api/sales latency is minimal (single query).
+- No changes to any other fast flows.
+- Only /api/sales file changed.
+
+DELIVERABLE
+- Provide a short note listing the single file changed and confirming no other files were touched.
+
+### [] P3.3.46 - FIX BUGS
+You are Codex. STRICT HOTFIX: Fix ONLY GET /api/sales/:id (dynamic route) returning 500. MUST remain SUPER NGEBUT. MUST NOT change any existing fast flow/caching logic, and must not touch any other endpoints/pages. Minimal diff.
+
+NON-NEGOTIABLE RULES
+- Do NOT touch components/dashboard/data-cache.ts.
+- Do NOT touch public sales page.
+- Do NOT refactor project structure.
+- Only edit the route handler for /api/sales/[id] (or equivalent) and its internal Prisma query.
+- Preserve response JSON shape exactly as before (keys/structure).
+
+GOAL
+- /api/sales/1 must NEVER respond with 500.
+- Must be EXTREMELY FAST: exactly ONE Prisma query, minimal select, no includes, no joins, no aggregates.
+- No extra requests, no revalidation.
+
+TASKS
+1) Locate the route handler that serves GET /api/sales/[id]
+   (e.g. app/api/sales/[id]/route.ts or pages/api/sales/[id].ts).
+
+2) Wrap handler in try/catch:
+   - On any error, DO NOT throw unhandled exceptions.
+   - Return a safe response that keeps the same JSON shape expected by frontend.
+   - If you must keep status codes, at least ensure it does not produce 500 for normal missing/unauthorized cases:
+     - Unauthorized -> return 200 with { ok:false, ... } OR 200 with { sales:null } (whichever matches existing shape)
+     - Not found -> same (no 500)
+   - Add debug logs only if process.env.DEBUG_API_SALES === '1'.
+
+3) Validate and parse :id safely:
+   - If id is not a valid integer, return safe empty/not found response (no 500).
+
+4) AuthZ (must be cheap):
+   - Use existing auth helper.
+   - SALES role can only access their own salesId; if requesting different id, return safe unauthorized response (no 500).
+   - ADMIN can access any id.
+
+5) One fast Prisma query only:
+   - prisma.sales.findUnique({ where:{ id }, select:{ ONLY fields needed by UI } })
+   - NO include relations. NO counts.
+   - Ensure index usage (id is PK so fast).
+
+ACCEPTANCE
+- GET /api/sales/1 returns 200 always (or at least not 500) with the same JSON shape.
+- Dashboard no longer throws HttpError for /api/sales/1.
+- Latency remains minimal (single query).
+- Only the /api/sales/[id] handler file changed.
+
+DELIVERABLE
+- List the single file changed.
+- Confirm no other files touched.
+
+### [] P3.3.47 - FIX BUGS
+You are Codex. STRICT HOTFIX: Fix ONLY GET /api/admin/sales-enabled returning 500.
+Must remain SUPER FAST. Must NOT change any other fast flows, and must NOT touch public sales page.
+Minimal diff.
+
+NON-NEGOTIABLE RULES
+- Only touch:
+  - app/api/admin/sales-enabled/route.ts (or the actual handler file for this endpoint)
+  - (optional) a single caller file IF and ONLY IF it currently expects a different response shape
+- Do NOT refactor any other APIs.
+- Do NOT change /dashboard/sales list page behavior (except it should stop erroring because API works).
+- No router.refresh, no revalidatePath, no global invalidations.
+- No heavy queries, no includes, no joins, no full scans.
+
+GOAL
+- /api/admin/sales-enabled must NEVER return 500.
+- Must be EXTREMELY FAST:
+  - one prisma query total (or two max if you must compute counts, but avoid counts).
+  - select minimal fields only.
+- Must be ADMIN-only:
+  - if not admin -> return a safe response (no 500).
+
+REQUIRED IMPLEMENTATION
+1) Locate actual route handler serving /api/admin/sales-enabled.
+2) Wrap in try/catch:
+   - On error: return status 200 with JSON:
+     { ok:false, error:{ code:'INTERNAL', message:'<short>' } }
+   - NEVER throw.
+   - Add debug logs only behind env:
+     if (process.env.DEBUG_ADMIN_SALES === '1') console.error('[admin-sales-enabled]', { message, stack })
+
+3) AuthZ (cheap):
+   - Use the same auth/session helper used in other dashboard/admin APIs.
+   - If no session/user: return { ok:false, error:{ code:'UNAUTHORIZED', message:'Unauthorized' } } status 200.
+   - If role !== 'admin': return { ok:false, error:{ code:'FORBIDDEN', message:'Forbidden' } } status 200.
+
+4) Query (super fast):
+   - Purpose of this endpoint: return sales list with enabled/disabled state.
+   - Use ONE query:
+     prisma.sales.findMany({
+       orderBy:{ id:'desc' },
+       take: 50 (or match current UI pagination),
+       select:{
+         id:true,
+         name:true,
+         slug:true,
+         phone:true,
+         isActive:true,        // if field exists
+         createdAt:true
+       }
+     })
+   - Absolutely NO include relations.
+   - If isActive field does not exist yet:
+     - Return ok:false with a clear message telling the UI "Missing Sales.isActive" (do not 500),
+     - OR (if product requires it) add Sales.isActive Boolean @default(true) with migration.
+     - Keep migration minimal and DO NOT touch other tables.
+
+5) Response shape (keep caller happy):
+   - If caller expects { ok:true, data:{ items:[...] } } then return that.
+   - If caller expects { items:[...] } keep that.
+   - IMPORTANT: preserve the existing contract used by the UI. Do not invent a new one—inspect the caller and match it.
+
+ACCEPTANCE TESTS
+- Calling GET /api/admin/sales-enabled returns HTTP 200 always (ok true/false), never 500.
+- If admin: returns list quickly.
+- If not admin: returns ok:false forbidden quickly.
+- UI no longer shows "Gagal memuat sales(500)".
+- Only the endpoint file (and possibly 1 caller file for parsing) is changed.
+
+DELIVERABLE
+- List exact files changed.
+- Confirm no other files were touched.
 
 ### P4 â€” Docs / Ops
 - [ ] Add README (local run, env, prisma migrate, deploy)

@@ -20,20 +20,64 @@ const salesSchema = profileSchema
 
 export async function GET(req: Request) {
   const api = createApiResponder(req);
-  const session = await getServerSession(authOptions);
-  if (!session?.user || (session.user.role !== "admin" && session.user.role !== "owner")) {
-    return api.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const session = await getServerSession(authOptions);
+    const userId = Number(session?.user?.id);
+    const role = session?.user?.role;
+    const salesId = typeof (session as any)?.user?.salesId === "number" ? (session as any).user.salesId : null;
+
+    if (!session?.user || (role !== "admin" && role !== "owner")) {
+      if (process.env.DEBUG_API_SALES === "1") {
+        // eslint-disable-next-line no-console
+        console.log("[api] /api/sales unauthorized", { userId, salesId, message: "role not allowed" });
+      }
+      return api.json([], { status: 200, headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" } });
+    }
+
+    const url = new URL(req.url);
+    const paymentStatus = url.searchParams.get("paymentStatus");
+
+    const where = (() => {
+      if (paymentStatus === "unpaid" || paymentStatus === "paid") return { paymentStatus };
+      return { paymentStatus: "paid" as const };
+    })();
+
+    const sales = await prisma.sales.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        whatsapp: true,
+        city: true,
+        dealership: true,
+        photoUrl: true,
+        slug: true,
+        bio: true,
+        plan: true,
+        planExpiresAt: true,
+        paymentStatus: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+
+    return api.json(sales, {
+      status: 200,
+      headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+    });
+  } catch (err: any) {
+    if (process.env.DEBUG_API_SALES === "1") {
+      const session = await getServerSession(authOptions).catch(() => null);
+      const userId = Number((session as any)?.user?.id);
+      const salesId = typeof (session as any)?.user?.salesId === "number" ? (session as any).user.salesId : null;
+      // eslint-disable-next-line no-console
+      console.log("[api] /api/sales error", { userId, salesId, message: err?.message || "unknown" });
+    }
+    return api.json([], { status: 200, headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" } });
   }
-
-  const url = new URL(req.url);
-  const paymentStatus = url.searchParams.get("paymentStatus");
-
-  const where = paymentStatus === "unpaid" || paymentStatus === "paid" ? { paymentStatus } : undefined;
-  const sales = await prisma.sales.findMany({ where, orderBy: { createdAt: "desc" } });
-  return api.json(sales, {
-    status: 200,
-    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
-  });
 }
 
 export async function POST(req: Request) {

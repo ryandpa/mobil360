@@ -29,6 +29,7 @@ model Sales {
   plan          String      @default("growth")
   planExpiresAt DateTime?
   paymentStatus String      @default("unpaid")
+  isEnabled     Boolean     @default(true)
 }
 
 model User {

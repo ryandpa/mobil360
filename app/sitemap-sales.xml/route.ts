@@ -17,7 +17,7 @@ function xmlResponse(xml: string) {
 
 export async function GET() {
   const salesList = await prisma.sales.findMany({
-    where: { paymentStatus: "paid" },
+    where: { paymentStatus: "paid", isEnabled: true },
     select: { slug: true, updatedAt: true, createdAt: true },
     orderBy: { updatedAt: "desc" }
   });

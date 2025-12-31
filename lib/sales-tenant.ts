@@ -5,7 +5,7 @@ export const getSalesTenantPlan = cache(async (slug: string) => {
   const v = slug.trim().toLowerCase();
   if (!v) return null;
   return prisma.sales.findFirst({
-    where: { slug: v, paymentStatus: "paid" },
+    where: { slug: v, paymentStatus: "paid", isEnabled: true },
     select: { id: true, slug: true, plan: true }
   });
 });
@@ -14,7 +14,7 @@ export const getSalesTenantSeo = cache(async (slug: string) => {
   const v = slug.trim().toLowerCase();
   if (!v) return null;
   return prisma.sales.findFirst({
-    where: { slug: v, paymentStatus: "paid" },
+    where: { slug: v, paymentStatus: "paid", isEnabled: true },
     select: {
       id: true,
       slug: true,

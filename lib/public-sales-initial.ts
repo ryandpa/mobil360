@@ -38,7 +38,7 @@ export async function getPublicSalesInitial(params: {
   const powertrain = parsePowertrain(params.powertrainParam ?? undefined) ?? null;
 
   const sales = await prisma.sales.findFirst({
-    where: { slug: params.salesSlug, paymentStatus: "paid" },
+    where: { slug: params.salesSlug, paymentStatus: "paid", isEnabled: true },
     select: {
       id: true,
       name: true,

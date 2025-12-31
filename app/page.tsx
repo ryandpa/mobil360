@@ -10,10 +10,29 @@ export default async function HomePage() {
   try {
     salesList = await prisma.sales.findMany({
       take: 3,
-      include: {
-        cars: { where: { isAvailable: true }, take: 2, orderBy: { createdAt: "desc" } },
-        promos: { take: 1, orderBy: { createdAt: "desc" } },
-        testimonials: { take: 1, orderBy: { createdAt: "desc" } }
+      select: {
+        id: true,
+        name: true,
+        city: true,
+        slug: true,
+        photoUrl: true,
+        bio: true,
+        promos: {
+          take: 1,
+          orderBy: { createdAt: "desc" },
+          select: { id: true, title: true, validUntil: true }
+        },
+        cars: {
+          where: { isAvailable: true },
+          take: 2,
+          orderBy: { createdAt: "desc" },
+          select: { id: true, name: true, brand: true, model: true, year: true, priceOtr: true }
+        },
+        testimonials: {
+          take: 1,
+          orderBy: { createdAt: "desc" },
+          select: { id: true, message: true, customerName: true }
+        }
       }
     });
   } catch {

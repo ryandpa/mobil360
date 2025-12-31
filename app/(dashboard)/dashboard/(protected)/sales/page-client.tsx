@@ -63,6 +63,11 @@ export default function SalesAdminPageClient() {
           <h1 className="text-2xl font-bold text-slate-900">Kelola Sales</h1>
           <p className="text-sm text-slate-600">Tambah sales baru dan lihat daftar sales aktif.</p>
         </div>
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard/admin/sales-enabled" className={actionLinkClassName()}>
+            Enable/Disable Sales
+          </Link>
+        </div>
       </div>
 
       <Card className="space-y-4">

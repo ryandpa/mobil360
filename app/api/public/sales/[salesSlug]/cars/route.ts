@@ -45,7 +45,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
   const powertrain = parsePowertrain(powertrainParam ?? undefined) ?? null;
 
   const sales = await prisma.sales.findFirst({
-    where: { slug: salesSlug, paymentStatus: "paid" },
+    where: { slug: salesSlug, paymentStatus: "paid", isEnabled: true },
     select: { id: true }
   });
 
