@@ -5620,7 +5620,7 @@ Notes:
       - No 500 errors, no global "An error occurred"
       - Sales Page unchanged
 
-### [ ] P3.3.33 - Fix timezone bug for promo start/end time on dashboard car promo.
+### [x] P3.3.33 - Fix timezone bug for promo start/end time on dashboard car promo.
 
       BUG:
       User inputs promo start time 02:30 PM (local, WIB UTC+7).
@@ -5670,6 +5670,74 @@ Notes:
       - Input 02:30 PM → save → edit → still 02:30 PM.
       - Promo active logic respects real time.
       - No regression on other date/time fields.
+
+### [] P3.3.34 - STRICT PATCH ONLY: Fix promo badge correctness (schedule + cache) on Sales Page.
+    You are Codex. STRICT PATCH ONLY: Fix promo badge correctness (schedule + cache) on Sales Page.
+    User requirement: DO NOT change anything else. Do not refactor. Do not touch unrelated files. Minimal diff.
+
+    SCOPE LOCK (MUST OBEY)
+    You may ONLY edit files that are directly involved in promo fields / promo badge decision / promo API payload.
+    You are FORBIDDEN to change:
+    - any Sales Page UI markup/layout/styling beyond switching which boolean/field is used (if needed).
+    - any dashboard performance, navigation, caching, or other features.
+    - any other endpoints unrelated to promo.
+    - any database schema unrelated to promo.
+
+    Allowed changes ONLY:
+    1) promo active computation (promoActive + promoStart/promoEnd window)
+    2) promo-related cache invalidation (ONLY for promo updates)
+    3) promo-related API payload fields
+
+    PROBLEM
+    Promo badge can appear before promoStart or remain stale due to caching after editing promo schedule.
+
+    REQUIRED BEHAVIOR (CANONICAL)
+    Promo badge should show IFF:
+    - promoActive === true
+    - if promoStart exists: now >= promoStart
+    - if promoEnd exists: now <= promoEnd
+    All comparisons must be correct and consistent (UTC safe).
+    This must be true immediately after saving promo edits.
+
+    IMPLEMENTATION (MINIMAL)
+    A) Add/ensure a single boolean field computed on the server for each car in sales listing payload:
+    - name: promoIsActiveNow
+    - computed at request time (NOT cached long-term as a static field)
+    Logic:
+      if !promoActive => false
+      now = new Date()
+      if promoStart && now < promoStart => false
+      if promoEnd && now > promoEnd => false
+      else true
+
+    B) Ensure badge uses promoIsActiveNow (data-only change)
+    - Do not change any HTML/CSS structure.
+    - Only replace the condition used to show badge with promoIsActiveNow.
+    - If sales page already has a promo condition, update just that line.
+
+    C) Fix promo cache staleness after saving promo schedule (ONLY promo-related invalidation)
+    - Locate the dashboard save promo action/endpoint.
+    - After successful save, invalidate ONLY the relevant cache keys/tags:
+      - the saved car detail: car:${carId}
+      - the sales listing for that salesId/slug: salesCars:${salesId} (or the existing equivalent key)
+    - DO NOT invalidate "/" or global paths.
+    - If using custom TTL Map cache: delete only those keys.
+    - If using Next revalidateTag: call only those tags.
+
+    D) Add temporary debug behind env flag (must be off by default)
+    - If process.env.DEBUG_PROMO === '1':
+      log { carId, nowISO, promoActive, promoStartISO, promoEndISO, promoIsActiveNow, cacheInvalidated:[...] }
+    No logs otherwise.
+
+    TEST CASES (must satisfy)
+    1) Set promoStart to 1 minute in the future => badge MUST NOT show until time passes.
+    2) Set promoStart to past and promoEnd to future => badge shows.
+    3) Set promoEnd to past => badge hides.
+    4) After saving promo, refresh sales page immediately => state is correct (no stale).
+
+    DELIVERABLE
+    - Provide a minimal diff touching ONLY promo-related files/lines.
+    - Confirm no other behavior changed.
 
 
 ### P4 â€” Docs / Ops
