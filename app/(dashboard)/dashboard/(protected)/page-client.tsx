@@ -133,8 +133,9 @@ function DashboardHomeSkeleton() {
 }
 
 type DashboardInitialOverviewResponse = {
-  me: { id: number | null; role: string | null; salesId: number | null };
-  stats: StatsResponse;
+  ok: boolean;
+  data?: { me: { id: number | null; role: string | null; salesId: number | null }; stats: StatsResponse };
+  error?: { code: string; message: string };
 };
 
 function DashboardPageClientLegacy() {
@@ -233,15 +234,17 @@ export default function DashboardPageClient() {
   );
 
   useEffect(() => {
-    if (!data?.stats) return;
-    setDashboardCache("dash:stats", data.stats);
+    if (!data?.ok) return;
+    if (!data.data?.stats) return;
+    setDashboardCache("dash:stats", data.data.stats);
   }, [data]);
 
   if (isLoading) return <DashboardHomeSkeleton />;
   if (error) return <DashboardPageClientLegacy />;
-  if (!data?.stats) return <EditErrorState title="Gagal memuat ringkasan" error={"Data tidak tersedia."} onRetry={refetch} />;
+  if (!data?.ok) return <DashboardPageClientLegacy />;
+  if (!data.data?.stats) return <EditErrorState title="Gagal memuat ringkasan" error={"Data tidak tersedia."} onRetry={refetch} />;
 
-  const { counts, sales, plan, leads } = data.stats;
+  const { counts, sales, plan, leads } = data.data.stats;
 
   return (
     <div className="space-y-6">

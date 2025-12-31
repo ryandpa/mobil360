@@ -5108,7 +5108,7 @@ Notes:
       3) network: summary endpoint cached/deduped, no storms
       4) simulate API fail -> error state + retry works
 
-### [] P3.3.29 - IMPROVE SALES PUBLIC PAGE AND DASHBOARD
+### [X] P3.3.29 - IMPROVE SALES PUBLIC PAGE AND DASHBOARD
 
     You are Codex working on MOBILHUB (Next.js + Prisma). Goal: make FIRST LOAD of Public Sales Page and Dashboard VERY FAST while preserving existing caching (menus already fast after first load). Do NOT change business logic, output shape of existing endpoints, or UI behavior except speeding up initial render and deferring non-critical sections. Avoid risky refactors.
 
@@ -5192,6 +5192,229 @@ Notes:
     - First load faster (measure TTFB + first paint)
     - Subsequent navigation still fast
     - No 500 errors introduced
+
+### [x] P3.3.30 - RE IMPROVE SALES PAGE AD DASHBOARD
+    You are Codex. MOBILHUB already has caching and initial endpoints, but FIRST LOAD is still slow and sometimes shows "An error occurred". We are soft-launching Jan 2026. Implement EXTREME FAST LOAD with ZERO BUGS. NO risky refactors. Preserve existing business logic. Keep existing endpoints intact. Only add safe performance + resilience layers.
+
+      TOP PRIORITIES
+      1) First page view must render FAST even on cold start (no waiting for heavy data).
+      2) Eliminate "An error occurred" by adding robust error boundaries + fallbacks.
+      3) Keep subsequent navigation fast (do not break existing caching).
+      4) Add precise performance instrumentation to identify the real bottleneck (server + client), but guard logs in prod.
+
+      SCOPE
+      - Public Sales Page (the one users open first)
+      - Dashboard initial page
+      - Their related route handlers / server actions
+      - Prisma DB access
+
+      DO THIS IN ORDER
+
+      PHASE 1 — STOP THE BLEEDING (NO MORE "An error occurred")
+      A) Add global and route-level error handling:
+      - Add/ensure `app/error.tsx` exists and shows a friendly UI with a retry button.
+      - For Sales Page route segment: add `error.tsx` + `loading.tsx`.
+      - For Dashboard route segment: add `error.tsx` + `loading.tsx`.
+      - Wrap client components that fetch with ErrorBoundary (if needed) and show skeleton placeholders instead of throwing.
+
+      B) Make initial data fetch NEVER crash the page:
+      - Any server fetch for initial payload must be inside try/catch.
+      - On failure, return a minimal safe payload (sales profile only + empty cars array) and render UI that still works.
+      - Client can then retry fetching cars in background.
+
+      C) Ensure route handlers NEVER throw unhandled errors:
+      - All /initial route handlers must return a JSON with `{ ok: boolean, data?:..., error?: {code,message} }` and proper status code.
+      - Pages must handle ok=false gracefully (render minimal + background retry).
+
+      PHASE 2 — EXTREME FAST FIRST PAINT (CRITICAL PATH ONLY)
+      Goal: show header + shell + skeleton + “first items” ASAP, then hydrate & fill rest.
+
+      A) Public Sales Page:
+      1) Make the route render immediately with a lightweight shell:
+      - Render sales header (name/photo/whatsapp) from a FAST source:
+        - If possible: cache it aggressively (see PHASE 3).
+      - Render listing skeleton immediately (no blocking).
+      2) Load cars list AFTER first paint:
+      - Use a client fetch that starts immediately after mount (or use Suspense streaming if already set up).
+      - But DO NOT block initial HTML on cars query.
+      3) If SEO requires SSR cars:
+      - SSR only the FIRST 6-8 items (tiny payload) and defer the rest to client pagination/infinite load.
+      - Ensure SSR query is strict `select` minimal fields.
+
+      B) Dashboard:
+      1) Render dashboard shell immediately:
+      - Sidebar/topbar + skeleton cards + skeleton table
+      2) Load summary + first table data after mount (or via streaming):
+      - DO NOT block initial HTML on heavy counts/charts.
+      - Defer charts entirely to client and lazy load component.
+
+      PHASE 3 — SERVER & EDGE CACHING THAT ACTUALLY WORKS (EXTREME)
+      We need caching that survives cold starts and reduces DB hits on first request.
+
+      A) Add short-lived server cache (in-memory) for hottest endpoints
+      - Implement a tiny in-memory TTL cache utility (Map with expiry).
+      - Cache keys:
+        - sales profile by slug (TTL 5-10 minutes)
+        - first page cars list by (slug + filters + sort + page=1) (TTL 30-90 seconds)
+        - dashboard summary by (userId/role/salesId) (TTL 30-60 seconds)
+      - IMPORTANT: This is a best-effort cache; must not break correctness. If stale, acceptable within TTL.
+
+      B) Add HTTP caching headers for public initial endpoint
+      - For `/api/public/sales/[slug]/initial` and any public list endpoint:
+        - Set `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`
+      - For dashboard (private):
+        - `Cache-Control: private, no-store` (unless you already have safe per-user caching); keep safe.
+
+      C) Next.js fetch caching correctness
+      - For public SSR fetch:
+        - Use Next.js `fetch` with `{ next: { revalidate: 60, tags: [...] } }` where safe.
+      - Use `revalidateTag` only if already used safely; otherwise skip.
+
+      PHASE 4 — PRISMA/DB SPEED (ELIMINATE HEAVY QUERIES)
+      A) Ensure Prisma client singleton + connection reuse:
+      - Confirm prisma client is global singleton in dev and prod.
+      - No new PrismaClient per request.
+
+      B) Make the “first load queries” minimal:
+      - Replace any `include` with `select`.
+      - For cars listing: only fields needed for cards.
+      - Avoid `count()` if not strictly needed for first paint; defer total count to background.
+      - Run parallel: data + (optional) count in Promise.all or prisma.$transaction.
+
+      C) Add missing indexes safely:
+      - Ensure indexes exist for the exact WHERE/ORDER BY used on first load:
+        - Car(salesId), Car(isPublished/status), Car(createdAt), Car(updatedAt), Car(price)
+        - Lead(salesId), Lead(createdAt), Lead(status)
+      - Add Prisma migration with only indexes.
+
+      PHASE 5 — CLIENT PERFORMANCE (REDUCE JS + WATERFALLS)
+      A) Reduce JS on first route:
+      - Ensure big components are dynamically imported (charts, sliders, heavy sections).
+      - Remove any unnecessary client-only dependencies from the initial route component.
+
+      B) Avoid double fetching:
+      - Ensure there is exactly ONE initial fetch trigger after mount (not multiple useEffects).
+      - If using React Query/SWR: set `staleTime` high and `refetchOnWindowFocus=false` for initial lists.
+
+      C) Images:
+      - First view image(s) should use next/image with:
+        - `priority` for hero/profile only
+        - For car cards: set proper sizes + avoid huge images
+      - Add `preconnect`/`dns-prefetch` for image CDN if applicable.
+
+      PHASE 6 — INSTRUMENTATION (FIND REAL BOTTLENECK IN 1 DEPLOY)
+      Add a tiny perf logger (guarded):
+      - Server: log duration for:
+        - route render start -> HTML ready
+        - initial endpoint total time
+        - Prisma query durations (wrap the critical queries)
+      - Client: measure:
+        - time to first skeleton paint (should be ~instant)
+        - time to cars data filled
+      - Guard logging with `DEBUG_PERF=1` so production users not spammed.
+
+      PHASE 7 — HARDENING
+      - Add timeouts for fetch calls (AbortController) so a stuck request doesn’t block UI.
+      - Implement retry with backoff for client fetch (max 2 retries).
+      - Ensure no hydration mismatch: remove Date.now/Math.random from SSR output.
+
+      DELIVERABLES
+      1) Sales Page:
+      - Immediate shell + skeleton (no blocking)
+      - Cars fill async after mount OR SSR only first 6-8 items then async rest
+      - No crashes; graceful fallback on initial failures
+      2) Dashboard:
+      - Immediate shell + skeleton
+      - Async load summary/table
+      - No crashes
+      3) TTL server cache utility and usage where safe
+      4) HTTP caching headers for public initial endpoint
+      5) Prisma query slimming + indexes migration if needed
+      6) Perf instrumentation behind DEBUG_PERF=1
+      7) Short verification checklist in comments:
+      - cold start first load shows shell instantly
+      - cars appear within <1s typical (depends on DB)
+      - no "An error occurred"
+      - subsequent navigation stays fast
+
+      IMPORTANT CONSTRAINTS
+      - Do not break existing API response shapes; add new response wrapper only for /initial if page already uses it.
+      - No big refactor. Avoid changing routing structure.
+      - If something fails, fallback to skeleton + background retry; never crash the page.
+
+      Now implement.
+
+### [] P3.3.31 - ONLY fix the two missing counts on Public Sales Page header
+    You are Codex. ONLY fix the two missing counts on Public Sales Page header:
+    1) "Unit tersedia"
+    2) "Promo aktif"
+    Everything else is already fast and correct. DO NOT change anything else. No refactors. No changes to other endpoints, caching flows, UI sections, or listing logic.
+
+    CURRENT ISSUE
+    - The page loads fast, but the numbers for "Unit tersedia" and "Promo aktif" do not appear (stuck empty / never set).
+    - We must make these counts reliably show up.
+
+    HARD RULES
+    - Touch only the minimal files required for these two counts.
+    - Do not modify existing listing fetch, filters, sorting, or other UI.
+    - Do not change existing caching behavior for anything else.
+    - Counts must fail gracefully: if error, show "-" and retry once; never crash the page.
+
+    TASKS
+
+    A) Locate where those two header cards read their values
+    - Identify the component that renders:
+      - Unit tersedia (count)
+      - Promo aktif (count)
+    - Identify the state/props used for these values and why they stay empty (common causes: fetch not triggered, wrong endpoint, wrong field path, ok/data mismatch, effect dependency bug, SSR/client mismatch).
+
+    B) Implement a dedicated, reliable counts fetch ONLY for these two values
+    - Use a single lightweight request:
+      GET /api/public/sales/[slug]/counts   (preferred)
+      OR if it already exists: use the existing endpoint that returns these counts.
+    - Ensure the response parsing matches the actual response shape:
+      Example expected parsing:
+        if (res.ok && json.ok) setCounts(json.data)
+    - Fix any mismatch like reading json.totalUnits instead of json.data.totalUnits.
+
+    C) Ensure fetch actually runs exactly once per slug
+    - Use useEffect with dependency [slug] (or salesSlug).
+    - Add an AbortController to prevent setting state after unmount.
+    - Prevent double fetch loops (do not include counts in dependency array).
+
+    D) Render behavior
+    - Default UI shows skeleton/placeholder while loading.
+    - When loaded, show numbers.
+    - If error: show "-" and automatically retry once after 500–1000ms.
+    - DO NOT show global error or "An error occurred".
+
+    E) Data correctness (VERY IMPORTANT)
+    - Unit tersedia must match the same conditions used for listing visibility:
+      - same salesId/slug
+      - same published/active/status conditions (use the exact same “available” criteria already used by listing endpoint, but implemented as COUNT, not fetching rows).
+    - Promo aktif must count ONLY cars where promo is active (use promoActive boolean / official flag). Do not infer from promoPrice unless that is the single source of truth.
+
+    F) Minimal backend change (ONLY if needed)
+    - If /counts endpoint does not exist or returns wrong shape, add/fix ONLY that endpoint:
+      Route: /api/public/sales/[slug]/counts
+      Return:
+        { ok: true, data: { totalUnits: number, promoActive: number } }
+      On error:
+        { ok: false, data: { totalUnits: 0, promoActive: 0 }, error: { code, message } }
+    - Do not touch other routes.
+
+    G) Add 1 small debug log behind flag (temporary)
+    - If process.env.NEXT_PUBLIC_DEBUG_COUNTS === '1'
+      console.log('[counts]', { slug, data })
+    - This is ONLY for debugging and must be guarded by env so it’s silent by default.
+
+    DELIVERABLE
+    - The two counts must appear reliably on the Sales Page header after deploy.
+    - No other code path changes.
+    - Provide short notes in comments:
+      - where counts are fetched
+      - response shape expected
+      - retry behavior
 
 
 ### P4 â€” Docs / Ops

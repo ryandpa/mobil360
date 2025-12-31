@@ -37,9 +37,9 @@ type StatsResponse = {
 };
 
 type DashboardInitialCarsResponse = {
-  me: { id: number | null; role: string | null; salesId: number | null };
-  stats: StatsResponse;
-  cars: CarRow[] | null;
+  ok: boolean;
+  data?: { me: { id: number | null; role: string | null; salesId: number | null }; stats: StatsResponse; cars: CarRow[] | null };
+  error?: { code: string; message: string };
 };
 
 function CarsPageClientLegacy() {
@@ -163,9 +163,10 @@ export default function CarsPageClient() {
   } = useCachedJson<DashboardInitialCarsResponse>("dash:init:cars", "/api/dashboard/initial?page=cars", { staleTimeMs: 30_000 });
 
   useEffect(() => {
-    if (!initial?.stats) return;
-    setDashboardCache("dash:stats", initial.stats);
-    if (Array.isArray(initial.cars)) setDashboardCache("dash:cars:list", initial.cars);
+    if (!initial?.ok) return;
+    if (!initial.data?.stats) return;
+    setDashboardCache("dash:stats", initial.data.stats);
+    if (Array.isArray(initial.data.cars)) setDashboardCache("dash:cars:list", initial.data.cars);
   }, [initial]);
 
   if (initialLoading) {
@@ -197,10 +198,11 @@ export default function CarsPageClient() {
   }
 
   if (initialError) return <CarsPageClientLegacy />;
-  if (!initial || !Array.isArray(initial.cars)) return <EditErrorState title="Gagal memuat katalog mobil" error={"Data tidak tersedia."} onRetry={refetchInitial} />;
+  if (!initial?.ok) return <CarsPageClientLegacy />;
+  if (!initial.data || !Array.isArray(initial.data.cars)) return <EditErrorState title="Gagal memuat katalog mobil" error={"Data tidak tersedia."} onRetry={refetchInitial} />;
 
-  const cars = initial.cars;
-  const stats = initial.stats;
+  const cars = initial.data.cars;
+  const stats = initial.data.stats;
 
   const reachedLimit = Boolean(stats?.plan?.maxCars) ? cars.length >= (stats!.plan!.maxCars as number) : false;
 

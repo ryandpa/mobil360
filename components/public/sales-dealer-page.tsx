@@ -22,8 +22,8 @@ type SalesSummary = {
   plan: string;
   promosCount: number;
   testimonialsCount: number;
-  carsCount: number;
-  promoCarsCount?: number;
+  carsCount?: number | null;
+  promoCarsCount?: number | null;
 };
 
 type SortKey = "newest" | "price_low" | "price_high" | "year_new" | "year_old";
@@ -145,6 +145,8 @@ export default function SalesDealerPage({
   const [loadingInitial, setLoadingInitial] = useState(() => !(Array.isArray(initialCars) && initialCars.length > 0));
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [carsCount, setCarsCount] = useState<number | null>(typeof sales.carsCount === "number" ? sales.carsCount : null);
+  const [promoCarsCount, setPromoCarsCount] = useState<number | null>(typeof sales.promoCarsCount === "number" ? sales.promoCarsCount : null);
 
   const suppressUrlSyncRef = useRef<string | null>(null);
 
@@ -354,6 +356,37 @@ export default function SalesDealerPage({
       if (!hasCached && cars.length === 0) setNextCursor(null);
 
       try {
+        if (!hasCached && !(Array.isArray(initialCars) && initialCars.length > 0)) {
+          try {
+            const qs = new URLSearchParams({ limit: "24" });
+            const res = await fetch(`/api/public/sales/${encodeURIComponent(salesSlug)}/initial?${qs.toString()}`, {
+              cache: "force-cache",
+              signal: controller.signal
+            });
+            const json = await res.json().catch(() => null);
+            if (res.ok && json?.ok && json?.data) {
+              const data = json.data as any;
+              const items: CarWithImages[] = Array.isArray(data?.cars) ? data.cars : [];
+              const cursorFromInitial = typeof data?.nextCursor === "string" ? data.nextCursor : null;
+              if (typeof data?.totalCars === "number") setCarsCount(data.totalCars);
+              if (typeof data?.promoCarsCount === "number") setPromoCarsCount(data.promoCarsCount);
+
+              const seen = new Set<number>();
+              const merged: CarWithImages[] = [];
+              for (const c of items) {
+                if (seen.has(c.id)) continue;
+                seen.add(c.id);
+                merged.push(c);
+              }
+              setCars(merged);
+              setNextCursor(cursorFromInitial);
+              setLoadingInitial(false);
+            }
+          } catch {
+            // ignore; fallback to /cars below
+          }
+        }
+
         const baseUrl = `/api/public/sales/${encodeURIComponent(salesSlug)}/cars`;
         let cursor: string | null =
           !hasCached && Array.isArray(initialCars) && initialCars.length > 0
@@ -375,6 +408,10 @@ export default function SalesDealerPage({
           setNextCursor(cursor);
           setLoadingInitial(false);
           setLoadError(null);
+        }
+
+        if (!hasCached && cars.length > 0 && cursor === null) {
+          cursor = typeof nextCursor === "string" ? nextCursor : null;
         }
 
         while (!cancelled && pageCount < maxPages) {
@@ -697,8 +734,8 @@ export default function SalesDealerPage({
                 <p className="truncate text-sm text-slate-600">
                   {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
                 </p>
-                {typeof sales.promoCarsCount === "number" ? (
-                  <p className="mt-0.5 text-xs font-semibold text-emerald-700">Promo Aktif: {sales.promoCarsCount}</p>
+                {typeof promoCarsCount === "number" ? (
+                  <p className="mt-0.5 text-xs font-semibold text-emerald-700">Promo Aktif: {promoCarsCount}</p>
                 ) : null}
                 {sales.bio && <p className="mt-1 line-clamp-1 text-sm text-slate-600">{sales.bio}</p>}
               </div>
@@ -736,11 +773,19 @@ export default function SalesDealerPage({
           <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
               <p className="text-[11px] text-slate-500">Unit tersedia</p>
-              <p className="text-lg font-semibold text-slate-900">{sales.carsCount}</p>
+              {typeof carsCount === "number" ? (
+                <p className="text-lg font-semibold text-slate-900">{carsCount}</p>
+              ) : (
+                <div className="mt-1 h-6 w-10 rounded bg-slate-200" aria-hidden="true" />
+              )}
             </div>
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
               <p className="text-[11px] text-slate-500">Promo aktif</p>
-              <p className="text-lg font-semibold text-slate-900">{sales.promoCarsCount ?? 0}</p>
+              {typeof promoCarsCount === "number" ? (
+                <p className="text-lg font-semibold text-slate-900">{promoCarsCount}</p>
+              ) : (
+                <div className="mt-1 h-6 w-10 rounded bg-slate-200" aria-hidden="true" />
+              )}
             </div>
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
               <p className="text-[11px] text-slate-500">Testimoni</p>
@@ -771,8 +816,8 @@ export default function SalesDealerPage({
                   <p className="truncate text-xs text-slate-600">
                     {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
                   </p>
-                  {typeof sales.promoCarsCount === "number" ? (
-                    <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">Promo Aktif: {sales.promoCarsCount}</p>
+                  {typeof promoCarsCount === "number" ? (
+                    <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">Promo Aktif: {promoCarsCount}</p>
                   ) : null}
                 </div>
               </div>
@@ -811,11 +856,19 @@ export default function SalesDealerPage({
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Unit tersedia</p>
-                <p className="text-lg font-semibold text-slate-900">{sales.carsCount}</p>
+                {typeof carsCount === "number" ? (
+                  <p className="text-lg font-semibold text-slate-900">{carsCount}</p>
+                ) : (
+                  <div className="mt-1 h-6 w-10 rounded bg-slate-200" aria-hidden="true" />
+                )}
               </div>
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Promo aktif</p>
-                <p className="text-lg font-semibold text-slate-900">{sales.promoCarsCount ?? 0}</p>
+                {typeof promoCarsCount === "number" ? (
+                  <p className="text-lg font-semibold text-slate-900">{promoCarsCount}</p>
+                ) : (
+                  <div className="mt-1 h-6 w-10 rounded bg-slate-200" aria-hidden="true" />
+                )}
               </div>
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Testimoni</p>

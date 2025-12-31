@@ -4,6 +4,7 @@ import { prisma } from "../../../../lib/prisma";
 import { createApiResponder } from "../../../../lib/observability";
 import { createPerfTimer } from "../../../../lib/perf";
 import { getEffectivePlan, getPlanConfigForSales, PLAN_CONFIGS } from "../../../../lib/planConfig";
+import { ttlGet, ttlSet } from "../../../../lib/ttl-cache";
 
 type PageKind = "overview" | "cars";
 
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
   perf.mark("start");
 
   const session = await getServerSession(authOptions);
-  if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user) return api.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Unauthorized" } }, { status: 401 });
 
   const me = {
     id: toIntOrNull((session.user as any).id),
@@ -36,65 +37,71 @@ export async function GET(req: Request) {
 
   const isAdmin = session.user.role === "admin" || session.user.role === "owner";
   const salesId = isAdmin ? undefined : session.user.salesId ?? undefined;
-  if (!isAdmin && !salesId) return api.json({ error: "Forbidden" }, { status: 403 });
+  if (!isAdmin && !salesId) return api.json({ ok: false, error: { code: "FORBIDDEN", message: "Forbidden" } }, { status: 403 });
 
   const whereBySales = salesId ? { salesId } : {};
 
+  const cacheKey = `dash:init:${page}:role=${session.user.role}:salesId=${salesId ?? "all"}:userId=${me.id ?? "x"}`;
+  const cached = ttlGet<any>(cacheKey);
+  if (cached) {
+    perf.done({ status: 200, cached: 1 });
+    return api.json({ ok: true, data: cached }, { status: 200, headers: { "Cache-Control": "private, no-store" } });
+  }
+
   perf.mark("db:start");
-  const { carsCount, promosCount, testimonialsCount, leads, sales, cars } = await prisma.$transaction(async (tx) => {
-    const carsCount = await tx.car.count({ where: whereBySales });
-    const promosCount = await tx.promo.count({ where: whereBySales });
-    const testimonialsCount = await tx.testimonial.count({ where: whereBySales });
-    const leads = await tx.lead.findMany({
-      where: {
-        ...whereBySales,
-        NOT: { source: { startsWith: "WA_CLICK:" } }
-      },
-      take: 5,
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        phone: true,
-        carInterest: true,
-        message: true,
-        createdAt: true
-      }
-    });
-    const sales = salesId
-      ? await tx.sales.findUnique({
-          where: { id: salesId },
-          select: { id: true, slug: true, plan: true, planExpiresAt: true }
-        })
-      : null;
-    const cars =
-      page === "cars"
-        ? await tx.car.findMany({
-            where: whereBySales,
-            orderBy: { createdAt: "desc" },
-            select: {
-              id: true,
-              name: true,
-              brand: true,
-              model: true,
-              year: true,
-              priceOtr: true,
-              transmission: true,
-              isAvailable: true
-            }
+  try {
+    const { carsCount, promosCount, testimonialsCount, leads, sales, cars } = await prisma.$transaction(async (tx) => {
+      const carsCount = await tx.car.count({ where: whereBySales });
+      const promosCount = await tx.promo.count({ where: whereBySales });
+      const testimonialsCount = await tx.testimonial.count({ where: whereBySales });
+      const leads = await tx.lead.findMany({
+        where: {
+          ...whereBySales,
+          NOT: { source: { startsWith: "WA_CLICK:" } }
+        },
+        take: 5,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          carInterest: true,
+          message: true,
+          createdAt: true
+        }
+      });
+      const sales = salesId
+        ? await tx.sales.findUnique({
+            where: { id: salesId },
+            select: { id: true, slug: true, plan: true, planExpiresAt: true }
           })
         : null;
-    return { carsCount, promosCount, testimonialsCount, leads, sales, cars };
-  });
-  perf.mark("db:done");
+      const cars =
+        page === "cars"
+          ? await tx.car.findMany({
+              where: whereBySales,
+              orderBy: { createdAt: "desc" },
+              select: {
+                id: true,
+                name: true,
+                brand: true,
+                model: true,
+                year: true,
+                priceOtr: true,
+                transmission: true,
+                isAvailable: true
+              }
+            })
+          : null;
+      return { carsCount, promosCount, testimonialsCount, leads, sales, cars };
+    });
+    perf.mark("db:done");
 
-  const planConfig = sales ? getPlanConfigForSales(sales as any) : null;
-  const effectivePlan = sales ? getEffectivePlan(sales as any) : null;
-  const isExpired = sales?.planExpiresAt ? new Date(sales.planExpiresAt) < new Date() : false;
+    const planConfig = sales ? getPlanConfigForSales(sales as any) : null;
+    const effectivePlan = sales ? getEffectivePlan(sales as any) : null;
+    const isExpired = sales?.planExpiresAt ? new Date(sales.planExpiresAt) < new Date() : false;
 
-  perf.done({ status: 200 });
-  return api.json(
-    {
+    const data = {
       me,
       stats: {
         counts: {
@@ -122,7 +129,7 @@ export async function GET(req: Request) {
                 canUseCustomSubdomain: planConfig.canUseCustomSubdomain
               }
             : null,
-        leads: leads.map((l) => ({
+        leads: leads.map((l: any) => ({
           id: l.id,
           name: l.name,
           phone: l.phone,
@@ -132,7 +139,17 @@ export async function GET(req: Request) {
         }))
       },
       ...(page === "cars" ? { cars } : {})
-    },
-    { status: 200, headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" } }
-  );
+    };
+
+    ttlSet(cacheKey, data, 60_000);
+    perf.done({ status: 200, cached: 0 });
+    return api.json({ ok: true, data }, { status: 200, headers: { "Cache-Control": "private, no-store" } });
+  } catch (err) {
+    if (process.env.NODE_ENV !== "production") {
+      // eslint-disable-next-line no-console
+      console.error("[api] dashboard initial error", { page, error: err });
+    }
+    perf.done({ status: 500 });
+    return api.json({ ok: false, error: { code: "SERVER_ERROR", message: "Server error" } }, { status: 500, headers: { "Cache-Control": "private, no-store" } });
+  }
 }
