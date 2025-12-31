@@ -85,12 +85,16 @@ export async function GET(req: Request) {
     new Set(items.map((n) => (typeof (n as any).waClickId === "number" ? (n as any).waClickId : null)).filter((x): x is number => !!x))
   );
 
-  const waClicks =
-    waClickIds.length > 0
-      ? await prisma.$queryRaw<Array<{ id: number; entrypoint: string; carId: string | null }>>(
-          Prisma.sql`SELECT id, entrypoint, car_id AS "carId" FROM whatsapp_click WHERE id IN (${Prisma.join(waClickIds)})`
-        )
-      : [];
+  const waClicks = await (async () => {
+    if (waClickIds.length === 0) return [];
+    try {
+      return await prisma.$queryRaw<Array<{ id: number; entrypoint: string; carId: string | null }>>(
+        Prisma.sql`SELECT id, entrypoint, car_id AS "carId" FROM whatsapp_click WHERE id IN (${Prisma.join(waClickIds)})`
+      );
+    } catch {
+      return [];
+    }
+  })();
 
   const waById = new Map<number, { id: number; entrypoint: string; carId: string | null }>();
   for (const row of waClicks) waById.set(row.id, row);

@@ -5671,7 +5671,7 @@ Notes:
       - Promo active logic respects real time.
       - No regression on other date/time fields.
 
-### [] P3.3.34 - STRICT PATCH ONLY: Fix promo badge correctness (schedule + cache) on Sales Page.
+### [x] P3.3.34 - STRICT PATCH ONLY: Fix promo badge correctness (schedule + cache) on Sales Page.
     You are Codex. STRICT PATCH ONLY: Fix promo badge correctness (schedule + cache) on Sales Page.
     User requirement: DO NOT change anything else. Do not refactor. Do not touch unrelated files. Minimal diff.
 
@@ -5739,7 +5739,7 @@ Notes:
     - Provide a minimal diff touching ONLY promo-related files/lines.
     - Confirm no other behavior changed.
 
-### [] P3.3.35 - Implement dashboard notifications for new Lead and WhatsApp Click with unread badge count, click-to-navigate, and row highlight. 
+### [x] P3.3.35 - Implement dashboard notifications for new Lead and WhatsApp Click with unread badge count, click-to-navigate, and row highlight. 
 
       MUST NOT slow down dashboard (already fast). DO NOT refactor unrelated code. Keep existing performance and caching.
 
@@ -5856,6 +5856,90 @@ Notes:
       - Click notification => badge decrements instantly and navigates to correct menu and highlights correct row.
       - Mark all => unread becomes 0 instantly.
       - No slowdown to existing fast dashboard navigation; no global refresh/revalidate introduced.
+
+### [] P3.3.36 - fix ONLY dashboard notifications loading (currently shows "Gagal memuat notifikasi").
+
+      You are Codex. STRICT MINIMAL PATCH: Fix ONLY dashboard notifications loading (currently shows "Gagal memuat notifikasi"). Do not change anything else. Do not refactor. Do not touch sales page. Do not affect dashboard performance.
+
+      SCOPE LOCK
+      Allowed edits ONLY in:
+      - notification API route(s) or server function(s) that fetch notifications
+      - notification UI component that calls it (bell dropdown)
+      - (optional) Prisma schema only if Notification table/fields are missing (but do not change unrelated models)
+
+      FORBIDDEN
+      - No changes to other dashboard menus/pages
+      - No global middleware changes unless strictly required to allow /api/dashboard/notifications
+      - No router.refresh, no revalidatePath, no global invalidation
+      - No new heavy queries, no joins, no extra requests per navigation
+
+      GOAL
+      - Bell dropdown must load notifications successfully (no "Gagal memuat notifikasi")
+      - It must be FAST:
+        - unread count: O(1) count query with index
+        - list: single indexed query, limit <= 20, select minimal fields
+      - If API fails, show retry button (already exists). But primary goal is API must not fail.
+
+      STEP 1 — Find the actual failing request
+      - Identify the exact API being called when opening notifications (network tab or code).
+      - Confirm whether it fails due to:
+        A) 401/403 (auth/session)
+        B) 404 (route mismatch)
+        C) 500 (server error/prisma error)
+        D) JSON shape mismatch (frontend expects {ok,data} but API returns something else)
+
+      STEP 2 — Make the notifications API robust and compatible
+      Implement or fix:
+      GET /api/dashboard/notifications
+      Response MUST be:
+        { ok: true, data: { unreadCount: number, items: Array<{ id, type, entityId, isRead, createdAt, title? }> } }
+      On error, return:
+        { ok: false, error: { code, message } }
+      Status can be 200 to avoid frontend treating it as fatal.
+
+      Important:
+      - Must authenticate user and scope by userId.
+      - Use Prisma with minimal select:
+        prisma.notification.findMany({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+          select: { id:true, type:true, entityId:true, isRead:true, createdAt:true, title:true }
+        })
+      - unreadCount = prisma.notification.count({ where: { userId, isRead:false } })
+      - Run both in Promise.all (parallel).
+
+      STEP 3 — Fix auth/session retrieval ONLY for this endpoint
+      - Use the existing auth helper used elsewhere in dashboard APIs (do not invent a new auth system).
+      - Ensure userId is obtained reliably.
+      - If user is not authenticated:
+        return { ok:false, error:{code:'UNAUTHORIZED', message:'Unauthorized'} } (no throw).
+
+      STEP 4 — Fix frontend parsing ONLY for notifications
+      - In bell dropdown component, update fetch parsing to match API shape:
+        - if (!json.ok) show "Gagal memuat notifikasi"
+        - else show json.data.items and unreadCount
+      - Ensure no infinite retry loop.
+      - Ensure request happens ONLY when dropdown opens (lazy), not on every render.
+
+      STEP 5 — Add one tiny debug log guarded by env (no performance impact)
+      - If NEXT_PUBLIC_DEBUG_NOTIF === '1' (client) log the response ok/error once.
+      - If DEBUG_NOTIF === '1' (server) log { userId, itemsCount, unreadCount } and error stack.
+      No logs otherwise.
+
+      STEP 6 — Add index ONLY if missing and ONLY on Notification
+      - Add Prisma index to make it fast:
+        model Notification {
+          @@index([userId, isRead, createdAt])
+        }
+      - Create migration only if schema currently lacks this.
+      - No other schema changes.
+
+      DELIVERABLE
+      - Notifications dropdown loads without error.
+      - Still fast, no extra requests on navigation.
+      - Only notification-related files changed.
+      - Provide a short list of changed files at the end (as a code comment).
 
 
 ### P4 â€” Docs / Ops
