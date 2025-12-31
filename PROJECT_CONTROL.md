@@ -7148,7 +7148,7 @@ FINAL VALIDATION (MANDATORY):
 - Output list of files modified.
 - Confirm no other text or logic was changed.
 
-### [] P3.3.58 - IMPROVEMENT MAIN PAGE MOBILHUB
+### [x] P3.3.58 - IMPROVEMENT MAIN PAGE MOBILHUB
 STRICT HERO STRUCTURE & COPY FIX — MAIN PAGE MOBILHUB ONLY (/)
 
 GOAL:
@@ -7202,6 +7202,101 @@ ACCEPTANCE CRITERIA:
 DELIVERABLE:
 - Confirm which hero file/component was edited.
 - Confirm no other UI or logic was modified.
+
+### [X] P3.3.59 - IMPROVEMENT MAIN PAGE MOBILHUB
+ADD FLOATING WHATSAPP BUTTON — MAIN PAGE ONLY (/) — NO OTHER CHANGES
+
+GOAL:
+Add a single floating WhatsApp button on the MAIN PAGE (/) of MobilHub only.
+It must open WhatsApp chat to 6287881965858 with a prefilled message.
+
+WHATSAPP TARGET:
+Phone: 6287881965858
+
+PREFILLED MESSAGE (URL-ENCODE IT):
+"Halo MobilHub, saya mau tanya soal paket dan cara mulai. Saya tertarik untuk coba MobilHub. Link halaman: {current_url}"
+
+Implementation details:
+- Construct WA link using: https://wa.me/6287881965858?text=...
+- In browser, include current page URL in the text.
+- If running on server, safely fall back to "https://mobilhub.id/".
+- Use encodeURIComponent for the text query.
+
+UI REQUIREMENTS:
+- Floating button fixed at bottom-right.
+- Visible on mobile and desktop.
+- Use existing theme (do not introduce new design system).
+- Simple circular button with WhatsApp icon (or "WA" text if no icon available).
+- Add accessible label: aria-label="Chat WhatsApp MobilHub"
+- Add title attribute: "Chat WhatsApp MobilHub"
+- Open in new tab with rel="noreferrer"
+
+STRICT RULES:
+- MAIN PAGE ONLY (/) — do NOT add this button globally to all pages.
+- Do NOT modify any other layout, spacing, typography, or copy.
+- Do NOT change any data fetching, caching, rendering strategy, or performance logic.
+- Do NOT add new libraries.
+- Minimal code, minimal CSS/Tailwind.
+- No animations.
+- Ensure it does not block other UI (keep safe margin from edges).
+
+DELIVERABLE:
+- List the exact file(s) changed.
+- Confirm only the floating WA button was added and only on main page (/).
+
+### [] P3.3.60 - IMPROVEMENT MAIN PAGE MOBILHUB
+ADD FLOATING WHATSAPP BUTTON — MAIN PAGE ONLY (/) — MATCH SALES PAGE STYLE — NO OTHER CHANGES
+
+GOAL:
+Add a floating WhatsApp button on the MAIN PAGE (/) of MobilHub only, and make its style EXACTLY consistent with the existing floating WhatsApp button used on the public Sales Page.
+
+WHATSAPP TARGET:
+Phone: 6287881965858
+
+PREFILLED MESSAGE (must be URL-encoded with encodeURIComponent):
+"Halo MobilHub, saya mau tanya soal paket dan cara mulai. Saya tertarik untuk coba MobilHub."
+
+WA LINK:
+Use https://wa.me/6287881965858?text=...
+
+STYLE REQUIREMENT (CRITICAL):
+- The floating button MUST reuse the SAME component OR the SAME CSS/Tailwind classes as the Sales Page floating WhatsApp button.
+- Do NOT recreate a new style from scratch if the Sales Page already has a component for it.
+- If Sales Page uses a shared component (e.g., FloatingWhatsAppButton), import and reuse it.
+- If Sales Page has the styling inline, extract ONLY the button portion into a shared component and reuse it in both places WITHOUT changing appearance on Sales Page.
+
+SCOPE LOCK:
+- Main page (/) ONLY.
+- Do NOT add globally (no root layout injection).
+- Do NOT change Sales Page behavior or appearance (must remain identical).
+- Do NOT change any other layout, copy, sections, CTA buttons, pricing, or package bullets.
+- Do NOT change any data fetching, caching, server actions, or performance-related code.
+- Do NOT add new libraries.
+- Minimal diff.
+
+IMPLEMENTATION DETAILS:
+- Determine current URL on client safely:
+  - Use window.location.href when available.
+  - Fallback to "https://mobilhub.id/" if window is undefined.
+- Ensure accessibility:
+  - aria-label="Chat WhatsApp MobilHub"
+  - title="Chat WhatsApp MobilHub"
+- Open in new tab:
+  - target="_blank" rel="noreferrer"
+
+VALIDATION (MANDATORY):
+- Visually compare the floating WA button on MAIN PAGE with Sales Page:
+  - Same size
+  - Same color
+  - Same icon
+  - Same shadow/border radius
+  - Same position and spacing from edges
+- Confirm it only appears on MAIN PAGE (/), not on dashboard/admin/sales pages.
+
+DELIVERABLE:
+- List the file(s) changed.
+- Mention the existing Sales Page WA floating button source file you reused.
+- Confirm no other changes were made and performance is unaffected.
 
 
 ### P4 â€” Docs / Ops
