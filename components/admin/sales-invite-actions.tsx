@@ -64,11 +64,23 @@ export default function SalesInviteActions({ salesId, email }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => run("invite")} disabled={!canSend || status === "loading"}>
+      <div className="flex flex-col gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full max-w-[180px] justify-center"
+          onClick={() => run("invite")}
+          disabled={!canSend || status === "loading"}
+        >
           Resend invite
         </Button>
-        <Button type="button" onClick={() => run("reset")} disabled={!canSend || status === "loading"}>
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full max-w-[180px] justify-center"
+          onClick={() => run("reset")}
+          disabled={!canSend || status === "loading"}
+        >
           Kirim reset password
         </Button>
       </div>
@@ -81,9 +93,9 @@ export default function SalesInviteActions({ salesId, email }: Props) {
           <p className="text-xs text-slate-600">
             {lastKind ? `${kindLabel(lastKind)} berhasil. Kirim tautan ini ke sales:` : "Kirim tautan ini ke sales:"}
           </p>
-          <div className="flex gap-2">
-            <Input value={inviteUrl} readOnly />
-            <Button type="button" onClick={onCopy}>
+          <div className="flex min-w-0 items-center gap-2">
+            <Input value={inviteUrl} readOnly className="min-w-0 truncate" />
+            <Button type="button" variant="secondary" className="shrink-0" onClick={onCopy}>
               Copy
             </Button>
           </div>
@@ -95,4 +107,3 @@ export default function SalesInviteActions({ salesId, email }: Props) {
     </div>
   );
 }
-

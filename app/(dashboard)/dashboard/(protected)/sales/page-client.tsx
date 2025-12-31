@@ -35,6 +35,17 @@ const SalesInviteActions = dynamic(() => import("../../../../../components/admin
 type MeResponse = { role: string };
 type SalesRow = { id: number; name: string; email: string | null; phone: string; city: string; slug: string; plan: string | null };
 
+function actionLinkClassName() {
+  return [
+    "inline-flex items-center justify-center",
+    "w-full max-w-[180px]",
+    "rounded-lg px-3 py-1.5 text-sm font-medium",
+    "border border-slate-200 bg-white text-slate-800",
+    "hover:bg-slate-50 hover:border-slate-300",
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--m360-primary)]"
+  ].join(" ");
+}
+
 export default function SalesAdminPageClient() {
   const { data: me } = useCachedJson<MeResponse>("dash:me", "/api/me", { staleTimeMs: 60_000 });
   const isAdmin = me?.role === "admin";
@@ -63,13 +74,11 @@ export default function SalesAdminPageClient() {
         {salesLoading ? (
           <SkeletonTable
             columns={[
-              { key: "name", widthClass: "w-24" },
-              { key: "email", widthClass: "w-32" },
-              { key: "phone", widthClass: "w-24" },
-              { key: "city", widthClass: "w-24" },
-              { key: "slug", widthClass: "w-20" },
-              { key: "profile", widthClass: "w-20" },
-              { key: "plan", widthClass: "w-24" },
+              { key: "name", widthClass: "w-28" },
+              { key: "email", widthClass: "w-40" },
+              { key: "phone", widthClass: "w-28" },
+              { key: "city", widthClass: "w-28" },
+              { key: "slug", widthClass: "w-28" },
               { key: "action", widthClass: "w-28" }
             ]}
             rows={8}
@@ -85,12 +94,10 @@ export default function SalesAdminPageClient() {
             <thead>
               <tr className="text-left text-slate-600">
                 <th className="px-3 py-2">Nama</th>
-                <th className="px-3 py-2">Email</th>
-                <th className="px-3 py-2">Telepon</th>
+                <th className="px-3 py-2 hidden md:table-cell">Email</th>
+                <th className="px-3 py-2 hidden lg:table-cell">Telepon</th>
                 <th className="px-3 py-2">Kota</th>
-                <th className="px-3 py-2">Slug</th>
-                <th className="px-3 py-2">Profil</th>
-                <th className="px-3 py-2">Paket</th>
+                <th className="px-3 py-2 hidden xl:table-cell">Slug</th>
                 <th className="px-3 py-2">Aksi</th>
               </tr>
             </thead>
@@ -98,20 +105,32 @@ export default function SalesAdminPageClient() {
               {salesList.map((s) => (
                 <tr key={s.id} className="border-t border-slate-100">
                   <td className="px-3 py-2 font-medium text-slate-900">{s.name}</td>
-                  <td className="px-3 py-2 text-slate-700">{s.email || "-"}</td>
-                  <td className="px-3 py-2 text-slate-700">{s.phone}</td>
-                  <td className="px-3 py-2 text-slate-700">{s.city}</td>
-                  <td className="px-3 py-2 text-slate-700">{s.slug}</td>
-                  <td className="px-3 py-2 text-blue-600 hover:text-blue-700">
-                    <Link href={`/${s.slug}`} target="_blank" rel="noreferrer">
-                      Buka profil
-                    </Link>
+                  <td className="px-3 py-2 text-slate-700 hidden md:table-cell">
+                    {s.email ? (
+                      <span className="block max-w-[260px] truncate" title={s.email}>
+                        {s.email}
+                      </span>
+                    ) : (
+                      "-"
+                    )}
                   </td>
-                  <td className="px-3 py-2 text-blue-600 hover:text-blue-700">
-                    <Link href={`/dashboard/sales/${s.id}/plan`}>Kelola paket</Link>
+                  <td className="px-3 py-2 text-slate-700 hidden lg:table-cell">{s.phone}</td>
+                  <td className="px-3 py-2 text-slate-700">{s.city}</td>
+                  <td className="px-3 py-2 text-slate-700 hidden xl:table-cell">
+                    <span className="block max-w-[220px] truncate font-mono text-[12px]" title={s.slug}>
+                      {s.slug}
+                    </span>
                   </td>
                   <td className="px-3 py-2">
-                    <SalesInviteActions salesId={s.id} email={s.email} />
+                    <div className="flex min-w-0 flex-col gap-2">
+                      <Link href={`/${s.slug}`} target="_blank" rel="noreferrer" className={actionLinkClassName()}>
+                        Buka profil
+                      </Link>
+                      <Link href={`/dashboard/sales/${s.id}/plan`} className={actionLinkClassName()}>
+                        Kelola paket
+                      </Link>
+                      <SalesInviteActions salesId={s.id} email={s.email} />
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -6298,7 +6298,7 @@ Notes:
     - Notification click remains instant and dashboard stays fast.
     - Only the specified files changed.
 
-### [] P3.3.42 - STRICT ROLLBACK: Remove Bell Notifications (lonceng) feature entirely and everything related to it. Do not touch any other dashboard features. Keep Leads and WhatsApp Click pages/menus exactly as they were before notifications were introduced. Keep performance fast.
+### [x] P3.3.42 - STRICT ROLLBACK: Remove Bell Notifications (lonceng) feature entirely and everything related to it. Do not touch any other dashboard features. Keep Leads and WhatsApp Click pages/menus exactly as they were before notifications were introduced. Keep performance fast.
 
       ALLOWED CHANGES ONLY:
       - Remove bell icon UI and dropdown from dashboard header/navbar
@@ -6323,6 +6323,24 @@ Notes:
       - Dashboard remains fast or faster.
       - Build passes.
       - Provide list of changed/deleted files only related to notifications.
+
+### [] P3.3.43 - Tight UI cleanup for /dashboard/sales table ONLY. Do not change business logic, API, or performance.
+
+    Tasks:
+    1) Replace "Buka profil" and "Kelola paket" text links with compact buttons:
+      - style: inline-flex, items-center, px-3 py-1.5, rounded-lg, text-sm
+      - variants: outline/ghost (not solid red)
+    2) Fix "Aksi" column layout:
+      - Use a vertical stack container with consistent gap (gap-2)
+      - Ensure buttons have same width (w-full max-w-[180px]) so they align nicely
+    3) Fix invite link display:
+      - Use a readonly input with w-full min-w-0 and truncate/ellipsis
+      - Add Copy button next to it (flex row) without text clipping
+      - Prevent overflow in table cell (min-w-0, break-words for long strings)
+    4) Ensure mobile responsiveness:
+      - On small screens, stack actions and keep table from overflowing horizontally
+    5) No new components/pages. Only styling/layout in this page/component.
+    Deliverable: visually clean, aligned, no text clipping.
 
 
 ### P4 â€” Docs / Ops

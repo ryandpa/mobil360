@@ -155,7 +155,7 @@ function DashboardPageClientLegacy() {
           <p className="text-sm text-slate-600">Pantau katalog, promo, testimoni, dan leads terbaru.</p>
         </div>
         {sales && (
-          <Link href={`/${sales.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+          <Link href={`https://${sales.slug}.mobilhub.id`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
             Lihat profil publik →
           </Link>
         )}
@@ -254,7 +254,7 @@ export default function DashboardPageClient() {
           <p className="text-sm text-slate-600">Pantau katalog, promo, testimoni, dan leads terbaru.</p>
         </div>
         {sales && (
-          <Link href={`/${sales.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+          <Link href={`https://${sales.slug}.mobilhub.id`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
             Lihat profil publik →
           </Link>
         )}
