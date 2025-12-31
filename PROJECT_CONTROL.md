@@ -5416,7 +5416,7 @@ Notes:
       - response shape expected
       - retry behavior
 
-### [] P3.3.32 - Make SALES DASHBOARD EXTREME FASTEST LOAD for ALL MENUS / ALL ROUTES in dashboard. No visible loading, no lag, no intermittent slowness. Desktop + mobile must feel instant.
+### [x] P3.3.32 - Make SALES DASHBOARD EXTREME FASTEST LOAD for ALL MENUS / ALL ROUTES in dashboard. No visible loading, no lag, no intermittent slowness. Desktop + mobile must feel instant.
 
       You are Codex working on MOBILHUB.
 
@@ -5619,6 +5619,57 @@ Notes:
       - Save/update in any menu: no mass refetch, no lag
       - No 500 errors, no global "An error occurred"
       - Sales Page unchanged
+
+### [ ] P3.3.33 - Fix timezone bug for promo start/end time on dashboard car promo.
+
+      BUG:
+      User inputs promo start time 02:30 PM (local, WIB UTC+7).
+      After save and edit, it shows 09:30 PM (+7 hours).
+      Time must match real local time consistently.
+
+      REQUIREMENTS:
+      - Do NOT touch public sales page.
+      - Fix ONLY promo date/time handling.
+      - All promo time calculations must match real-world time.
+      - No breaking changes.
+
+      RULE:
+      - Store all DateTime in DB as UTC.
+      - Convert to/from local timezone at the UI boundary.
+
+      TASKS:
+
+      1) Frontend (save promo):
+      - When user selects date + time, generate an ISO string WITH timezone offset.
+        Example: 2025-01-20T14:30:00+07:00
+      - OR explicitly convert local time to UTC before sending to backend.
+
+      2) Backend (API/server action):
+      - Accept ISO datetime string.
+      - Convert to Date object.
+      - Ensure Prisma stores it as UTC (default behavior).
+      - Do not assume incoming time is UTC unless explicitly marked with Z.
+
+      3) Frontend (edit promo):
+      - When loading promoStart/promoEnd from backend:
+        - Treat it as UTC
+        - Convert to local timezone before setting form input values.
+      - Ensure time picker always reflects local time correctly.
+
+      4) Validation:
+      - Promo time comparison (now vs start/end) must use the same reference (UTC).
+      - Never compare local Date to UTC Date without normalization.
+
+      5) Optional safety:
+      - Add helper utils:
+        - toUTC(dateLocal)
+        - fromUTC(dateUTC)
+      - Add comments documenting timezone flow.
+
+      DELIVERABLE:
+      - Input 02:30 PM → save → edit → still 02:30 PM.
+      - Promo active logic respects real time.
+      - No regression on other date/time fields.
 
 
 ### P4 â€” Docs / Ops

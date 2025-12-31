@@ -9,15 +9,10 @@ import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
 import { revalidateTag } from "next/cache";
 import { Powertrain, Prisma } from "@prisma/client";
+import { parseDateTimeLocalInTimeZone } from "../../../../lib/timezone";
 
 function parseDateTimeOrNull(value: unknown) {
-  if (value === null || value === undefined) return null;
-  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value : null;
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const d = new Date(trimmed);
-  return Number.isFinite(d.getTime()) ? d : null;
+  return parseDateTimeLocalInTimeZone(value);
 }
 
 function normalizeIncomingImages(images: { id?: number; url: string; order?: number }[]) {

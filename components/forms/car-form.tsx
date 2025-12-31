@@ -15,6 +15,7 @@ import { Powertrain, VehicleCondition } from "@prisma/client";
 import { normalizePowertrain, normalizeVehicleCondition } from "../../lib/car-enums";
 import { useToast } from "../ui/toast";
 import { invalidateDashboardCache } from "../dashboard/data-cache";
+import { formatDateTimeLocalInTimeZone, parseDateTimeLocalInTimeZone } from "../../lib/timezone";
 
 type CarImageItem = {
   id?: number;
@@ -128,16 +129,7 @@ function cleanEquipments(sections: EquipmentSection[]) {
 }
 
 function toDateTimeLocalValue(input: unknown): string {
-  if (!input) return "";
-  const d = input instanceof Date ? input : new Date(String(input));
-  if (!Number.isFinite(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const yyyy = d.getFullYear();
-  const mm = pad(d.getMonth() + 1);
-  const dd = pad(d.getDate());
-  const hh = pad(d.getHours());
-  const min = pad(d.getMinutes());
-  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+  return formatDateTimeLocalInTimeZone(input);
 }
 
 const PROMO_LABEL_OPTIONS = ["PROMO", "DISKON", "HARGA SPESIAL"] as const;
@@ -244,9 +236,9 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
         return;
       }
       if (form.promoStartAt && form.promoEndAt) {
-        const start = new Date(form.promoStartAt);
-        const end = new Date(form.promoEndAt);
-        if (Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()) && end.getTime() <= start.getTime()) {
+        const start = parseDateTimeLocalInTimeZone(form.promoStartAt);
+        const end = parseDateTimeLocalInTimeZone(form.promoEndAt);
+        if (start && end && end.getTime() <= start.getTime()) {
           setError("Tanggal berakhir promo harus setelah tanggal mulai.");
           return;
         }
