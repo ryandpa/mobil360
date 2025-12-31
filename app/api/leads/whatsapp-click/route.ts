@@ -3,7 +3,6 @@ import { prisma } from "../../../../lib/prisma";
 import { createApiResponder } from "../../../../lib/observability";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { createWaClickNotification } from "../../../../lib/notifications";
 
 const bodySchema = z.object({
   salesId: z.string().trim().min(1).max(64),
@@ -63,7 +62,7 @@ export async function POST(req: Request) {
 
     const row = await prisma.$queryRaw<
       Array<{
-        id: number;
+        id: string;
         click_count: number;
         first_clicked_at: Date;
         last_clicked_at: Date;
@@ -97,14 +96,25 @@ export async function POST(req: Request) {
         DO UPDATE SET
           click_count = whatsapp_click.click_count + 1,
           last_clicked_at = CURRENT_TIMESTAMP
-        RETURNING id, click_count, first_clicked_at, last_clicked_at
+        RETURNING id::text AS id, click_count, first_clicked_at, last_clicked_at
       `
     );
 
     const first = row[0];
     if (!first) return api.json({ error: "Server error" }, { status: 500 });
 
-    void createWaClickNotification({ salesId: salesIdNum, waClickId: first.id }).catch(() => null);
+    if (first.click_count === 1) {
+      prisma.user
+        .findUnique({ where: { salesId: salesIdNum }, select: { id: true } })
+        .then((user) => {
+          if (!user) return null;
+          return prisma.notification.create({
+            data: { userId: user.id, type: "WA_CLICK", waClickId: first.id },
+            select: { id: true }
+          });
+        })
+        .catch(() => null);
+    }
 
     const res = api.json(
       {

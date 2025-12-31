@@ -43,7 +43,7 @@ export async function GET(req: Request) {
             send({
               unreadCount,
               lastNotification: latest
-                ? { id: latest.id, type: latest.type, leadId: latest.leadId, waClickId: (latest as any).waClickId ?? null, createdAt: latest.createdAt.toISOString() }
+                ? { id: latest.id, type: latest.type, leadId: latest.leadId, waClickId: latest.waClickId ?? null, createdAt: latest.createdAt.toISOString() }
                 : null
             });
           } else {

@@ -6,8 +6,11 @@ import { createPortal } from "react-dom";
 import { useCachedJson } from "../dashboard/data-cache";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { invalidateDashboardCache } from "../dashboard/data-cache";
+import { useToast } from "../ui/toast";
 
-type UnreadResponse = { unreadCount: number };
+type UnreadResponse =
+  | { ok: true; data: { unreadCount: number } }
+  | { ok: false; error: { code: string; message: string } };
 
 type NotificationItem = {
   id: number;
@@ -18,10 +21,12 @@ type NotificationItem = {
   createdAt: string;
   readAt: string | null;
   leadId: number | null;
-  waClickId: number | null;
+  waClickId: string | null;
 };
 
-type ListResponse = { items: NotificationItem[] };
+type ListResponse =
+  | { ok: true; data: { unreadCount: number; items: NotificationItem[] } }
+  | { ok: false; error: { code: string; message: string } };
 
 function formatTime(iso: string) {
   const d = new Date(iso);
@@ -32,6 +37,7 @@ function formatTime(iso: string) {
 export default function NotificationsBell() {
   const { csrfToken, refresh } = useCsrfToken();
   const router = useRouter();
+  const toast = useToast();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -51,7 +57,8 @@ export default function NotificationsBell() {
   );
 
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
-  const unreadCount = optimisticCount ?? (typeof unreadData?.unreadCount === "number" ? unreadData.unreadCount : 0);
+  const unreadCount =
+    optimisticCount ?? (unreadData && "ok" in unreadData && unreadData.ok && typeof unreadData.data?.unreadCount === "number" ? unreadData.data.unreadCount : 0);
   const badgeText = useMemo(() => (unreadCount > 99 ? "99+" : String(unreadCount)), [unreadCount]);
 
   const markAllRead = async () => {
@@ -59,13 +66,15 @@ export default function NotificationsBell() {
     try {
       const token = csrfToken || (await refresh());
       if (!token) return;
-      await fetch("/api/notifications", {
+      const res = await fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", "x-csrf-token": token },
         body: JSON.stringify({ all: true, csrfToken: token })
       });
+      const json = await res.json().catch(() => null);
+      if (!(json && json.ok === true)) throw new Error("failed");
     } catch {
-      // ignore
+      toast.error("Gagal menandai notifikasi");
     } finally {
       invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
       void refetchUnread();
@@ -108,20 +117,29 @@ export default function NotificationsBell() {
     try {
       const token = csrfToken || (await refresh());
       if (!token) return;
-      await fetch("/api/notifications", {
+      const res = await fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", "x-csrf-token": token },
         body: JSON.stringify({ id, csrfToken: token })
       });
+      const json = await res.json().catch(() => null);
+      if (!(json && json.ok === true)) throw new Error("failed");
     } catch {
-      // ignore
+      toast.error("Gagal menandai notifikasi");
+      setOptimisticCount(null);
     } finally {
       invalidateDashboardCache(["dash:notifs:unread", "dash:notifs:list"]);
       void refetchUnread();
     }
   };
 
-  const items = Array.isArray(listData?.items) ? listData!.items : [];
+  const listFailed = listData && "ok" in listData && !listData.ok;
+  const items = listData && "ok" in listData && listData.ok && Array.isArray(listData.data?.items) ? listData.data.items : [];
+
+  useEffect(() => {
+    if (!open) return;
+    void refetchUnread();
+  }, [open, refetchUnread]);
 
   useEffect(() => {
     setPortalReady(true);
@@ -207,7 +225,7 @@ export default function NotificationsBell() {
               <div className="max-h-[70vh] overflow-auto">
                 {listLoading ? (
                   <div className="p-4 text-sm text-slate-600">Memuat...</div>
-                ) : listError ? (
+                ) : listError || listFailed ? (
                   <div className="p-4 text-sm text-slate-600">
                     <p className="font-semibold text-slate-900">Gagal memuat notifikasi</p>
                     <button

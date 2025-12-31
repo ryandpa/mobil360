@@ -6106,7 +6106,7 @@ Notes:
       - Build passes.
       - Notifications API works.
 
-### [] P3.3.40 - Fix build errors related to NotificationType enum for WhatsApp click notifications. Change ONLY notification-related code. No refactors. No other features.
+### [X] P3.3.40 - Fix build errors related to NotificationType enum for WhatsApp click notifications. Change ONLY notification-related code. No refactors. No other features.
 
       Facts:
       - Prisma Client currently recognizes NotificationType value "WA_CLICK" (TypeScript suggests it).
@@ -6127,6 +6127,115 @@ Notes:
       - next build passes
       - notifications endpoints work
       - only notification-related code changed
+
+### [] P3.3.41 - FIX BUGS
+    You are Codex. STRICT MICRO-PATCH ONLY. DO NOT change ANYTHING except: (1) fix notifications-related 500 errors, (2) add a red bell indicator (badge/dot) that appears when there are unread notifications and disappears after they are read. NO other files, NO refactors, NO new sections/pages/widgets, NO performance regressions, NO changes to public sales page.
+
+    ALLOWED SCOPE ONLY
+    1) prisma/schema.prisma (Notification.waClickId type alignment only)
+    2) app/api/notifications/** (GET list, GET unread-count, PATCH mark-read)
+    3) the bell notification component (the existing header/bell dropdown component ONLY)
+    4) lib/notifications.ts ONLY if it is directly used by (2) or (3)
+    5) existing WA click creation handler ONLY to add 1 Notification insert after WA click insert
+    6) app/api/leads/whatsapp-stats ONLY if it crashes due to 'all' parsing (minimal)
+
+    FORBIDDEN
+    - Any UI changes outside the bell component
+    - Any new dashboard sections/widgets/cards/tables (NO “Klik terbaru”, NO new lists)
+    - Any changes to caching system, routing, other APIs
+    - Any global revalidation: no revalidatePath("/"), no router.refresh()
+    - Any heavy queries or joins
+
+    PERFORMANCE REQUIREMENTS (MUST)
+    - Bell red indicator must be based on a single fast endpoint:
+      GET /api/notifications/unread-count
+      implemented as exactly ONE prisma.notification.count({ where:{ userId, readAt:null } })
+    - Fetch unread-count:
+      - once on dashboard layout/bell mount
+      - and once when dropdown opens
+      - and after marking read (optimistic update + optional single refetch)
+    - No frequent polling. If polling exists already, do not increase frequency.
+
+    FACTS
+    - Supabase Postgres
+    - "whatsapp_click".id is TEXT
+    - NotificationType supports: "LEAD_NEW" and "WA_CLICK" (use EXACTLY)
+    - Notification.waClickId must be TEXT => Prisma String?
+
+    GOALS
+    A) Stop all notifications 500 errors:
+      - GET /api/notifications?limit=20
+      - GET /api/notifications/unread-count
+      - PATCH /api/notifications (mark read)
+    B) Bell shows RED indicator when unreadCount > 0.
+    C) After user clicks a notification item (mark-read), red indicator disappears when unreadCount becomes 0.
+    D) Must remain fast (no slowdown).
+
+    TASKS
+
+    1) Prisma schema alignment (minimal)
+    - In prisma/schema.prisma change ONLY:
+      Notification.waClickId Int?  -->  String?
+    - Nothing else.
+
+    2) API robustness (never 500)
+    - Wrap all /api/notifications handlers in try/catch.
+    - On error return HTTP 200:
+      { ok:false, error:{ code:'INTERNAL', message:'<short>' } }
+    - Add server debug logs only when DEBUG_NOTIF=1.
+
+    3) Unread count endpoint (fast)
+    - GET /api/notifications/unread-count:
+      - Authenticate using existing dashboard auth helper.
+      - If no userId: return { ok:false, error:{ code:'UNAUTHORIZED', message:'Unauthorized' } } (status 200).
+      - unreadCount = prisma.notification.count({ where:{ userId, readAt:null } })
+      - return { ok:true, data:{ unreadCount } }
+
+    4) List endpoint (fast)
+    - GET /api/notifications?limit=20:
+      - limit cap at 20
+      - in Promise.all: findMany (take limit) + count
+      - select minimal fields: id,type,leadId,waClickId,createdAt,readAt
+      - return { ok:true, data:{ unreadCount, items } }
+
+    5) Mark read endpoint (PATCH)
+    - PATCH /api/notifications:
+      - Support marking by notificationId OR type+leadId OR type+waClickId(string)
+      - updateMany with where { userId, readAt:null, ... }
+      - set readAt = now
+      - return { ok:true, updated:<count> } (status 200 always)
+      - waClickId must be treated as string (no number parsing)
+
+    6) Ensure WA click creates Notification (1 insert only)
+    - In existing WA click creation handler:
+      - after inserting whatsapp_click, insert Notification:
+        { userId:<sales userId>, type:'WA_CLICK', waClickId:<string id>, readAt:null }
+      - exactly one additional insert, no heavy queries.
+
+    7) Bell red indicator UI (ONLY in bell component)
+    - Add a small red dot OR number badge on the bell icon when unreadCount > 0.
+    - Behavior:
+      - On component mount: fetch unread-count once.
+      - When dropdown opens: fetch list (which also returns unreadCount) and update badge state.
+      - When user clicks a notification item:
+        - Optimistically decrement unreadCount (min 0) so red indicator updates instantly.
+        - Call PATCH mark-read.
+        - If PATCH fails: revert unreadCount and show a small error message/toast.
+      - When unreadCount becomes 0: red indicator must disappear.
+
+    - DO NOT change dropdown layout beyond adding badge on bell icon.
+    - DO NOT add new sections/pages. Use existing dropdown list.
+
+    FINAL ACCEPTANCE
+    - Unread bell indicator appears when there are unread Lead or WA click notifications.
+    - After clicking/reading notifications until none left, the red indicator disappears.
+    - No other UI changes.
+    - No endpoint returns 500.
+    - Performance remains fast (one count query + take 20 list).
+
+    OUTPUT
+    - List the exact files changed (must be within allowed scope).
+    - Confirm no other files were modified.
 
 
 ### P4 â€” Docs / Ops

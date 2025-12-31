@@ -23,7 +23,7 @@ export async function createLeadNotification(params: {
   return notif;
 }
 
-export async function createWaClickNotification(params: { salesId: number; waClickId: number }) {
+export async function createWaClickNotification(params: { salesId: number; waClickId: string }) {
   const user = await prisma.user.findUnique({
     where: { salesId: params.salesId },
     select: { id: true }

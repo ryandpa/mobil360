@@ -155,7 +155,7 @@ model Notification {
   type      NotificationType
   leadId    Int?
   lead      Lead?            @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  waClickId Int?
+  waClickId String?
   createdAt DateTime         @default(now())
   readAt    DateTime?
 

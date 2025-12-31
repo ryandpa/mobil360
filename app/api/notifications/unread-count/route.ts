@@ -5,16 +5,23 @@ import { createApiResponder } from "../../../../lib/observability";
 
 export async function GET(req: Request) {
   const api = createApiResponder(req);
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return api.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const session = await getServerSession(authOptions);
+    const userId = Number(session?.user?.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return api.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Unauthorized" } }, { status: 200 });
+    }
 
-  const userId = Number(session.user.id);
-  if (!Number.isInteger(userId) || userId <= 0) return api.json({ error: "Unauthorized" }, { status: 401 });
+    const unreadCount = await prisma.notification.count({
+      where: { userId, readAt: null }
+    });
 
-  const unreadCount = await prisma.notification.count({
-    where: { userId, readAt: null }
-  });
-
-  return api.json({ unreadCount });
+    return api.json({ ok: true, data: { unreadCount } }, { status: 200 });
+  } catch (err: any) {
+    if (process.env.DEBUG_NOTIF === "1") {
+      // eslint-disable-next-line no-console
+      console.error("[notif] unread-count error", { error: err });
+    }
+    return api.json({ ok: false, error: { code: "INTERNAL", message: "Failed to load unread count" } }, { status: 200 });
+  }
 }
-

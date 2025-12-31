@@ -15,11 +15,11 @@ function toNotificationDto(n: {
   id: number;
   type: "LEAD_NEW" | "WA_CLICK";
   leadId: number | null;
-  waClickId?: number | null;
+  waClickId?: string | null;
   createdAt: Date;
   readAt: Date | null;
   lead?: { id: number; name: string; carInterest: string | null } | null;
-  waClick?: { id: number; entrypoint: string; carId: string | null } | null;
+  waClick?: { id: string; entrypoint: string; carId: string | null } | null;
 }) {
   const url = (() => {
     if (n.type === "WA_CLICK") {
@@ -73,53 +73,70 @@ function toNotificationDto(n: {
 
 export async function GET(req: Request) {
   const api = createApiResponder(req);
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return api.json({ error: "Unauthorized" }, { status: 401 });
-  const userId = toUserId(session);
-  if (!userId) return api.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const session = await getServerSession(authOptions);
+    const userId = toUserId(session);
+    if (!userId) return api.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Unauthorized" } }, { status: 200 });
 
-  const url = new URL(req.url);
-  const limit = (() => {
-    const raw = url.searchParams.get("limit");
-    const n = raw ? Number(raw) : 20;
-    return Number.isInteger(n) && n > 0 ? Math.min(n, 50) : 20;
-  })();
+    const url = new URL(req.url);
+    const limit = (() => {
+      const raw = url.searchParams.get("limit");
+      const n = raw ? Number(raw) : 20;
+      return Number.isInteger(n) && n > 0 ? Math.min(n, 20) : 20;
+    })();
 
-  const items = await prisma.notification.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    include: {
-      lead: { select: { id: true, name: true, carInterest: true } }
-    }
-  });
+    const [rows, unreadCount] = await Promise.all([
+      prisma.notification.findMany({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: { id: true, type: true, leadId: true, waClickId: true, createdAt: true, readAt: true }
+      }),
+      prisma.notification.count({ where: { userId, readAt: null } })
+    ]);
 
-  const waClickIds = Array.from(
-    new Set(items.map((n) => (typeof (n as any).waClickId === "number" ? (n as any).waClickId : null)).filter((x): x is number => !!x))
-  );
+    const leadIds = Array.from(new Set(rows.map((n) => n.leadId).filter((x): x is number => typeof x === "number")));
+    const waClickIds = Array.from(new Set(rows.map((n) => n.waClickId).filter((x): x is string => typeof x === "string" && x.length > 0)));
 
-  const waClicks = await (async () => {
-    if (waClickIds.length === 0) return [];
-    try {
-      return await prisma.$queryRaw<Array<{ id: number; entrypoint: string; carId: string | null }>>(
-        Prisma.sql`SELECT id, entrypoint, car_id AS "carId" FROM whatsapp_click WHERE id IN (${Prisma.join(waClickIds)})`
-      );
-    } catch {
-      return [];
-    }
-  })();
+    const [leads, waClicks] = await Promise.all([
+      leadIds.length > 0
+        ? prisma.lead.findMany({ where: { id: { in: leadIds } }, select: { id: true, name: true, carInterest: true } })
+        : Promise.resolve([]),
+      waClickIds.length > 0
+        ? (async () => {
+            try {
+              return await prisma.$queryRaw<Array<{ id: string; entrypoint: string; carId: string | null }>>(
+                Prisma.sql`SELECT id::text AS id, entrypoint, car_id AS "carId" FROM whatsapp_click WHERE id IN (${Prisma.join(waClickIds)})`
+              );
+            } catch {
+              return [];
+            }
+          })()
+        : Promise.resolve([])
+    ]);
 
-  const waById = new Map<number, { id: number; entrypoint: string; carId: string | null }>();
-  for (const row of waClicks) waById.set(row.id, row);
+    const leadById = new Map<number, { id: number; name: string; carInterest: string | null }>();
+    for (const l of leads) leadById.set(l.id, l);
 
-  return api.json({
-    items: items.map((n) =>
+    const waById = new Map<string, { id: string; entrypoint: string; carId: string | null }>();
+    for (const row of waClicks) waById.set(row.id, row);
+
+    const items = rows.map((n) =>
       toNotificationDto({
         ...(n as any),
-        waClick: typeof (n as any).waClickId === "number" ? waById.get((n as any).waClickId) ?? null : null
+        lead: typeof n.leadId === "number" ? leadById.get(n.leadId) ?? null : null,
+        waClick: typeof n.waClickId === "string" ? waById.get(n.waClickId) ?? null : null
       })
-    )
-  });
+    );
+
+    return api.json({ ok: true, data: { unreadCount, items } }, { status: 200 });
+  } catch (err: any) {
+    if (process.env.DEBUG_NOTIF === "1") {
+      // eslint-disable-next-line no-console
+      console.error("[notif] list error", { error: err });
+    }
+    return api.json({ ok: false, error: { code: "INTERNAL", message: "Failed to load notifications" } }, { status: 200 });
+  }
 }
 
 const patchSchema = z
@@ -127,57 +144,64 @@ const patchSchema = z
     id: z.coerce.number().int().optional(),
     all: z.coerce.boolean().optional(),
     leadId: z.coerce.number().int().optional(),
-    waClickId: z.coerce.number().int().optional(),
+    waClickId: z.string().trim().min(1).max(128).optional(),
     csrfToken: z.string().optional().nullable()
   })
-  .refine((v) => Boolean(v.all) || typeof v.id === "number" || typeof v.leadId === "number" || typeof v.waClickId === "number", "target required");
+  .refine((v) => Boolean(v.all) || typeof v.id === "number" || typeof v.leadId === "number" || typeof v.waClickId === "string", "target required");
 
 export async function PATCH(req: Request) {
   const api = createApiResponder(req);
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return api.json({ error: "Unauthorized" }, { status: 401 });
-  const userId = toUserId(session);
-  if (!userId) return api.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const session = await getServerSession(authOptions);
+    const userId = toUserId(session);
+    if (!userId) return api.json({ ok: false, error: { code: "UNAUTHORIZED", message: "Unauthorized" } }, { status: 200 });
 
-  const body = await req.json().catch(() => null);
-  if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
-    return api.json({ error: "Invalid CSRF token" }, { status: 400 });
-  }
+    const body = await req.json().catch(() => null);
+    if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
+      return api.json({ ok: false, error: { code: "CSRF", message: "Invalid CSRF token" } }, { status: 200 });
+    }
 
-  const parsed = patchSchema.safeParse(body);
-  if (!parsed.success) return api.json({ error: "Invalid body" }, { status: 400 });
+    const parsed = patchSchema.safeParse(body);
+    if (!parsed.success) return api.json({ ok: false, error: { code: "BAD_REQUEST", message: "Invalid body" } }, { status: 200 });
 
-  const now = new Date();
+    const now = new Date();
 
-  if (parsed.data.all) {
-    await prisma.notification.updateMany({
-      where: { userId, readAt: null },
-      data: { readAt: now }
-    });
-    return api.json({ ok: true });
-  }
+    if (parsed.data.all) {
+      const updated = await prisma.notification.updateMany({
+        where: { userId, readAt: null },
+        data: { readAt: now }
+      });
+      return api.json({ ok: true, updated: updated.count }, { status: 200 });
+    }
 
-  if (typeof parsed.data.leadId === "number") {
+    if (typeof parsed.data.leadId === "number") {
+      const updated = await prisma.notification.updateMany({
+        where: { userId, type: "LEAD_NEW", leadId: parsed.data.leadId, readAt: null },
+        data: { readAt: now }
+      });
+      return api.json({ ok: true, updated: updated.count }, { status: 200 });
+    }
+
+    if (typeof parsed.data.waClickId === "string") {
+      const updated = await prisma.notification.updateMany({
+        where: { userId, type: "WA_CLICK", waClickId: parsed.data.waClickId, readAt: null },
+        data: { readAt: now }
+      });
+      return api.json({ ok: true, updated: updated.count }, { status: 200 });
+    }
+
+    const id = parsed.data.id!;
     const updated = await prisma.notification.updateMany({
-      where: { userId, type: "LEAD_NEW", leadId: parsed.data.leadId, readAt: null },
+      where: { id, userId, readAt: null },
       data: { readAt: now }
     });
-    return api.json({ ok: true, updated: updated.count });
+
+    return api.json({ ok: true, updated: updated.count }, { status: 200 });
+  } catch (err: any) {
+    if (process.env.DEBUG_NOTIF === "1") {
+      // eslint-disable-next-line no-console
+      console.error("[notif] patch error", { error: err });
+    }
+    return api.json({ ok: false, error: { code: "INTERNAL", message: "Failed to update notifications" } }, { status: 200 });
   }
-
-  if (typeof parsed.data.waClickId === "number") {
-    const updated = await prisma.notification.updateMany({
-      where: { userId, type: "WA_CLICK", waClickId: parsed.data.waClickId, readAt: null },
-      data: { readAt: now }
-    });
-    return api.json({ ok: true, updated: updated.count });
-  }
-
-  const id = parsed.data.id!;
-  const updated = await prisma.notification.updateMany({
-    where: { id, userId, readAt: null },
-    data: { readAt: now }
-  });
-
-  return api.json({ ok: true, updated: updated.count });
 }
