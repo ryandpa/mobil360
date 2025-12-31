@@ -6041,7 +6041,7 @@ Notes:
       - Confirm no other dashboard sections were modified.
       - Confirm Sales Page untouched.
 
-### [] P3.3.38 - STRICT FIX: Add missing WA_CLICK notifications. Do not change anything else.
+### [X] P3.3.38 - STRICT FIX: Add missing WA_CLICK notifications. Do not change anything else.
 
       FACTS:
       - Notification table exists and works for LEAD_NEW.
@@ -6086,6 +6086,47 @@ Notes:
       - Only whatsapp_click creation code touched.
       - Only Notification insert added.
       - Performance unchanged.
+
+### [x] P3.3.39 - Fix build error in app/api/notifications/route.ts ONLY. Do not touch anything else.
+
+      Problem:
+      TypeScript error: type "WA_CLICK" not assignable to NotificationType.
+      Also note whatsapp_click.id is TEXT, so waClickId must be string, not number.
+
+      Tasks:
+      1) Replace all occurrences of notification type "WA_CLICK" with the correct enum value "WA_CLICK_NEW" (matching LEAD_NEW naming).
+      2) Ensure schema.prisma enum NotificationType includes WA_CLICK_NEW.
+      3) Ensure Postgres enum NotificationType includes 'WA_CLICK_NEW' (document SQL for Supabase).
+      4) Fix mark-read validation for waClickId:
+        - treat waClickId as string (typeof === "string")
+        - updateMany where { type:"WA_CLICK_NEW", waClickId: <string>, readAt:null }
+      No refactors, no other changes.
+
+      Deliverable:
+      - Build passes.
+      - Notifications API works.
+
+### [] P3.3.40 - Fix build errors related to NotificationType enum for WhatsApp click notifications. Change ONLY notification-related code. No refactors. No other features.
+
+      Facts:
+      - Prisma Client currently recognizes NotificationType value "WA_CLICK" (TypeScript suggests it).
+      - Code uses "WA_CLICK_NEW" which fails compilation.
+      - whatsapp_click.id is TEXT => waClickId must be string.
+
+      Tasks:
+      1) Replace ALL occurrences of "WA_CLICK_NEW" with "WA_CLICK" in notification-only files:
+        - lib/notifications.ts
+        - app/api/notifications/route.ts
+        - any notifier creation/mark-read for WA clicks
+      2) Ensure schema.prisma enum NotificationType includes WA_CLICK (and LEAD_NEW).
+      3) Ensure Supabase Postgres enum NotificationType includes value 'WA_CLICK' (provide SQL command in comment).
+      4) Ensure waClickId is treated as string everywhere (no typeof === "number").
+      5) Build must pass.
+
+      Deliverable:
+      - next build passes
+      - notifications endpoints work
+      - only notification-related code changed
 
 
 ### P4 â€” Docs / Ops
