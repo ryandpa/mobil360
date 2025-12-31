@@ -2,9 +2,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
 import { prisma } from "../../../../lib/prisma";
 import { createApiResponder } from "../../../../lib/observability";
-import { createPerfTimer } from "../../../../lib/perf";
 import { getEffectivePlan, getPlanConfigForSales, PLAN_CONFIGS } from "../../../../lib/planConfig";
 import { ttlGet, ttlSet } from "../../../../lib/ttl-cache";
+import { createDashPerfTimer } from "../../../../lib/dash-perf";
 
 type PageKind = "overview" | "cars";
 
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const page = parsePage(url.searchParams.get("page"));
 
-  const perf = createPerfTimer("GET /api/dashboard/initial", { page });
+  const perf = createDashPerfTimer("GET /api/dashboard/initial", { page });
   perf.mark("start");
 
   const session = await getServerSession(authOptions);

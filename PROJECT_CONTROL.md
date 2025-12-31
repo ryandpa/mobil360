@@ -5344,7 +5344,7 @@ Notes:
 
       Now implement.
 
-### [] P3.3.31 - ONLY fix the two missing counts on Public Sales Page header
+### [X] P3.3.31 - ONLY fix the two missing counts on Public Sales Page header
     You are Codex. ONLY fix the two missing counts on Public Sales Page header:
     1) "Unit tersedia"
     2) "Promo aktif"
@@ -5415,6 +5415,210 @@ Notes:
       - where counts are fetched
       - response shape expected
       - retry behavior
+
+### [] P3.3.32 - Make SALES DASHBOARD EXTREME FASTEST LOAD for ALL MENUS / ALL ROUTES in dashboard. No visible loading, no lag, no intermittent slowness. Desktop + mobile must feel instant.
+
+      You are Codex working on MOBILHUB.
+
+      ONE-SHOT FINAL TASK:
+      Make SALES DASHBOARD EXTREME FASTEST LOAD for ALL MENUS / ALL ROUTES in dashboard.
+      No visible loading, no lag, no intermittent slowness. Desktop + mobile must feel instant.
+      This includes EVERY dashboard menu/route (current and future): overview, cars, leads, whatsapp clicks, notifications, profile, settings, analytics, etc.
+
+      ABSOLUTE RULE (NON-NEGOTIABLE):
+      - DO NOT MODIFY ANYTHING related to Public Sales Page (public routes/components).
+      - Do not touch folders: components/public/**, app/(public)/**, app/sales/** or equivalents.
+      Sales Page is already fast and MUST remain unchanged.
+
+      MUST INCLUDE FIXES (DO NOT SKIP):
+      1) Stop save actions from triggering revalidatePath("/") or any GLOBAL dashboard revalidation causing massive refetch.
+      2) Fix any overview/summary query full-table scans by adding correct indexes and rewriting queries to hit indexes.
+      3) Fix cold start / DB connection pooling issues for serverless production.
+      4) Ensure dashboard is EXTREME FAST on MOBILE (slow CPU + slow network).
+      5) Ensure ALL menus are fast AND consistent when switching between them.
+
+      GOAL
+      - Any dashboard menu click should be instant: render shell immediately, then fill data without blocking.
+      - No request waterfall, no duplicate fetching, no global refresh storms.
+      - Actions (save/update) must be fast and must only update narrow caches.
+      - Add instrumentation to locate the top bottlenecks across all routes.
+
+      ────────────────────────────────
+      PHASE 0 — SAFETY GUARDRAILS + SCOPE CONTROL
+      ────────────────────────────────
+      - Add "DO NOT TOUCH SALES PAGE" comment + ensure no edits outside dashboard scope.
+      - Restrict edits to:
+        app/dashboard/**, components/dashboard/**, api/dashboard/**, server/dashboard/**, lib/** (dashboard only), prisma schema/migrations, env docs.
+
+      ────────────────────────────────
+      PHASE 1 — GLOBAL PERF INSTRUMENTATION (ACROSS ALL DASHBOARD ROUTES)
+      ────────────────────────────────
+      Add DEBUG flags (off by default):
+      - Server: process.env.DEBUG_DASH_PERF === '1'
+      - Client: process.env.NEXT_PUBLIC_DEBUG_DASH_PERF === '1'
+
+      1) Server instrumentation:
+      - Wrap every dashboard route handler/server action/API with timing logger.
+      - Log: route name, total ms, and DB query segment ms (at least around the main queries).
+
+      2) Client instrumentation:
+      - Measure route transitions: click -> shell render -> data filled.
+      - Log per-route timings when flag enabled.
+
+      IMPORTANT: no logs unless flags enabled.
+
+      ────────────────────────────────
+      PHASE 2 — DASHBOARD-WIDE INSTANT SHELL PATTERN (ALL MENUS)
+      ────────────────────────────────
+      Implement a universal rule:
+      - Every dashboard page must render layout + skeleton instantly.
+      - No dashboard page is allowed to block initial render waiting for DB/network.
+      - Data must fill async.
+
+      Implementation details:
+      - Ensure each route has loading.tsx (route-level) with skeleton matching final layout.
+      - Ensure each route has error.tsx that never breaks the whole dashboard; show inline retry.
+
+      MOBILE-SPECIFIC:
+      - Skeletons must be lightweight (no heavy animations).
+      - Avoid layout shifts; stable heights.
+
+      ────────────────────────────────
+      PHASE 3 — ONE SOURCE OF TRUTH CACHE (APPLIES TO ALL MENUS)
+      ────────────────────────────────
+      Standardize data fetching for dashboard:
+      - Use ONE cache system consistently (React Query OR SWR OR existing system).
+      - Increase staleTime for dashboard data (menus must not refetch on every navigation).
+      - Disable refetchOnWindowFocus for heavy queries.
+      - Use keepPreviousData for lists.
+      - Use cache prefill from initial payload.
+      - Prevent duplicate requests for same key across menus.
+
+      Add a central "DashboardDataProvider" (or equivalent) that:
+      - Fetches me + sales context once
+      - Provides salesId/userId to all menus
+      - Primes cache with initial payload
+      Do NOT refactor business logic; only centralize repeated fetch to stop duplication.
+
+      ────────────────────────────────
+      PHASE 4 — ROUTE PREFETCH FOR ALL MENUS (INSTANT NAV)
+      ────────────────────────────────
+      - On dashboard layout mount, prefetch the most used menus (top 5-7) using router.prefetch.
+      - Also prefetch data keys for those routes (lightweight) to warm cache.
+      - Avoid spamming: throttle and cap concurrency (e.g. 2 at a time).
+      - When user hovers a menu item, prefetch that route + its data.
+
+      MOBILE-SPECIFIC:
+      - Prefetch should be adaptive: on slow network, prefetch only routes, not data heavy payloads.
+
+      ────────────────────────────────
+      PHASE 5 — ELIMINATE WATERFALLS & HEAVY QUERIES (ALL MENUS)
+      ────────────────────────────────
+      For EACH dashboard menu route:
+      A) Identify its data requests
+      B) Remove serial awaits (Promise.all / prisma.$transaction)
+      C) Convert heavy findMany/includes to minimal select fields
+      D) Paginate all lists (never fetch all rows)
+      E) Defer non-critical sections (charts/analytics) behind dynamic import and load after first paint
+
+      Create a rule in code:
+      - Every DB query must include salesId/user scope filter.
+      - No unbounded queries.
+
+      ────────────────────────────────
+      PHASE 6 — ACTIONS (SAVE/UPDATE/DELETE) MUST NOT CAUSE GLOBAL REFRESH
+      ────────────────────────────────
+      For ANY dashboard mutation action (edit/save mobil, update lead, change status, profile update, settings):
+      - REMOVE:
+        revalidatePath("/")
+        revalidatePath("/dashboard") broadly
+        router.refresh() that reloads everything
+        broad revalidateTag invalidating many resources
+
+      REPLACE with:
+      - Narrow invalidation by entity:
+        revalidateTag(`car:${carId}`)
+        revalidateTag(`lead:${leadId}`)
+        revalidateTag(`cars:list:${salesId}`)
+        revalidateTag(`leads:list:${salesId}`)
+      (Use tags/keys only if your system supports it; otherwise rely on client cache update.)
+
+      Client behavior after mutation:
+      - Instant success UI
+      - Optimistic cache update for the affected entity and list
+      - Optional background revalidate ONLY that specific key, not global.
+
+      This rule must apply to ALL menus/actions.
+
+      ────────────────────────────────
+      PHASE 7 — OVERVIEW/SUMMARY FULL SCAN + INDEX FIX (GLOBAL)
+      ────────────────────────────────
+      - Find any dashboard summary queries doing full scans (not only overview).
+      - Rewrite to use indexed counts with tight where (salesId + status + time range).
+      - Add minimal Prisma indexes that match real WHERE/ORDER BY patterns:
+        Lead: @@index([salesId, createdAt]), @@index([salesId, status]), @@index([salesId, status, createdAt])
+        Car: @@index([salesId, status]), @@index([salesId, createdAt]), @@index([salesId, updatedAt]), @@index([salesId, promoActive]), @@index([salesId, status, promoActive])
+        Notifications: @@index([userId, createdAt]) if used
+        WhatsappClick (if exists): @@index([salesId, createdAt]) etc.
+
+      Add migration indexes ONLY. No destructive changes.
+
+      Add short TTL server cache for:
+      - summary cards
+      - top-level counts
+      TTL 30–60s.
+
+      ────────────────────────────────
+      PHASE 8 — COLD START + DB POOLING (PRODUCTION CRITICAL)
+      ────────────────────────────────
+      A) PrismaClient singleton (globalThis pattern) to prevent new client per request.
+      B) Use pooled DB connection URL for serverless:
+      - Document env variables clearly (POOLED vs DIRECT).
+      - Ensure production uses pooled.
+      C) Reduce cold start impact:
+      - No dashboard route should block first paint on DB.
+      - Keep server handlers minimal; heavy parts deferred.
+      D) Optional warmup endpoint (secured):
+      - /api/internal/warmup with secret token
+      - runs SELECT 1 + primes summary cache
+      - document how to hook cron (if exists), but do not require it.
+
+      ────────────────────────────────
+      PHASE 9 — MOBILE HARDENING (APPLIES TO ALL MENUS)
+      ────────────────────────────────
+      - Reduce JS bundle on dashboard entry:
+        - dynamic import heavy components (charts, big tables, editors)
+      - Avoid expensive computations on mount
+      - Ensure next/image sizes to prevent large downloads
+      - Prefer smaller JSON payloads (remove unused fields)
+      - Avoid re-render storms: memoize heavy components, use stable props, avoid state updates in render.
+
+      ────────────────────────────────
+      PHASE 10 — HARDENING (NO BUGS)
+      ────────────────────────────────
+      - Every route has error boundary that shows inline retry, not full crash.
+      - All fetches use AbortController.
+      - Prevent setState after unmount.
+      - No hydration mismatch.
+      - No intermittent 500: handle backend errors gracefully with safe fallbacks.
+
+      ────────────────────────────────
+      DELIVERABLES
+      ────────────────────────────────
+      1) ALL dashboard menus/routes render instant shell and fill data fast.
+      2) Consistent fast route switching (no random slowness).
+      3) All mutations do narrow cache updates; no global refresh/revalidate.
+      4) Full-scan queries eliminated; correct indexes added.
+      5) Cold start mitigated (singleton + pooled DB config + optional warmup).
+      6) Mobile performance optimized (low CPU + slow network).
+      7) Sales Page untouched.
+
+      FINAL VERIFICATION (required comments/checklist)
+      - Click through EVERY menu: instant shell, no visible loading
+      - Mobile throttling: still instant shell, responsive taps
+      - Save/update in any menu: no mass refetch, no lag
+      - No 500 errors, no global "An error occurred"
+      - Sales Page unchanged
 
 
 ### P4 â€” Docs / Ops

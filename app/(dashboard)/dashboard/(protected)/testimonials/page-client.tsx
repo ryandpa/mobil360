@@ -29,7 +29,7 @@ export default function TestimonialsPageClient() {
     error: testimonialsError,
     isLoading: testimonialsLoading,
     refetch: refetchTestimonials
-  } = useCachedJson<TestimonialRow[]>("dash:testimonials:list", "/api/testimonials", { staleTimeMs: 30_000 });
+  } = useCachedJson<TestimonialRow[]>("dash:testimonials:list", "/api/testimonials", { staleTimeMs: 120_000 });
   const { data: stats } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
   const max = stats?.plan?.maxTestimonials ?? null;

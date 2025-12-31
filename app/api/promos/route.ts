@@ -14,11 +14,12 @@ export async function GET(req: Request) {
 
   const promos = await prisma.promo.findMany({
     where: session.user.role === "admin" ? {} : { salesId: session.user.salesId || -1 },
-    orderBy: { createdAt: "desc" }
+    orderBy: { createdAt: "desc" },
+    select: { id: true, title: true, description: true, validUntil: true }
   });
   return api.json(promos, {
     status: 200,
-    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+    headers: { "Cache-Control": "private, max-age=120, stale-while-revalidate=300" }
   });
 }
 

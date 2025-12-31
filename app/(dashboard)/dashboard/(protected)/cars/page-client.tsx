@@ -160,7 +160,7 @@ export default function CarsPageClient() {
     error: initialError,
     isLoading: initialLoading,
     refetch: refetchInitial
-  } = useCachedJson<DashboardInitialCarsResponse>("dash:init:cars", "/api/dashboard/initial?page=cars", { staleTimeMs: 30_000 });
+  } = useCachedJson<DashboardInitialCarsResponse>("dash:init:cars", "/api/dashboard/initial?page=cars", { staleTimeMs: 300_000 });
 
   useEffect(() => {
     if (!initial?.ok) return;

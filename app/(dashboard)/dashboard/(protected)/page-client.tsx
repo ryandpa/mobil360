@@ -230,7 +230,7 @@ export default function DashboardPageClient() {
   const { data, error, isLoading, refetch } = useCachedJson<DashboardInitialOverviewResponse>(
     "dash:init:overview",
     "/api/dashboard/initial?page=overview",
-    { staleTimeMs: 60_000 }
+    { staleTimeMs: 300_000 }
   );
 
   useEffect(() => {

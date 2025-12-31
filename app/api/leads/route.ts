@@ -61,12 +61,25 @@ export async function GET(req: Request) {
 
   const leads = await prisma.lead.findMany({
     where,
-    orderBy
+    orderBy,
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      city: true,
+      carInterest: true,
+      message: true,
+      source: true,
+      status: true,
+      createdAt: true,
+      lastContactedAt: true
+    }
   });
 
   return api.json(leads.map((l) => toLeadDto(l)), {
     status: 200,
-    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=60" }
+    headers: { "Cache-Control": "private, max-age=120, stale-while-revalidate=300" }
   });
 }
 

@@ -7,7 +7,7 @@ import { getMaxCarImagesForSales } from "../../../lib/planImages";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
 import type { Prisma } from "@prisma/client";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { Powertrain } from "@prisma/client";
 
 function parseDateTimeOrNull(value: unknown) {
@@ -30,7 +30,17 @@ export async function GET(req: Request) {
 
   const cars = await prisma.car.findMany({
     where: session.user.role === "admin" ? {} : { salesId: session.user.salesId || -1 },
-    orderBy: { createdAt: "desc" }
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      brand: true,
+      model: true,
+      year: true,
+      priceOtr: true,
+      transmission: true,
+      isAvailable: true
+    }
   });
 
   return api.json(cars, {
@@ -159,8 +169,6 @@ export async function POST(req: Request) {
     return { ...createdCar, images: imgs };
   });
 
-  revalidatePath("/");
-  revalidatePath(`/${sales.slug}`);
   revalidateTag(`sales:${salesId}`, "default");
 
   return api.json(car, { status: 201 });

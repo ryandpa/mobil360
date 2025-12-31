@@ -51,7 +51,7 @@ export default function LeadsPageClient() {
     error: leadsError,
     isLoading: leadsLoading,
     refetch: refetchLeads
-  } = useCachedJson<LeadRow[]>("dash:leads:list", "/api/leads", { staleTimeMs: 30_000 });
+  } = useCachedJson<LeadRow[]>("dash:leads:list", "/api/leads", { staleTimeMs: 120_000 });
 
   useEffect(() => {
     if (!highlightLeadId) return;

@@ -94,6 +94,11 @@ export default function Sidebar({ role }: { role?: string | null }) {
     if (href === "/dashboard/sales") void prefetchJson("dash:sales:list", "/api/sales");
   };
 
+  const markNavStart = (href: string) => {
+    if (process.env.NEXT_PUBLIC_DEBUG_DASH_PERF !== "1") return;
+    (window as any).__dashNavPerf = { href, startedAt: performance.now() };
+  };
+
   return (
     <>
       {/* MOBILE NAV: tampil di HP, hilang di lg+ */}
@@ -105,6 +110,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
               href={item.href as any}
               onMouseEnter={() => prefetchForHref(item.href)}
               onTouchStart={() => prefetchForHref(item.href)}
+              onClick={() => markNavStart(item.href)}
               className={cn(
                 "shrink-0 inline-flex items-center rounded-full px-3 py-1.5 font-medium transition",
                 isActive(item.href)
@@ -139,6 +145,7 @@ export default function Sidebar({ role }: { role?: string | null }) {
                   href={item.href as any}
                   onMouseEnter={() => prefetchForHref(item.href)}
                   onTouchStart={() => prefetchForHref(item.href)}
+                  onClick={() => markNavStart(item.href)}
                   className={cn(
                     "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
                     active

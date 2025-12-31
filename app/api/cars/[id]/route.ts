@@ -7,7 +7,7 @@ import { getPlanConfigForSales } from "../../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../../lib/planImages";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { Powertrain, Prisma } from "@prisma/client";
 
 function parseDateTimeOrNull(value: unknown) {
@@ -262,9 +262,6 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       images = await prisma.carImage.findMany({ where: { carId: id }, orderBy: { order: "asc" } });
     }
 
-    revalidatePath("/");
-    revalidatePath(`/${car.sales.slug}`);
-    revalidatePath(`/car/${id}`);
     revalidateTag(`car:${id}`, "default");
     revalidateTag(`sales:${car.salesId}`, "default");
 
@@ -303,9 +300,6 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
   await prisma.car.delete({ where: { id } });
 
-  revalidatePath("/");
-  revalidatePath(`/${existing.sales.slug}`);
-  revalidatePath(`/car/${id}`);
   revalidateTag(`car:${id}`, "default");
   revalidateTag(`sales:${existing.salesId}`, "default");
 

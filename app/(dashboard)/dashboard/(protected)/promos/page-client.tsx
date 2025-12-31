@@ -26,7 +26,7 @@ type StatsResponse = { plan: { canUsePromos: boolean } | null };
 
 export default function PromosPageClient() {
   const { data: promos, error: promosError, isLoading: promosLoading, refetch: refetchPromos } =
-    useCachedJson<PromoRow[]>("dash:promos:list", "/api/promos", { staleTimeMs: 30_000 });
+    useCachedJson<PromoRow[]>("dash:promos:list", "/api/promos", { staleTimeMs: 120_000 });
   const { data: stats } = useCachedJson<StatsResponse>("dash:stats", "/api/dashboard/stats", { staleTimeMs: 60_000 });
 
   const promosLocked = stats?.plan ? !stats.plan.canUsePromos : false;

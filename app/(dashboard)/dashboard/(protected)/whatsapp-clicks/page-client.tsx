@@ -58,7 +58,7 @@ export default function WhatsAppClicksPageClient() {
 
   const waKey = useMemo(() => `dash:wa-stats:${waEntrypoint}:${waCarId}`, [waEntrypoint, waCarId]);
 
-  const { data: waStats, error, isLoading, refetch } = useCachedJson<WaStatsResponse>(waKey, waUrl, { staleTimeMs: 30_000 });
+  const { data: waStats, error, isLoading, refetch } = useCachedJson<WaStatsResponse>(waKey, waUrl, { staleTimeMs: 120_000 });
 
   const carById = useMemo(() => new Map((waStats?.cars ?? []).map((c) => [c.id, c])), [waStats?.cars]);
 

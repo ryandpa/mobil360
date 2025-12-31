@@ -68,7 +68,6 @@ export default function InviteSetPasswordForm({
 
       setStatus("success");
       router.push(purpose === "reset-password" ? "/dashboard/login?reset=1" : "/dashboard/login?activated=1");
-      router.refresh();
     } catch (err: any) {
       setStatus("error");
       setError(err?.message || "Terjadi kesalahan");

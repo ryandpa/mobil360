@@ -3,6 +3,7 @@ import { authOptions } from "../../../../lib/auth";
 import { prisma } from "../../../../lib/prisma";
 import { createApiResponder } from "../../../../lib/observability";
 import { getEffectivePlan, getPlanConfigForSales, PLAN_CONFIGS } from "../../../../lib/planConfig";
+import { createDashPerfTimer } from "../../../../lib/dash-perf";
 
 function isTransientDbError(err: unknown) {
   const msg = typeof (err as any)?.message === "string" ? (err as any).message : "";
@@ -28,6 +29,7 @@ async function withRetryOnce<T>(fn: () => Promise<T>) {
 export async function GET(req: Request) {
   const api = createApiResponder(req);
   const startedAt = performance.now();
+  const perf = createDashPerfTimer("GET /api/dashboard/stats");
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) return api.json({ error: "Unauthorized" }, { status: 401 });
@@ -37,7 +39,9 @@ export async function GET(req: Request) {
     if (!isAdmin && !salesId) return api.json({ error: "Forbidden" }, { status: 403 });
 
     const whereBySales = salesId ? { salesId } : {};
+    perf.mark("db:carsCount:start");
     const carsCount = await withRetryOnce(() => prisma.car.count({ where: whereBySales }));
+    perf.mark("db:carsCount:done");
     const promosCount = await withRetryOnce(() => prisma.promo.count({ where: whereBySales }));
     const testimonialsCount = await withRetryOnce(() => prisma.testimonial.count({ where: whereBySales }));
     const leads = await withRetryOnce(() =>
@@ -71,10 +75,12 @@ export async function GET(req: Request) {
     const effectivePlan = sales ? getEffectivePlan(sales as any) : null;
     const isExpired = sales?.planExpiresAt ? new Date(sales.planExpiresAt) < new Date() : false;
 
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.DEBUG_DASH_PERF === "1") {
       const dur = performance.now() - startedAt;
+      // eslint-disable-next-line no-console
       console.log(`[dash:stats] requestId=${api.requestId} role=${session.user.role} salesId=${salesId ?? "all"} dur=${dur.toFixed(1)}ms`);
     }
+    perf.done({ status: 200 });
 
     return api.json(
       {
@@ -120,10 +126,12 @@ export async function GET(req: Request) {
       }
     );
   } catch (err) {
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.DEBUG_DASH_PERF === "1") {
       const dur = performance.now() - startedAt;
+      // eslint-disable-next-line no-console
       console.error(`[dash:stats] requestId=${api.requestId} dur=${dur.toFixed(1)}ms error=`, err);
     }
+    perf.done({ status: 500 });
     return api.json({ error: "Server error" }, { status: 500 });
   }
 }
