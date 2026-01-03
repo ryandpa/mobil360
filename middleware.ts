@@ -15,7 +15,11 @@ export function middleware(req: NextRequest) {
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
     pathname === "/site.webmanifest" ||
-    pathname === "/manifest.json"
+    pathname === "/manifest.json" ||
+    // legal / public pages
+    pathname === "/faq" ||
+    pathname === "/terms" ||
+    pathname === "/privacy"
   ) {
     return NextResponse.next();
   }

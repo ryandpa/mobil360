@@ -42,7 +42,7 @@ export default function CarDetailTabs({
             type="button"
             onClick={() => setTab(t.key)}
             className={cn(
-              "rounded-xl px-3 py-2 text-sm font-semibold transition",
+              "rounded-xl px-2 py-2 text-sm font-semibold transition",
               tab === t.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-700 hover:bg-white/70"
             )}
             aria-current={tab === t.key ? "page" : undefined}

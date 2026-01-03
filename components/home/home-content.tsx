@@ -46,6 +46,7 @@ const PACKAGES = [
     planKey: "growth",
     name: "Growth",
     icon: "📈",
+    originalPrice: "Rp 149.000",
     price: "Rp 99.000 / bulan",
     tagline: "Cocok untuk sales yang mulai mengumpulkan dan mengelola lead.",
     priceNote: "Limit 10 mobil • 6 foto/mobil",
@@ -65,6 +66,7 @@ const PACKAGES = [
     planKey: "business",
     name: "Business",
     icon: "🏢",
+    originalPrice: "Rp 249.000",
     price: "Rp 199.000 / bulan",
     tagline: "Untuk sales aktif yang ingin menjaga setiap peluang agar tidak terlewat.",
     priceNote: "Limit 50 mobil • 10 foto/mobil",
@@ -88,6 +90,7 @@ const PACKAGES = [
     planKey: "enterprise",
     name: "Enterprise",
     icon: "🏬",
+    originalPrice: "Rp 399.000",
     price: "Rp 299.000 / bulan",
     tagline: "Untuk sales dengan banyak stok dan traffic tinggi yang butuh kontrol lebih detail.",
     priceNote: "Limit 300 mobil • 20 foto/mobil",
@@ -809,7 +812,8 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                     <p className="text-xs text-[var(--m360-cool-grey)]">{pkg.tagline}</p>
 
                     {/* Price */}
-                    <p className="mt-4 text-base font-semibold text-[var(--m360-electric-violet)]">
+                    <p className="mt-4 mb-1 text-sm text-[var(--m360-cool-grey)] line-through">{pkg.originalPrice}</p>
+                    <p className="text-base font-semibold text-[var(--m360-electric-violet)]">
                     {pkg.price}
                     </p>
                     <p className="text-xs text-[var(--m360-cool-grey)]">{pkg.priceNote}</p>
@@ -968,6 +972,15 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
             <a href="#daftar" className="hover:text-[var(--m360-electric-violet)]">
               Daftar
             </a>
+            <Link href="/faq" className="hover:text-[var(--m360-electric-violet)]">
+              FAQ
+            </Link>
+            <Link href="/terms" className="hover:text-[var(--m360-electric-violet)]">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-[var(--m360-electric-violet)]">
+              Privacy
+            </Link>
             <Link href="/dashboard/login" className="hover:text-[var(--m360-electric-violet)]">
               Login
             </Link>

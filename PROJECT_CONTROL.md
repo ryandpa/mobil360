@@ -7244,7 +7244,7 @@ DELIVERABLE:
 - List the exact file(s) changed.
 - Confirm only the floating WA button was added and only on main page (/).
 
-### [] P3.3.60 - IMPROVEMENT MAIN PAGE MOBILHUB
+### [X] P3.3.60 - IMPROVEMENT MAIN PAGE MOBILHUB
 ADD FLOATING WHATSAPP BUTTON — MAIN PAGE ONLY (/) — MATCH SALES PAGE STYLE — NO OTHER CHANGES
 
 GOAL:
@@ -7297,6 +7297,349 @@ DELIVERABLE:
 - List the file(s) changed.
 - Mention the existing Sales Page WA floating button source file you reused.
 - Confirm no other changes were made and performance is unaffected.
+
+### [x] P3.4.1 - IMPROVEMENT DASHBOARD ADMIN
+KONTEKS:
+Di page admin Sales (aksi “Tandai PAID & Aktifkan User”), setelah aktivasi sukses sistem menampilkan kartu hijau:
+“Akun diaktifkan. Kirim tautan ini ke sales untuk membuat password: <invite link> …”
+Di laptop OK, tapi di HP kartu hijau muncul sebentar lalu ke-replace oleh banner “Sales sudah aktif”.
+Ini BUG prioritas state/render.
+
+GOAL:
+Kartu hijau hasil aktivasi (invite link) HARUS stabil tampil sampai user dismiss.
+Banner “Sales sudah aktif” hanya boleh tampil jika TIDAK ada activationResult.
+
+ATURAN KERAS (PERFORMA / NGEBUT):
+- JANGAN tambah refetch/polling tambahan.
+- JANGAN tambah router.refresh/mutate baru.
+- JANGAN ubah query fetching yang sudah ada.
+- Patch harus O(1) di render (cuma kondisi if).
+- sessionStorage hanya dipakai saat sukses aktivasi & saat mount (1x), bukan loop.
+- Jangan bikin efek samping yang memicu rerender berlebihan.
+
+ATURAN KERAS (SCOPE):
+- JANGAN ubah logic bisnis aktivasi, API, token, endpoint.
+- JANGAN ubah layout besar, styling, atau copy text (kecuali sangat perlu untuk prioritas).
+- Fokus hanya pada state notif/banner agar tidak saling menimpa dan tidak flicker.
+
+IMPLEMENTASI WAJIB:
+1) Tambahkan state “activationResult” (atau nama setara) untuk menyimpan hasil aktivasi:
+   - inviteUrl (link token)
+   - expiresAt (optional)
+   - email login (optional)
+   State ini di-set HANYA saat aktivasi sukses dari response yang sama yang sekarang dipakai untuk kartu hijau.
+
+2) Prioritas render:
+   - IF activationResult != null => render kartu hijau “Akun diaktifkan + invite link”.
+     Jangan render banner “Sales sudah aktif” sama sekali.
+   - ELSE IF sales/user aktif => render “Sales sudah aktif”.
+
+3) Perbaiki semua useEffect / handler yang auto set “Sales sudah aktif”:
+   - Jika ada kode semacam:
+     useEffect(() => { if (sales.isActive) setBanner("Sales sudah aktif") }, [sales.isActive])
+     UBAH jadi:
+     if (sales.isActive && !activationResult) setBanner(...)
+   - Pastikan activationResult tidak di-reset oleh refetch result.
+
+4) Jika bug terjadi karena remount di mobile (state hilang):
+   - Simpan activationResult ke sessionStorage dengan key unik per salesId/userId saat sukses aktivasi.
+   - Restore sekali saat mount (cek key, parse, setActivationResult).
+   - Saat user dismiss kartu hijau: setActivationResult(null) + sessionStorage.removeItem(key).
+   - Jangan pakai localStorage.
+
+OUTPUT YANG DIHARAPKAN:
+- Di HP setelah aktivasi:
+  kartu hijau hasil aktivasi tampil stabil (tidak hilang, tidak terganti).
+- Setelah dismiss:
+  jika sales aktif, barulah banner “Sales sudah aktif” boleh muncul.
+- Tidak ada request tambahan, tidak ada refresh tambahan, performa tetap NGEBUT.
+
+CATATAN:
+Lakukan patch minimal pada komponen yang menampilkan notif/banner di halaman admin sales. Jangan sentuh file lain yang tidak terkait.
+
+### [x] P3.4.2 - IMPROVEMENT MAIN PAGE MOBILHUB
+WAJIB SUPER NGEBUT + SCOPE KETAT
+
+TASK:
+Di main page MobilHub, section pricing (Growth/Business/Enterprise), tampilkan “harga normal” di atas harga yang sekarang, dengan style dicoret (strikethrough).
+Harga yang sekarang (Rp 99.000 / bulan, Rp 199.000 / bulan, Rp 299.000 / bulan) tetap jadi harga utama (promo).
+
+HARGA NORMAL (DICORET):
+- Growth: Rp 149.000
+- Business: Rp 249.000
+- Enterprise: Rp 399.000
+
+ATURAN KERAS:
+- JANGAN ubah apapun selain menambahkan baris “harga normal dicoret” di atas harga existing.
+- JANGAN ubah teks lain, benefit list, badge “Paling Populer”, tombol, spacing besar, layout, atau styling utama.
+- JANGAN tambah request API/fetch, JANGAN tambah refetch, JANGAN tambah state/logic berat.
+- Harus tetap super ngebut: perubahan cuma render UI + data config statis.
+
+IMPLEMENTASI MINIMAL:
+- Jika pricing cards berasal dari array/konfigurasi plan:
+  1) Tambahkan field `originalPrice` (harga normal) untuk tiap plan (hardcode di file yang sama).
+  2) Render `originalPrice` tepat DI ATAS harga existing.
+- Style `originalPrice`:
+  - text kecil (mis: text-sm)
+  - warna muted/abu (mis: text-gray-500 atau text-muted-foreground sesuai sistem)
+  - `line-through`
+  - jarak rapih (mis: mb-1) tapi jangan mengubah struktur besar.
+- Pastikan tetap responsif di mobile (tidak overflow), dan tidak mengubah behavior existing.
+
+OUTPUT YANG DIHARAPKAN:
+Setiap card:
+- menampilkan harga normal dicoret di atas
+- lalu menampilkan harga promo existing seperti sekarang
+Tidak ada perubahan lain.
+
+### [x] P3.4.3 - IMPROVEMENT DASHBOARD
+TASK:
+Di fitur "Tambah Foto Mobil", ubah agar user bisa memilih BANYAK foto sekaligus dari gallery HP / device (multi-select).
+
+ATURAN KERAS:
+- JANGAN ubah flow upload yang sudah ada.
+- JANGAN ubah API endpoint, backend logic, atau database schema.
+- JANGAN tambah library baru.
+- Fokus hanya ke input file + handling array di UI.
+- Pastikan tetap ngebut (tidak ada request tambahan, tidak ada refetch ekstra).
+
+IMPLEMENTASI:
+1) Pada input file:
+   - Tambahkan atribut `multiple` pada `<input type="file" />`.
+   - Pastikan `accept="image/*"` tetap ada (jika sudah ada).
+2) Saat handle `onChange`:
+   - Terima `FileList` → ubah ke array (`Array.from(files)`).
+   - Loop upload menggunakan logic upload yang SUDAH ADA sekarang (reuse function yang sama).
+   - Urutan upload sesuai urutan file dipilih.
+3) UI behavior:
+   - Setelah user memilih banyak foto, tampilkan preview/loading seperti sekarang (per foto).
+   - Jangan ubah layout, styling, atau UX yang sudah ada.
+4) Error handling:
+   - Jika satu foto gagal upload, foto lain tetap lanjut (best-effort).
+   - Jangan batalkan semua upload hanya karena 1 error.
+
+OUTPUT:
+- User bisa multi-select foto dari gallery HP / desktop.
+- Upload berjalan normal seperti sebelumnya.
+- Tidak ada perubahan behavior lain.
+
+Verification steps:
+- Buka form mobil (Tambah/Edit), klik "Tambah Foto", pilih beberapa foto sekaligus -> semua ter-upload dan muncul di galeri.
+- Pilih campuran file invalid (mis: >10MB) + foto valid -> foto valid tetap lanjut ter-upload (best-effort) dan error tampil.
+- Jalankan `npm run typecheck` dan `npm test`.
+
+CATATAN:
+Patch harus minimal dan hanya di komponen "Tambah Foto Mobil".
+
+### [x] P3.4.4 - IMPROVEMENT MAIN PAGE MOBILHUB
+KONTEKS
+Tambahkan 3 halaman/legal content di MobilHub:
+1) FAQ
+2) Terms & Conditions
+3) Privacy Policy
+
+INI HANYA PENAMBAHAN KONTEN/PAGE. JANGAN UBAH APA PUN YANG SUDAH ADA.
+
+ATURAN KERAS (WAJIB)
+- JANGAN ubah layout/section/logic yang sudah ada.
+- JANGAN refactor besar-besaran.
+- JANGAN ubah routing/page lain yang sudah berjalan.
+- JANGAN tambah fetch/request API apa pun (semua statis), harus tetap NGEBUT.
+- JANGAN tambah library baru.
+- Harus responsive di HP: tidak overflow horizontal, container min-w-0, text wrap rapi.
+- Styling harus sesuai theme MobilHub yang sudah ada (merah/dark/neutral). Gunakan class/util yang sudah dipakai di project.
+
+OUTPUT YANG DIBUAT
+A) Buat 3 route page statis:
+- /faq
+- /terms
+- /privacy
+
+B) Tambahkan link di FOOTER (atau area link legal yang sudah ada) ke:
+FAQ | Terms | Privacy
+Catatan: Jika footer belum ada atau tidak ada slot legal links, tambahkan minimal link group kecil TANPA mengubah struktur besar. Jangan mengutak-atik header/hero/section lain.
+
+C) Konten harus persis seperti di bawah ini (jangan parafrase, jangan ubah kata-kata kecuali formatting dasar seperti heading/list).
+
+KONTEN /faq (FAQ – MobilHub)
+Title: "FAQ – MobilHub"
+Content:
+
+Apa itu MobilHub?
+MobilHub adalah platform profil sales mobil profesional untuk menampilkan katalog mobil, promo, menerima leads, dan mengarahkan calon pembeli langsung ke WhatsApp untuk mempercepat closing.
+
+Apakah MobilHub menjual mobil atau dealer resmi?
+Bukan.
+MobilHub adalah platform untuk sales mobil. MobilHub bukan dealer, showroom, atau penjual kendaraan.
+
+Leads masuk ke mana?
+Semua leads diarahkan langsung ke WhatsApp sales, tanpa perantara, sehingga komunikasi lebih cepat dan peluang closing lebih tinggi.
+
+Apa bedanya paket Growth, Business, dan Enterprise?
+- Growth: Untuk sales yang ingin mulai tampil profesional dan menerima leads.
+- Business: Untuk sales yang membutuhkan fitur lebih lengkap.
+- Enterprise: Untuk kebutuhan tim atau skala besar.
+Detail fitur dapat dilihat di halaman harga MobilHub.
+
+Apakah saya perlu website sendiri?
+Tidak.
+Profil MobilHub Anda sudah bisa digunakan sebagai halaman personal dan siap dibagikan ke WhatsApp maupun media sosial.
+
+Apakah MobilHub mengambil komisi dari penjualan?
+Tidak.
+MobilHub tidak mengambil komisi dari transaksi penjualan mobil.
+
+Apa yang terjadi jika langganan saya berakhir?
+Jika langganan berakhir, profil dapat dinonaktifkan sementara.
+Data tidak langsung dihapus dan dapat diaktifkan kembali saat berlangganan ulang.
+
+KONTEN /terms (Terms & Conditions – MobilHub)
+Title: "Terms & Conditions – MobilHub"
+Terakhir diperbarui: (biarkan placeholder teks ini apa adanya) "Terakhir diperbarui: _(isi tanggal)_"
+
+Dengan menggunakan layanan MobilHub, Anda menyetujui syarat dan ketentuan berikut:
+
+1. Layanan
+MobilHub adalah platform digital yang menyediakan profil sales mobil untuk menampilkan katalog, promo, dan menerima leads ke WhatsApp.
+MobilHub tidak menjual kendaraan dan tidak terlibat dalam transaksi jual beli mobil.
+
+2. Tanggung Jawab Pengguna
+Pengguna bertanggung jawab penuh atas:
+- Informasi kendaraan yang ditampilkan
+- Harga, promo, dan ketersediaan mobil
+- Seluruh komunikasi dan transaksi dengan pembeli
+
+3. Pembatasan Tanggung Jawab
+MobilHub tidak bertanggung jawab atas:
+- Kerugian finansial
+- Penipuan atau sengketa
+- Kesalahan informasi yang ditampilkan oleh sales
+
+4. Langganan & Pembayaran
+- Beberapa fitur memerlukan langganan berbayar
+- MobilHub berhak menonaktifkan akun jika terjadi pelanggaran atau pembayaran tidak diselesaikan
+- Kebijakan refund mengikuti ketentuan yang berlaku
+
+5. Penonaktifan Akun
+MobilHub berhak menonaktifkan akun atau menghapus konten jika ditemukan pelanggaran atau penyalahgunaan layanan.
+
+6. Perubahan Ketentuan
+MobilHub dapat memperbarui syarat dan ketentuan sewaktu-waktu.
+Perubahan akan diberlakukan setelah dipublikasikan di platform.
+
+KONTEN /privacy (Privacy Policy – MobilHub)
+Title: "Privacy Policy – MobilHub"
+Terakhir diperbarui: (biarkan placeholder teks ini apa adanya) "Terakhir diperbarui: _(isi tanggal)_"
+
+MobilHub berkomitmen untuk menjaga privasi dan keamanan data pengguna.
+
+Data yang Dikumpulkan
+MobilHub dapat mengumpulkan data berupa:
+- Nama
+- Nomor WhatsApp
+- Alamat email
+- Informasi kendaraan
+- Aktivitas penggunaan platform
+
+Penggunaan Data
+Data digunakan untuk:
+- Menyediakan dan mengelola layanan MobilHub
+- Menghubungkan calon pembeli dengan sales
+- Peningkatan kualitas layanan
+
+Perlindungan Data
+- MobilHub tidak menjual data pengguna ke pihak ketiga
+- Data disimpan dengan standar keamanan yang wajar dan sesuai praktik industri
+
+Pihak Ketiga
+MobilHub dapat menggunakan layanan pihak ketiga (seperti hosting atau analitik) untuk operasional, tanpa menyalahgunakan data pribadi pengguna.
+
+Hak Pengguna
+Pengguna berhak untuk:
+- Memperbarui data pribadi
+- Meminta penghapusan akun
+- Menghubungi MobilHub terkait privasi data
+
+Kontak
+Untuk pertanyaan terkait privasi dan data, silakan hubungi:
+ryzens.dev@gmail.com
+
+IMPLEMENTASI UI (WAJIB, TEMA & RESPONSIVE)
+- Gunakan layout page yang konsisten dengan halaman statis lain (jika ada).
+- Container max width (mis: max-w-4xl) + padding responsive (px-4 sm:px-6).
+- Typography rapi: heading, subheading, list bullet, line-height enak dibaca.
+- Background/foreground sesuai theme existing.
+- Pastikan mobile: `min-w-0` dan tidak ada overflow horizontal.
+
+CHECKLIST SEBELUM SELESAI
+- Route /faq, /terms, /privacy bisa diakses dan tampil rapi di HP & desktop.
+- Footer memiliki link ke ketiga halaman (FAQ | Terms | Privacy).
+- Tidak ada perubahan lain di file/komponen di luar kebutuhan penambahan ini.
+- Tidak ada penambahan request API, tetap super ngebut.
+
+Verification steps:
+- Buka `/faq`, `/terms`, `/privacy` -> konten tampil rapi (mobile & desktop) dan tidak overflow horizontal.
+- Buka Home `/` -> footer menampilkan link `FAQ | Terms | Privacy` dan semua link bisa diklik.
+- Jalankan `npm run typecheck` dan `npm test`.
+
+### [x] P3.4.5 - IMPROVEMENT MAIN PAGE MOBILHUB
+SCOPE KECIL: UI LEGAL PAGES ONLY
+HANYA UBAH TAMPILAN (SPACING/TYPOGRAPHY) + FAQ JADI ACCORDION SMOOTH.
+JANGAN UBAH KONTEN TEKS (isi kalimat harus sama persis).
+
+TARGET:
+- /faq -> FAQ harus jadi accordion UI (smooth, ringan, responsive).
+- /terms dan /privacy -> rapihin typography: jarak antar paragraf/list jangan kejauhan, lebih padat tapi tetap nyaman dibaca.
+- Semua harus tetap ngebut: no fetch, no library, no rerender berat.
+
+ATURAN KERAS:
+- JANGAN ubah routing/middleware lagi.
+- JANGAN ubah layout besar website lain.
+- JANGAN tambahkan dependency UI library.
+- JANGAN ubah copywriting/isi teks (kata-per-kata sama, hanya markup/struktur html untuk accordion dan spacing).
+- Pastikan mobile: tidak overflow horizontal, container min-w-0, text wrap rapi.
+
+IMPLEMENTASI UI (WAJIB):
+1) Buat komponen layout statis sederhana yang dipakai di 3 halaman (boleh inline di masing-masing page kalau paling minimal):
+   - Container: max-w (mis: max-w-3xl atau max-w-4xl), padding responsive (px-4 sm:px-6), margin-top wajar.
+   - Typography rapih & lebih padat:
+     - Heading: text-xl/2xl
+     - Paragraf: leading-relaxed tapi spacing antar paragraf jangan besar (gunakan space-y-3 / space-y-4, bukan space-y-6/8).
+     - List: list-disc, pl-5, space-y-1.
+
+2) /faq ACCORDION:
+   - Implementasi accordion manual (tanpa library).
+   - Data FAQ: pakai array of {q, a} dari teks yang sudah ada.
+   - Single-open: hanya 1 item terbuka pada satu waktu.
+   - Default: semua tertutup.
+   - Header: button full width, align left, ada icon chevron (SVG inline) rotate saat open.
+   - Content: animasi ringan CSS (transition) untuk height/opacity.
+     - Gunakan grid trick: `grid grid-rows-[0fr]` -> open `grid-rows-[1fr]` + `transition-all`
+       atau `max-h` dengan overflow-hidden (pilih yang paling smooth & minimal).
+   - Style sesuai theme:
+     - Card accordion: border tipis + rounded (sesuai komponen lain), background neutral.
+     - Saat open: border/teks aksen merah (gunakan class theme existing).
+   - Aksesibilitas:
+     - aria-expanded pada button
+     - aria-controls id unik
+
+3) Terms/Privacy:
+   - Struktur konten tetap sama, hanya rapikan:
+     - Kurangi jarak antar section
+     - Gunakan heading h2/h3 lebih jelas
+     - List lebih rapat
+   - Jangan membuat halaman terlalu panjang secara visual (spasi kebesaran).
+
+OUTPUT CHECK:
+- /faq tampil accordion smooth.
+- /terms & /privacy lebih rapi, spacing tidak kejauhan.
+- Tidak ada perubahan di luar 3 page ini.
+- Tetap super ngebut (statis, no fetch, no libs).
+
+Verification steps:
+- Buka `/faq` -> accordion bisa buka/tutup smooth dan hanya 1 item terbuka pada satu waktu.
+- Buka `/terms` dan `/privacy` -> typography lebih padat (list rapat, jarak antar paragraf tidak kejauhan), tidak overflow horizontal di mobile.
+- Jalankan `npm run typecheck` dan `npm test`.
 
 
 ### P4 â€” Docs / Ops
@@ -7375,9 +7718,12 @@ A task is DONE only if:
 - 2025-12-29: P3.3.11 fix dashboard edit pages stuck (await `params`, shared `useEditResource` + error boundary state to prevent infinite skeletons).
 - 2025-12-29: P3.3.12 mobile dashboard perf/stuck fixes (retry 401 once, list pages show error+retry instead of infinite skeleton, touch prefetch on sidebar, prefetch car detail on Edit tap).
 - 2025-12-29: P3.3.13 dashboard perf hotfix (remove webpush/SW/permission, lightweight bell badge via unread leads count, optimize detail APIs to reduce DB roundtrips).
+- 2026-01-02: P3.4.3 multi-select upload untuk foto mobil (Tambah Foto Mobil).
 - 2025-12-29: P3.3.14 leads badge clear + leads table status column width (mark seen endpoint + optimistic clear, prevent clipped status/action columns).
 - 2025-12-29: P3.3.15 mobile UI bugfix pack (gallery arrows+swipe, WA phone normalize, filter sync fix, car detail header+sticky actions, rotate width snap, spacing tweaks).
 - 2025-12-29: P3.3.17 promo per mobil (promo fields on Car + active promo logic + plan gating + promo section + enterprise countdown).
+- 2026-01-02: P3.4.4 tambah halaman legal statis (/faq, /terms, /privacy) + link di footer.
+- 2026-01-03: P3.4.5 rapikan UI legal pages + FAQ jadi accordion (tanpa ubah konten).
 
 ## Verification Steps (Manual)
 - Refresh Home (`/`) with throttling (DevTools) and confirm loader appears.

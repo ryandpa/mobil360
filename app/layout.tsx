@@ -7,8 +7,8 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ToastProvider } from "../components/ui/toast";
 
 export const metadata: Metadata = {
-  title: "MobilHub | Platform Sales Mobil Indonesia",
-  description: "Profil sales, katalog mobil, promo, testimoni, dan lead.",
+  title: "MobilHub | Closing Lebih Banyak untuk Sales Mobil",
+  description: "Platform sales mobil untuk mengelola stok, mengumpulkan lead, dan melakukan follow-up lebih terkontrol agar peluang tidak terlewat.",
   icons: {
     icon: [{ url: "/favicon.ico", type: "image/x-icon" }],
     apple: [{ url: "/img/favicon-gradation.png", type: "image/png" }]

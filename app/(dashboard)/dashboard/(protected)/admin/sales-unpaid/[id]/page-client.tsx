@@ -6,6 +6,7 @@ import Skeleton from "../../../../../../../components/ui/skeleton";
 import { formatDate } from "../../../../../../../lib/utils";
 import { useCachedJson } from "../../../../../../../components/dashboard/data-cache";
 import { EditErrorState, useEditResource } from "../../../../../../../components/dashboard/edit-resource";
+import { useEffect, useMemo, useState } from "react";
 
 const ActivateSales = dynamic(() => import("../../../../../../../components/admin/activate-sales"), {
   ssr: false,
@@ -16,6 +17,25 @@ type MeResponse = { role: string };
 type SalesDto = any;
 
 export default function SalesUnpaidDetailClient({ id }: { id: number }) {
+  const activationStorageKey = useMemo(() => `m360:admin:activationResult:${id}`, [id]);
+  const [activationResult, setActivationResult] = useState<null | { inviteUrl: string; expiresAt: string | null; email: string }>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(activationStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as any;
+      if (!parsed || typeof parsed.inviteUrl !== "string") return;
+      const inviteUrl = parsed.inviteUrl;
+      const expiresAt = typeof parsed.expiresAt === "string" || parsed.expiresAt === null ? parsed.expiresAt : null;
+      const email = typeof parsed.email === "string" ? parsed.email : "";
+      setActivationResult({ inviteUrl, expiresAt, email });
+    } catch {
+      // ignore
+    }
+  }, [activationStorageKey]);
+
   const { data: me } = useCachedJson<MeResponse>("dash:me", "/api/me", { staleTimeMs: 60_000 });
   const canAccess = me?.role === "admin" || me?.role === "owner";
   const { data: sales, isLoading, error, refetch } = useEditResource<SalesDto>(id, {
@@ -29,7 +49,7 @@ export default function SalesUnpaidDetailClient({ id }: { id: number }) {
     return <p className="text-sm text-red-600">Hanya admin/owner yang dapat mengakses halaman ini.</p>;
   }
 
-  if (sales && sales.paymentStatus === "paid") {
+  if (sales && sales.paymentStatus === "paid" && !activationResult) {
     return <p className="text-sm text-emerald-700">Sales sudah aktif.</p>;
   }
 
@@ -94,7 +114,45 @@ export default function SalesUnpaidDetailClient({ id }: { id: number }) {
         ) : error ? (
           <EditErrorState error={error} onRetry={refetch} />
         ) : sales ? (
-          <ActivateSales salesId={sales.id} email={sales.email ?? ""} defaultPlan={sales.plan as any} />
+          <>
+            {activationResult ? (
+              <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-semibold">Akun diaktifkan.</p>
+                  <button
+                    type="button"
+                    className="rounded-md px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                    onClick={() => {
+                      setActivationResult(null);
+                      if (typeof window !== "undefined") window.sessionStorage.removeItem(activationStorageKey);
+                    }}
+                  >
+                    Tutup
+                  </button>
+                </div>
+                <p className="mt-1">
+                  Kirim tautan ini ke sales untuk membuat password:{" "}
+                  <a className="font-semibold underline" href={activationResult.inviteUrl} target="_blank" rel="noreferrer">
+                    {activationResult.inviteUrl}
+                  </a>
+                </p>
+                {activationResult.expiresAt ? (
+                  <p className="mt-1 text-xs text-emerald-700">Berlaku sampai: {new Date(activationResult.expiresAt).toLocaleString("id-ID")}</p>
+                ) : null}
+                <p className="mt-1 text-xs text-emerald-700">Email login: {activationResult.email}</p>
+              </div>
+            ) : null}
+
+            <ActivateSales
+              salesId={sales.id}
+              email={sales.email ?? ""}
+              defaultPlan={sales.plan as any}
+              onActivated={(result) => {
+                setActivationResult(result);
+                if (typeof window !== "undefined") window.sessionStorage.setItem(activationStorageKey, JSON.stringify(result));
+              }}
+            />
+          </>
         ) : (
           <EditErrorState error={"Data sales tidak ditemukan."} onRetry={refetch} />
         )}
