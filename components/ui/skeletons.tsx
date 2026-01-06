@@ -27,7 +27,7 @@ export function SkeletonFilterBar({
 
 export function SkeletonListingCard() {
   return (
-    <div className="card flex h-full flex-col gap-3">
+    <div className="card flex h-full flex-col">
       <div className="block space-y-2 px-1 py-1">
         <Skeleton className="aspect-video w-full rounded-2xl" />
         <div className="space-y-0.5 px-3 py-2 sm:px-4 sm:py-3">

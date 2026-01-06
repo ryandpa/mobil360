@@ -120,7 +120,7 @@ function CarCard({
   }, [listingStateKey]);
 
   return (
-    <div className="card flex h-full flex-col gap-3">
+    <div className="card flex h-full flex-col">
       <Link
         href={detailHref}
         prefetch={false}
@@ -169,7 +169,7 @@ function CarInfo({ car, showBrandLinks, salesPlan }: { car: CarWithImages; showB
   })();
 
   return (
-    <div className="flex-1 space-y-1 px-3 pt-1 pb-2 sm:px-4 sm:py-3">
+    <div className="flex-1 space-y-1 px-3 pt-1 pb-2 sm:px-4">
       <p className="hidden text-xs uppercase tracking-wide text-slate-500 sm:block">{car.brand} | {car.model} | {car.year}</p>
       {showPromoPrice ? (
         <div className="space-y-0.5">
@@ -218,7 +218,7 @@ function CarTitle({ car, salesPlan }: { car: CarWithImages; salesPlan?: string |
   const showPromo = promoActive && typeof promoPrice === "number" && promoPrice > 0;
 
   return (
-    <div className="space-y-0.5 px-3 pt-2 pb-1.5 sm:px-4 sm:py-3">
+    <div className="space-y-0.5 px-3 pt-2 pb-1.5">
       <p className="line-clamp-2 text-[13px] font-semibold text-slate-900 sm:text-lg">
         {car.year} {car.brand} {car.name} {car.model}
       </p>
@@ -227,7 +227,6 @@ function CarTitle({ car, salesPlan }: { car: CarWithImages; salesPlan?: string |
           <span className="text-[11px] font-medium text-slate-600 line-clamp-1">{car.promoText}</span>
         </div>
       ) : null}
-      <p className="line-clamp-2 text-xs text-slate-600 sm:text-sm">{car.name}</p>
     </div>
   );
 }

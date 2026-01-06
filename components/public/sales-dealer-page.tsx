@@ -813,9 +813,6 @@ export default function SalesDealerPage({
                   <p className="truncate text-xs text-slate-600">
                     {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
                   </p>
-                  {typeof promoCarsCount === "number" ? (
-                    <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">Promo Aktif: {promoCarsCount}</p>
-                  ) : null}
                 </div>
               </div>
 
@@ -850,7 +847,7 @@ export default function SalesDealerPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Unit tersedia</p>
                 {typeof carsCount === "number" ? (
