@@ -27,7 +27,7 @@ type CarImageItem = {
 
 type SpecRow = { label: string; value: string };
 type SpecSection = { title: string; items: SpecRow[] };
-type EquipmentSection = { title: string; items: string[] };
+type EquipmentSection = { title: string; items: SpecRow[] };
 
 type CarWithImages = {
   id: number;
@@ -105,7 +105,20 @@ function normalizeEquipments(input: unknown): EquipmentSection[] {
     if (!section || typeof section !== "object") continue;
     const title = typeof (section as any).title === "string" ? (section as any).title : "";
     const itemsRaw = (section as any).items;
-    const items: string[] = Array.isArray(itemsRaw) ? itemsRaw.filter((x) => typeof x === "string") : [];
+    const items: SpecRow[] = [];
+    if (Array.isArray(itemsRaw)) {
+      for (const row of itemsRaw) {
+        if (typeof row === "string") {
+          // Handle legacy format: string array
+          if (row.trim()) items.push({ label: row.trim(), value: "Ada" });
+        } else if (typeof row === "object" && row) {
+          // Handle new format: object array
+          const label = typeof row.label === "string" ? row.label : "";
+          const value = typeof row.value === "string" ? row.value : "";
+          items.push({ label, value });
+        }
+      }
+    }
     sections.push({ title, items });
   }
   return sections;
@@ -127,7 +140,9 @@ function cleanEquipments(sections: EquipmentSection[]) {
   const cleaned = sections
     .map((s) => ({
       title: s.title.trim(),
-      items: s.items.map((x) => x.trim()).filter(Boolean)
+      items: s.items
+        .map((r) => ({ label: r.label.trim(), value: r.value.trim() }))
+        .filter((r) => r.label && r.value)
     }))
     .filter((s) => s.title && s.items.length > 0);
   return cleaned.length ? cleaned : null;
@@ -778,7 +793,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
             type="button"
             variant="secondary"
             onClick={() =>
-              setForm((prev) => ({ ...prev, equipments: [...prev.equipments, { title: "", items: [""] }] }))
+              setForm((prev) => ({ ...prev, equipments: [...prev.equipments, { title: "", items: [{ label: "", value: "" }] }] }))
             }
           >
             Tambah Section
@@ -857,18 +872,41 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
 
                 <div className="mt-3 space-y-2">
                   {sec.items.map((item, itemIdx) => (
-                    <div key={itemIdx} className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                    <div key={itemIdx} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                       <Input
-                        value={item}
+                        value={item.label}
                         onChange={(e) =>
                           setForm((prev) => ({
                             ...prev,
                             equipments: prev.equipments.map((s, i) =>
-                              i === secIdx ? { ...s, items: s.items.map((x, j) => (j === itemIdx ? e.target.value : x)) } : s
+                              i === secIdx
+                                ? {
+                                  ...s,
+                                  items: s.items.map((x, j) => (j === itemIdx ? { ...x, label: e.target.value } : x))
+                                }
+                                : s
                             )
                           }))
                         }
-                        placeholder="Item (contoh: ABS)"
+                        placeholder="Label (contoh: Ban Cadangan)"
+                        maxLength={255}
+                      />
+                      <Input
+                        value={item.value}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            equipments: prev.equipments.map((s, i) =>
+                              i === secIdx
+                                ? {
+                                  ...s,
+                                  items: s.items.map((x, j) => (j === itemIdx ? { ...x, value: e.target.value } : x))
+                                }
+                                : s
+                            )
+                          }))
+                        }
+                        placeholder="Value (contoh: Ada)"
                         maxLength={1000}
                       />
                       <Button
@@ -895,7 +933,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                     onClick={() =>
                       setForm((prev) => ({
                         ...prev,
-                        equipments: prev.equipments.map((s, i) => (i === secIdx ? { ...s, items: [...s.items, ""] } : s))
+                        equipments: prev.equipments.map((s, i) => (i === secIdx ? { ...s, items: [...s.items, { label: "", value: "" }] } : s))
                       }))
                     }
                   >

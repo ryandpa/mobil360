@@ -7,7 +7,7 @@ import Accordion from "../ui/accordion";
 
 type SpecRow = { label: string; value: string };
 export type SpecSection = { title: string; items: SpecRow[] };
-export type EquipmentSection = { title: string; items: string[] };
+export type EquipmentSection = { title: string; items: SpecRow[] };
 
 type TabKey = "notes" | "specs" | "equipments";
 
@@ -93,15 +93,18 @@ export default function CarDetailTabs({
             <div className="space-y-4">
               {equipments.map((sec) => (
                 <Accordion key={sec.title} title={sec.title}>
-                  {sec.items.length ? (
-                    <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
-                      {sec.items.map((item, idx) => (
-                        <li key={`${item}-${idx}`}>{item}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-slate-600">Tidak ada item.</p>
-                  )}
+                  <div className="overflow-hidden rounded-xl ring-1 ring-slate-100">
+                    <table className="min-w-full text-sm">
+                      <tbody>
+                        {sec.items.map((row, idx) => (
+                          <tr key={`${row.label}-${idx}`} className="border-t border-slate-100 first:border-t-0">
+                            <td className="w-1/2 px-3 py-2 font-medium text-slate-700">{row.label}</td>
+                            <td className="px-3 py-2 text-slate-900">{row.value}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </Accordion>
               ))}
             </div>

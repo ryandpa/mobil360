@@ -62,9 +62,18 @@ function normalizeEquipments(input: unknown): EquipmentSection[] {
     if (!section || typeof section !== "object") continue;
     const title = typeof (section as any).title === "string" ? (section as any).title.trim() : "";
     const itemsRaw = (section as any).items;
-    const items = Array.isArray(itemsRaw)
-      ? itemsRaw.map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean)
-      : [];
+    const items: Array<{ label: string; value: string }> = [];
+    if (Array.isArray(itemsRaw)) {
+      for (const row of itemsRaw) {
+        if (typeof row === "string" && row.trim()) {
+          items.push({ label: row.trim(), value: "Ada" });
+        } else if (typeof row === "object" && row) {
+          const label = typeof row.label === "string" ? row.label.trim() : "";
+          const value = typeof row.value === "string" ? row.value.trim() : "";
+          if (label && value) items.push({ label, value });
+        }
+      }
+    }
     if (title && items.length) sections.push({ title, items });
   }
   return sections;

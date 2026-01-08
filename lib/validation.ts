@@ -75,7 +75,14 @@ export const carSchema = z.object({
     .array(
       z.object({
         title: z.string().trim().min(1).max(255),
-        items: z.array(z.string().trim().min(1).max(1000)).default([])
+        items: z
+          .array(
+            z.object({
+              label: z.string().trim().min(1).max(255),
+              value: z.string().trim().min(1).max(1000)
+            })
+          )
+          .default([])
       })
     )
     .optional()
