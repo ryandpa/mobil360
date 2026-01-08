@@ -66,7 +66,7 @@ export default async function SalesPromoTestimoni({
               <h2 className="text-xl font-semibold text-[var(--m360-deep-black)]">Kirim pesan</h2>
               <p className="mt-1 text-sm text-[var(--m360-cool-grey)]">Isi form untuk dihubungi sales.</p>
             </div>
-            <LeadForm salesId={salesId} source="public-testimoni-inline" />
+            <LeadForm salesId={salesId} source="lead footer" />
             <p className="text-[11px] text-[var(--m360-cool-grey)]">Pesan akan dikirim ke {salesName}.</p>
           </div>
         </div>
