@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { cn } from "../../lib/utils";
+import RichTextRenderer from "../ui/rich-text-renderer";
+import Accordion from "../ui/accordion";
 
 type SpecRow = { label: string; value: string };
 export type SpecSection = { title: string; items: SpecRow[] };
@@ -55,7 +57,7 @@ export default function CarDetailTabs({
       <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-100">
         {tab === "notes" ? (
           sellerNotes && sellerNotes.trim() ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{sellerNotes}</p>
+            <RichTextRenderer content={sellerNotes} />
           ) : (
             <p className="text-sm text-slate-600">Belum ada catatan.</p>
           )
@@ -65,8 +67,7 @@ export default function CarDetailTabs({
           specs.length ? (
             <div className="space-y-4">
               {specs.map((sec) => (
-                <div key={sec.title} className="space-y-2">
-                  <p className="text-sm font-semibold text-slate-900">{sec.title}</p>
+                <Accordion key={sec.title} title={sec.title}>
                   <div className="overflow-hidden rounded-xl ring-1 ring-slate-100">
                     <table className="min-w-full text-sm">
                       <tbody>
@@ -79,7 +80,7 @@ export default function CarDetailTabs({
                       </tbody>
                     </table>
                   </div>
-                </div>
+                </Accordion>
               ))}
             </div>
           ) : (
@@ -91,8 +92,7 @@ export default function CarDetailTabs({
           equipments.length ? (
             <div className="space-y-4">
               {equipments.map((sec) => (
-                <div key={sec.title} className="space-y-2">
-                  <p className="text-sm font-semibold text-slate-900">{sec.title}</p>
+                <Accordion key={sec.title} title={sec.title}>
                   {sec.items.length ? (
                     <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
                       {sec.items.map((item, idx) => (
@@ -102,7 +102,7 @@ export default function CarDetailTabs({
                   ) : (
                     <p className="text-sm text-slate-600">Tidak ada item.</p>
                   )}
-                </div>
+                </Accordion>
               ))}
             </div>
           ) : (

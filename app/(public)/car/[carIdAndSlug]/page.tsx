@@ -8,6 +8,7 @@ import { toSlug } from "../../../../lib/slug";
 import { formatCurrencyIDR } from "../../../../lib/utils";
 import CarShareButton from "../../../../components/public/car-share-button";
 import CarDetailTabs, { type EquipmentSection, type SpecSection } from "../../../../components/public/car-detail-tabs";
+import RichTextRenderer from "../../../../components/ui/rich-text-renderer";
 import CarImageGrid from "../../../../components/public/car-image-grid";
 import CarQuickSpecs from "../../../../components/public/car-quick-specs";
 import OverflowCheck from "../../../../components/dev/overflow-check";
@@ -136,27 +137,27 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
     image: car.images?.map((img: { url: string }) => img.url) ?? (car.imageUrl ? [car.imageUrl] : undefined),
     offers: car.priceOtr
       ? {
-          "@type": "Offer",
-          price: car.priceOtr,
-          priceCurrency: "IDR",
-          availability: car.isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-          url: canonicalUrl
-        }
+        "@type": "Offer",
+        price: car.priceOtr,
+        priceCurrency: "IDR",
+        availability: car.isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        url: canonicalUrl
+      }
       : undefined,
     seller: car.sales
       ? {
-          "@type": "AutoDealer",
-          name: `${car.sales.name} - Sales Mobil`,
-          url: absoluteUrl(`/sales/${car.sales.slug}`),
-          address: car.sales.city
-            ? {
-                "@type": "PostalAddress",
-                addressLocality: car.sales.city,
-                addressRegion: "Indonesia"
-              }
-            : undefined,
-          telephone: car.sales.phone || undefined
-        }
+        "@type": "AutoDealer",
+        name: `${car.sales.name} - Sales Mobil`,
+        url: absoluteUrl(`/sales/${car.sales.slug}`),
+        address: car.sales.city
+          ? {
+            "@type": "PostalAddress",
+            addressLocality: car.sales.city,
+            addressRegion: "Indonesia"
+          }
+          : undefined,
+        telephone: car.sales.phone || undefined
+      }
       : undefined
   };
 
@@ -225,211 +226,211 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
         </header>
 
         <main className="flex-1">
-        <section className="py-10 pb-28 lg:pb-10">
-          <div className="container min-w-0">
-            <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
-              {/* Row A (desktop): full width header + gallery */}
-              <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
-                <div className="p-6">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
-                    {car.isAvailable ? "Tersedia" : "Tidak tersedia"}
-                  </p>
-                  <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <h1 className="text-3xl font-bold text-slate-900">
-                      {car.year} {car.brand} {car.name} {car.model}
-                    </h1>
-                    <div className="hidden sm:block">
-                      <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
+          <section className="py-10 pb-28 lg:pb-10">
+            <div className="container min-w-0">
+              <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+                {/* Row A (desktop): full width header + gallery */}
+                <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 lg:col-span-2">
+                  <div className="p-6">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
+                      {car.isAvailable ? "Tersedia" : "Tidak tersedia"}
+                    </p>
+                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <h1 className="text-3xl font-bold text-slate-900">
+                        {car.year} {car.brand} {car.name} {car.model}
+                      </h1>
+                      <div className="hidden sm:block">
+                        <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
+                      </div>
                     </div>
+                    {promoActive && ((car as any).promoLabel || (car as any).promoText) ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {(car as any).promoLabel ? (
+                          <PromoBadge label={(car as any).promoLabel} shimmer className="text-[11px] font-bold" />
+                        ) : null}
+                        {(car as any).promoText ? (
+                          <span className="text-sm font-semibold text-slate-700">{(car as any).promoText}</span>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {showPromoPrice ? (
+                      <div className="mt-2 space-y-0.5">
+                        <p className="text-sm font-semibold text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</p>
+                        <p className="text-lg font-semibold text-red-600">{formatCurrencyIDR(promoPrice!)} (harga promo)</p>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-lg font-semibold text-slate-600">{formatCurrencyIDR(car.priceOtr)}</p>
+                    )}
+
+                    {planId === "enterprise" && promoActive ? (
+                      <div className="mt-2">
+                        <PromoCountdown startAt={(car as any).promoStartAt ?? null} endAt={(car as any).promoEndAt ?? null} />
+                      </div>
+                    ) : null}
+                    <p className="mt-2 text-sm text-slate-600">Diperbarui pada: {updatedDate}</p>
                   </div>
-                  {promoActive && ((car as any).promoLabel || (car as any).promoText) ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {(car as any).promoLabel ? (
-                        <PromoBadge label={(car as any).promoLabel} shimmer className="text-[11px] font-bold" />
-                      ) : null}
-                      {(car as any).promoText ? (
-                        <span className="text-sm font-semibold text-slate-700">{(car as any).promoText}</span>
-                      ) : null}
-                    </div>
-                  ) : null}
 
-                  {showPromoPrice ? (
-                    <div className="mt-2 space-y-0.5">
-                      <p className="text-sm font-semibold text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</p>
-                      <p className="text-lg font-semibold text-red-600">{formatCurrencyIDR(promoPrice!)} (harga promo)</p>
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-lg font-semibold text-slate-600">{formatCurrencyIDR(car.priceOtr)}</p>
-                  )}
-
-                  {planId === "enterprise" && promoActive ? (
-                    <div className="mt-2">
-                      <PromoCountdown startAt={(car as any).promoStartAt ?? null} endAt={(car as any).promoEndAt ?? null} />
-                    </div>
-                  ) : null}
-                  <p className="mt-2 text-sm text-slate-600">Diperbarui pada: {updatedDate}</p>
+                  <div className="px-6 pb-6">
+                    <CarImageGrid images={sliderImages} alt={`${car.year} ${car.brand} ${car.model}`} />
+                  </div>
                 </div>
 
-                <div className="px-6 pb-6">
-                  <CarImageGrid images={sliderImages} alt={`${car.year} ${car.brand} ${car.model}`} />
-                </div>
-              </div>
-
-              {/* Row B: main content + sidebar */}
-              <div className="w-full max-w-full min-w-0 space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
-                <CarQuickSpecs
-                  vehicleCondition={(car as any).vehicleCondition ?? null}
-                  year={car.year}
-                  color={car.color ?? null}
-                  powertrain={(car as any).powertrain ?? null}
-                  transmission={(car as any).transmission ?? null}
-                  mileageKm={(car as any).mileageKm ?? null}
-                  passengerCount={(car as any).passengerCount ?? null}
-                  engineCapacityCc={(car as any).engineCapacityCc ?? null}
-                />
-
-                <div className="space-y-2">
-                  <h2 className="text-lg font-semibold text-slate-900">Tentang mobil ini</h2>
-                  {aboutText ? (
-                    <p className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{aboutText}</p>
-                  ) : (
-                    <p className="text-sm text-slate-600">Belum ada deskripsi.</p>
-                  )}
-                </div>
-
-                <CarDetailTabs sellerNotes={sellerNotes} specs={specs} equipments={equipments} />
-
-                <div className="sm:hidden">
-                  <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
-                </div>
-              </div>
-
-              <div className="w-full max-w-full min-w-0 lg:col-start-2">
-                <div className="w-full max-w-full space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
-                <div className="flex items-center gap-3">
-                  <img
-                    src={car.sales?.photoUrl || "https://placehold.co/64x64?text=Sales"}
-                    alt={car.sales?.name || "Sales"}
-                    className="h-12 w-12 rounded-full object-cover"
+                {/* Row B: main content + sidebar */}
+                <div className="w-full max-w-full min-w-0 space-y-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:col-start-1">
+                  <CarQuickSpecs
+                    vehicleCondition={(car as any).vehicleCondition ?? null}
+                    year={car.year}
+                    color={car.color ?? null}
+                    powertrain={(car as any).powertrain ?? null}
+                    transmission={(car as any).transmission ?? null}
+                    mileageKm={(car as any).mileageKm ?? null}
+                    passengerCount={(car as any).passengerCount ?? null}
+                    engineCapacityCc={(car as any).engineCapacityCc ?? null}
                   />
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{car.sales?.name}</p>
-                    <p className="text-xs text-slate-600">{car.sales?.city}</p>
-                    {car.sales?.dealership && <p className="text-xs text-slate-600">{car.sales.dealership}</p>}
+
+                  <div className="space-y-2">
+                    <h2 className="text-lg font-semibold text-slate-900">Tentang mobil ini</h2>
+                    {aboutText ? (
+                      <RichTextRenderer content={aboutText} />
+                    ) : (
+                      <p className="text-sm text-slate-600">Belum ada deskripsi.</p>
+                    )}
+                  </div>
+
+                  <CarDetailTabs sellerNotes={sellerNotes} specs={specs} equipments={equipments} />
+
+                  <div className="sm:hidden">
+                    <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {waDigits && car.sales?.name ? (
-                    <WhatsAppTrackedLink
-                      salesId={car.salesId}
-                      carId={car.id}
-                      entrypoint="CAR_DETAIL"
-                      waUrl={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Halo ${car.sales.name}, saya tertarik dengan ${carInterest}.`)}`}
-                      className="flex-1 rounded-lg bg-[#25D366] px-4 py-2 text-center text-sm font-semibold text-white shadow hover:bg-[#1EBE5D]"
-                    >
-                      Chat WhatsApp
-                    </WhatsAppTrackedLink>
-                  ) : null}
-                  {car.sales?.phone && (
-                    <a
-                      href={`tel:${car.sales.phone}`}
-                      className="flex-1 rounded-lg bg-white px-4 py-2 text-center text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200"
-                    >
-                      Telepon Sales
-                    </a>
-                  )}
-                </div>
-                {car.sales?.email && <p className="text-xs text-slate-600">Email: {car.sales.email}</p>}
-                {car.sales?.slug && (
-                  <Link
-                    href={backToSalesHref}
-                    className="text-sm font-semibold text-blue-700 hover:underline"
-                  >
-                    ← Kembali ke profil sales
-                  </Link>
-                )}
-              </div>
 
-              <div className="mt-4 w-full max-w-full min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
-                <p className="text-sm font-semibold text-slate-900">Kendaraan lain dari sales ini</p>
-
-                {otherCars.length ? (
-                  <div className="mt-3 space-y-2">
-                    {otherCars.map((other) => {
-                      const otherSlug = toSlug(`${other.brand} ${other.model} ${other.year} ${car.sales?.city ?? ""}`);
-                      const href = `/car/${other.id}-${otherSlug}`;
-                      const thumbUrl =
-                        other.images?.[0]?.url || other.imageUrl || "https://placehold.co/96x96?text=Mobil";
-                      const otherPromoActive = planId !== "growth" && isPromoActive(other as any);
-                      const otherPromoPrice = typeof (other as any).promoPrice === "number" ? (other as any).promoPrice : null;
-                      const otherShowPromoPrice =
-                        otherPromoActive && typeof otherPromoPrice === "number" && otherPromoPrice > 0;
-
-                      return (
-                        <Link
-                          key={other.id}
-                          href={href}
-                          className="flex w-full min-w-0 items-center gap-3 rounded-xl p-2 hover:bg-slate-50"
+                <div className="w-full max-w-full min-w-0 lg:col-start-2">
+                  <div className="w-full max-w-full space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={car.sales?.photoUrl || "https://placehold.co/64x64?text=Sales"}
+                        alt={car.sales?.name || "Sales"}
+                        className="h-12 w-12 rounded-full object-cover"
+                      />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{car.sales?.name}</p>
+                        <p className="text-xs text-slate-600">{car.sales?.city}</p>
+                        {car.sales?.dealership && <p className="text-xs text-slate-600">{car.sales.dealership}</p>}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {waDigits && car.sales?.name ? (
+                        <WhatsAppTrackedLink
+                          salesId={car.salesId}
+                          carId={car.id}
+                          entrypoint="CAR_DETAIL"
+                          waUrl={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Halo ${car.sales.name}, saya tertarik dengan ${carInterest}.`)}`}
+                          className="flex-1 rounded-lg bg-[#25D366] px-4 py-2 text-center text-sm font-semibold text-white shadow hover:bg-[#1EBE5D]"
                         >
-                          <Image
-                            src={thumbUrl}
-                            alt={`${other.year} ${other.brand} ${other.model}`}
-                            width={64}
-                            height={64}
-                            className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-slate-100"
-                            loading="lazy"
-                            fetchPriority="low"
-                            unoptimized
-                          />
-                          <div className="min-w-0 space-y-0.5">
-                            <p className="text-sm font-semibold text-slate-900 line-clamp-1">
-                              {other.year} {other.brand} {other.name} {other.model}
-                            </p>
-                            {otherShowPromoPrice ? (
-                              <div className="space-y-0.5">
-                                <PromoBadge shimmer label={(other as any).promoLabel} className="text-[9px] px-2 py-0.5" />
-                                {(other as any).promoText ? (
-                                  <p className="line-clamp-1 text-[11px] font-medium text-slate-500">
-                                    {(other as any).promoText}
-                                  </p>
-                                ) : null}
-                              </div>
-                            ) : null}
-                            {otherShowPromoPrice ? (
-                              <div className="mt-0.5 space-y-0.5">
-                                <p className="truncate text-[11px] font-semibold text-slate-500 line-through">
-                                  {formatCurrencyIDR(other.priceOtr)}
-                                </p>
-                                <p className="truncate text-xs font-semibold text-red-600">
-                                  {formatCurrencyIDR(otherPromoPrice!)}
-                                </p>
-                              </div>
-                            ) : (
-                              <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{formatCurrencyIDR(other.priceOtr)}</p>
-                            )}
-                          </div>
-                        </Link>
-                      );
-                    })}
+                          Chat WhatsApp
+                        </WhatsAppTrackedLink>
+                      ) : null}
+                      {car.sales?.phone && (
+                        <a
+                          href={`tel:${car.sales.phone}`}
+                          className="flex-1 rounded-lg bg-white px-4 py-2 text-center text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200"
+                        >
+                          Telepon Sales
+                        </a>
+                      )}
+                    </div>
+                    {car.sales?.email && <p className="text-xs text-slate-600">Email: {car.sales.email}</p>}
+                    {car.sales?.slug && (
+                      <Link
+                        href={backToSalesHref}
+                        className="text-sm font-semibold text-blue-700 hover:underline"
+                      >
+                        ← Kembali ke profil sales
+                      </Link>
+                    )}
                   </div>
-                ) : (
-                  <p className="mt-3 text-sm text-slate-600">Belum ada kendaraan lain.</p>
-                )}
-              </div>
+
+                  <div className="mt-4 w-full max-w-full min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                    <p className="text-sm font-semibold text-slate-900">Kendaraan lain dari sales ini</p>
+
+                    {otherCars.length ? (
+                      <div className="mt-3 space-y-2">
+                        {otherCars.map((other) => {
+                          const otherSlug = toSlug(`${other.brand} ${other.model} ${other.year} ${car.sales?.city ?? ""}`);
+                          const href = `/car/${other.id}-${otherSlug}`;
+                          const thumbUrl =
+                            other.images?.[0]?.url || other.imageUrl || "https://placehold.co/96x96?text=Mobil";
+                          const otherPromoActive = planId !== "growth" && isPromoActive(other as any);
+                          const otherPromoPrice = typeof (other as any).promoPrice === "number" ? (other as any).promoPrice : null;
+                          const otherShowPromoPrice =
+                            otherPromoActive && typeof otherPromoPrice === "number" && otherPromoPrice > 0;
+
+                          return (
+                            <Link
+                              key={other.id}
+                              href={href}
+                              className="flex w-full min-w-0 items-center gap-3 rounded-xl p-2 hover:bg-slate-50"
+                            >
+                              <Image
+                                src={thumbUrl}
+                                alt={`${other.year} ${other.brand} ${other.model}`}
+                                width={64}
+                                height={64}
+                                className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-slate-100"
+                                loading="lazy"
+                                fetchPriority="low"
+                                unoptimized
+                              />
+                              <div className="min-w-0 space-y-0.5">
+                                <p className="text-sm font-semibold text-slate-900 line-clamp-1">
+                                  {other.year} {other.brand} {other.name} {other.model}
+                                </p>
+                                {otherShowPromoPrice ? (
+                                  <div className="space-y-0.5">
+                                    <PromoBadge shimmer label={(other as any).promoLabel} className="text-[9px] px-2 py-0.5" />
+                                    {(other as any).promoText ? (
+                                      <p className="line-clamp-1 text-[11px] font-medium text-slate-500">
+                                        {(other as any).promoText}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                ) : null}
+                                {otherShowPromoPrice ? (
+                                  <div className="mt-0.5 space-y-0.5">
+                                    <p className="truncate text-[11px] font-semibold text-slate-500 line-through">
+                                      {formatCurrencyIDR(other.priceOtr)}
+                                    </p>
+                                    <p className="truncate text-xs font-semibold text-red-600">
+                                      {formatCurrencyIDR(otherPromoPrice!)}
+                                    </p>
+                                  </div>
+                                ) : (
+                                  <p className="mt-0.5 truncate text-xs font-semibold text-slate-600">{formatCurrencyIDR(other.priceOtr)}</p>
+                                )}
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-slate-600">Belum ada kendaraan lain.</p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-        {process.env.NODE_ENV === "development" ? <OverflowCheck /> : null}
+          </section>
+          {process.env.NODE_ENV === "development" ? <OverflowCheck /> : null}
 
-        <CarDetailStickyBar
-          salesId={car.salesId}
-          salesName={car.sales?.name ?? "Sales"}
-          salesWhatsapp={car.sales?.whatsapp ?? null}
-          salesPhone={car.sales?.phone ?? null}
-          carId={car.id}
-          carInterest={carInterest}
-        />
+          <CarDetailStickyBar
+            salesId={car.salesId}
+            salesName={car.sales?.name ?? "Sales"}
+            salesWhatsapp={car.sales?.whatsapp ?? null}
+            salesPhone={car.sales?.phone ?? null}
+            carId={car.id}
+            carInterest={carInterest}
+          />
         </main>
 
         {waDigits && car.sales?.name ? (

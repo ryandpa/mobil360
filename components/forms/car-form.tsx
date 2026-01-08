@@ -638,15 +638,56 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                     placeholder="Judul section (contoh: Mesin & Performa)"
                     maxLength={255}
                   />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() =>
-                      setForm((prev) => ({ ...prev, specs: prev.specs.filter((_, i) => i !== secIdx) }))
-                    }
-                  >
-                    Hapus
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        if (secIdx === 0) return;
+                        setForm((prev) => {
+                          const newSpecs = [...prev.specs];
+                          [newSpecs[secIdx - 1], newSpecs[secIdx]] = [newSpecs[secIdx], newSpecs[secIdx - 1]];
+                          return { ...prev, specs: newSpecs };
+                        });
+                      }}
+                      disabled={secIdx === 0}
+                      className="px-2"
+                      title="Geser ke atas"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+                      </svg>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        if (secIdx === form.specs.length - 1) return;
+                        setForm((prev) => {
+                          const newSpecs = [...prev.specs];
+                          [newSpecs[secIdx + 1], newSpecs[secIdx]] = [newSpecs[secIdx], newSpecs[secIdx + 1]];
+                          return { ...prev, specs: newSpecs };
+                        });
+                      }}
+                      disabled={secIdx === form.specs.length - 1}
+                      className="px-2"
+                      title="Geser ke bawah"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                      </svg>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() =>
+                        setForm((prev) => ({ ...prev, specs: prev.specs.filter((_, i) => i !== secIdx) }))
+                      }
+                      className="ml-2"
+                    >
+                      Hapus
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="mt-3 space-y-2">
@@ -762,15 +803,56 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                     placeholder="Judul section (contoh: Fitur Keselamatan)"
                     maxLength={255}
                   />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() =>
-                      setForm((prev) => ({ ...prev, equipments: prev.equipments.filter((_, i) => i !== secIdx) }))
-                    }
-                  >
-                    Hapus
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        if (secIdx === 0) return;
+                        setForm((prev) => {
+                          const newEquipments = [...prev.equipments];
+                          [newEquipments[secIdx - 1], newEquipments[secIdx]] = [newEquipments[secIdx], newEquipments[secIdx - 1]];
+                          return { ...prev, equipments: newEquipments };
+                        });
+                      }}
+                      disabled={secIdx === 0}
+                      className="px-2"
+                      title="Geser ke atas"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+                      </svg>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        if (secIdx === form.equipments.length - 1) return;
+                        setForm((prev) => {
+                          const newEquipments = [...prev.equipments];
+                          [newEquipments[secIdx + 1], newEquipments[secIdx]] = [newEquipments[secIdx], newEquipments[secIdx + 1]];
+                          return { ...prev, equipments: newEquipments };
+                        });
+                      }}
+                      disabled={secIdx === form.equipments.length - 1}
+                      className="px-2"
+                      title="Geser ke bawah"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                      </svg>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() =>
+                        setForm((prev) => ({ ...prev, equipments: prev.equipments.filter((_, i) => i !== secIdx) }))
+                      }
+                      className="ml-2"
+                    >
+                      Hapus
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="mt-3 space-y-2">
