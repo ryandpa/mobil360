@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Input from "../ui/input";
-import Textarea from "../ui/textarea";
+import Textarea from "../ui/textarea";  // Keep Textarea for other fields if needed, or remove if unused (kept for promoText)
+import RichEditor from "../ui/rich-editor";
 import Button from "../ui/button";
 import Select from "../ui/select";
 import { carSchema } from "../../lib/validation";
@@ -147,13 +148,13 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
   const initialImages: CarImageItem[] =
     car?.images && car.images.length > 0
       ? car.images.map((img: CarImageItem) => ({
-          id: img.id,
-          url: img.url,
-          order: img.order
-        }))
+        id: img.id,
+        url: img.url,
+        order: img.order
+      }))
       : car?.imageUrl
-      ? [{ id: undefined, url: car.imageUrl, order: 0 }]
-      : [];
+        ? [{ id: undefined, url: car.imageUrl, order: 0 }]
+        : [];
 
   const initialImagesRef = useRef<CarImageItem[]>(initialImages);
   useEffect(() => {
@@ -316,14 +317,26 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
         headers: { "Content-Type": "application/json", "x-csrf-token": token },
         body: JSON.stringify({ ...payload, csrfToken: token })
       });
-      const json = await res.json().catch(() => ({}));
+      let json;
+      try {
+        const text = await res.text();
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // If response is not JSON (e.g. 403 Forbidden HTML/text), use the text body
+          if (!res.ok) throw new Error(text || "Terjadi kesalahan (invalid response)");
+        }
+      } catch (e: any) {
+        throw new Error(e.message || "Gagal memproses respons server");
+      }
+
       if (!res.ok) {
         const serverError =
           typeof json?.error === "string"
             ? json.error
             : typeof json?.error?.message === "string"
-            ? json.error.message
-            : null;
+              ? json.error.message
+              : null;
         throw new Error(serverError || "Gagal menyimpan data");
       }
       toast.success("Berhasil disimpan");
@@ -568,22 +581,26 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
       </div>
       <div className="space-y-2">
         <label className="text-sm font-medium text-slate-700">Deskripsi</label>
-        <Textarea
-          rows={3}
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          placeholder="Fitur, kondisi, atau catatan penting"
-        />
+        <div className="relative">
+          <RichEditor
+            value={form.description}
+            onChange={(val) => setForm({ ...form, description: val })}
+            placeholder="Fitur, kondisi, atau catatan penting"
+            minHeight="120px"
+          />
+        </div>
       </div>
 
       <div className="space-y-2">
         <label className="text-sm font-medium text-slate-700">CATATAN (opsional)</label>
-        <Textarea
-          rows={4}
-          value={form.sellerNotes}
-          onChange={(e) => setForm({ ...form, sellerNotes: e.target.value })}
-          placeholder="Catatan, highlight kondisi unit, atau informasi penting."
-        />
+        <div className="relative">
+          <RichEditor
+            value={form.sellerNotes}
+            onChange={(val) => setForm({ ...form, sellerNotes: val })}
+            placeholder="Catatan, highlight kondisi unit, atau informasi penting."
+            minHeight="140px"
+          />
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -619,6 +636,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                       }))
                     }
                     placeholder="Judul section (contoh: Mesin & Performa)"
+                    maxLength={255}
                   />
                   <Button
                     type="button"
@@ -642,14 +660,15 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                             specs: prev.specs.map((s, i) =>
                               i === secIdx
                                 ? {
-                                    ...s,
-                                    items: s.items.map((r, j) => (j === rowIdx ? { ...r, label: e.target.value } : r))
-                                  }
+                                  ...s,
+                                  items: s.items.map((r, j) => (j === rowIdx ? { ...r, label: e.target.value } : r))
+                                }
                                 : s
                             )
                           }))
                         }
                         placeholder="Label (contoh: Kapasitas)"
+                        maxLength={255}
                       />
                       <Input
                         value={row.value}
@@ -659,14 +678,15 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                             specs: prev.specs.map((s, i) =>
                               i === secIdx
                                 ? {
-                                    ...s,
-                                    items: s.items.map((r, j) => (j === rowIdx ? { ...r, value: e.target.value } : r))
-                                  }
+                                  ...s,
+                                  items: s.items.map((r, j) => (j === rowIdx ? { ...r, value: e.target.value } : r))
+                                }
                                 : s
                             )
                           }))
                         }
                         placeholder="Value (contoh: 1500 cc)"
+                        maxLength={1000}
                       />
                       <Button
                         type="button"
@@ -740,6 +760,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                       }))
                     }
                     placeholder="Judul section (contoh: Fitur Keselamatan)"
+                    maxLength={255}
                   />
                   <Button
                     type="button"
@@ -766,6 +787,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
                           }))
                         }
                         placeholder="Item (contoh: ABS)"
+                        maxLength={1000}
                       />
                       <Button
                         type="button"

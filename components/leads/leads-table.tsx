@@ -156,9 +156,8 @@ export default function LeadsTable({
   const contactViaWhatsApp = async (lead: LeadRow) => {
     if (readOnly) return;
     const waPhone = normalizeWaPhone(lead.phone);
-    const text = `Halo ${lead.name}, terima kasih sudah menghubungi via MobilHub. Saya ingin follow up ${
-      lead.carInterest ? `terkait ${lead.carInterest}` : "kebutuhan mobil Anda"
-    }.`;
+    const text = `Halo ${lead.name}, terima kasih sudah menghubungi via MobilHub. Saya ingin follow up ${lead.carInterest ? `terkait ${lead.carInterest}` : "kebutuhan mobil Anda"
+      }.`;
     const url = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}` : "";
     if (url) window.open(url, "_blank", "noreferrer");
     await patchLead({ id: lead.id, status: "CONTACTED", setLastContactedAt: true });
@@ -215,6 +214,9 @@ export default function LeadsTable({
                         {lead.email ? ` • ${lead.email}` : ""}
                         {lead.city ? ` • ${lead.city}` : ""}
                       </p>
+                      {lead.message && (
+                        <p className="mt-2 text-xs italic text-slate-500 line-clamp-2">"{lead.message}"</p>
+                      )}
                     </div>
                     <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-800">{lead.source}</span>
                   </div>
@@ -263,6 +265,7 @@ export default function LeadsTable({
                   <th className="px-3 py-2">Nama</th>
                   <th className="px-3 py-2">Kontak</th>
                   <th className="px-3 py-2">Minat</th>
+                  <th className="px-3 py-2">Pesan</th>
                   <th className="px-3 py-2">Sumber</th>
                   <th className="px-3 py-2 min-w-[180px] whitespace-nowrap align-middle">Status</th>
                   <th className="px-3 py-2">Last contacted</th>
@@ -287,6 +290,11 @@ export default function LeadsTable({
                       {lead.city ? <div className="text-xs text-slate-500">{lead.city}</div> : null}
                     </td>
                     <td className="px-3 py-2 align-middle text-slate-700">{lead.carInterest || "-"}</td>
+                    <td className="px-3 py-2 align-middle text-slate-700">
+                      <div className="max-w-[200px] truncate" title={lead.message || ""}>
+                        {lead.message || "-"}
+                      </div>
+                    </td>
                     <td className="px-3 py-2 align-middle text-slate-700">{lead.source}</td>
                     <td className="px-3 py-2 align-middle min-w-[180px]">
                       {readOnly ? (

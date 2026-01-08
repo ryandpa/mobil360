@@ -754,7 +754,7 @@ export default function SalesDealerPage({
                   href={callHref}
                   className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-200"
                 >
-                  Telepon
+                  Kontak
                 </a>
               )}
               <button
@@ -834,7 +834,7 @@ export default function SalesDealerPage({
                     href={callHref}
                     className="inline-flex items-center justify-center rounded-2xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-200"
                   >
-                    Telepon
+                    Kontak
                   </a>
                 )}
                 <button
@@ -918,7 +918,7 @@ export default function SalesDealerPage({
               href={callHref}
               className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-semibold text-slate-800 transition hover:bg-slate-200"
             >
-              Telepon
+              Kontak
             </a>
           )}
           <button

@@ -53,17 +53,17 @@ export const carSchema = z.object({
   transmission: z.enum(["MANUAL", "AUTOMATIC"]),
   passengerCount: z.coerce.number().int().min(1).max(20).optional().nullable(),
   color: z.string().max(80).optional().nullable(),
-  description: z.string().max(800).optional().nullable(),
-  sellerNotes: z.string().max(5000).optional().nullable(),
+  description: z.string().max(2000).optional().nullable(),
+  sellerNotes: z.string().max(6000).optional().nullable(),
   specs: z
     .array(
       z.object({
-        title: z.string().trim().min(1).max(80),
+        title: z.string().trim().min(1).max(255),
         items: z
           .array(
             z.object({
-              label: z.string().trim().min(1).max(50),
-              value: z.string().trim().min(1).max(120)
+              label: z.string().trim().min(1).max(255),
+              value: z.string().trim().min(1).max(1000)
             })
           )
           .default([])
@@ -74,8 +74,8 @@ export const carSchema = z.object({
   equipments: z
     .array(
       z.object({
-        title: z.string().trim().min(1).max(80),
-        items: z.array(z.string().trim().min(1).max(80)).default([])
+        title: z.string().trim().min(1).max(255),
+        items: z.array(z.string().trim().min(1).max(1000)).default([])
       })
     )
     .optional()
