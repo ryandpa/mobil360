@@ -73,8 +73,10 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
   const isRootDomainRequest = hostname === ROOT_DOMAIN || hostname === `www.${ROOT_DOMAIN}`;
   const isSubdomainRequest = hostname.endsWith(`.${ROOT_DOMAIN}`) && !isRootDomainRequest;
 
+  const sourceUrl = "MobilHub";
+
   const whatsappMessage = encodeURIComponent(
-    "Hi, saya dapat info dari web mobilhub.id dan tertarik dengan mobil yang Anda jual."
+    `Hi, saya dapat info dari web ${sourceUrl} dan tertarik dengan mobil yang Anda jual.`
   );
 
   return (
@@ -99,7 +101,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
                 <img src="/img/logo-white-mobilhub-new.png" alt="MobilHub" className="h-5 w-auto" />
               </a>
               <span className="hidden h-6 w-px bg-white/20 sm:inline-block" />
-              <span className="hidden text-[11px] text-white/70 sm:inline">Profil sales resmi MobilHub</span>
+              <span className="hidden text-[11px] text-white/70 sm:inline">Digital Showroom Resmi</span>
             </div>
 
             <SalesHeaderLinks
@@ -146,6 +148,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
             }}
             salesSlug={sales.slug}
             whatsappMessage={whatsappMessage}
+            sourceUrl={sourceUrl}
           />
 
           <Suspense fallback={<SalesPromoTestimoniSkeleton />}>

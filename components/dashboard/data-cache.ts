@@ -233,6 +233,7 @@ export function useCachedJson<T>(
     error,
     isLoading,
     isRefreshing,
-    refetch: () => fetcher(false)
+    refetch: () => fetcher(false),
+    mutate: (newData: T | null) => setData(newData)
   };
 }

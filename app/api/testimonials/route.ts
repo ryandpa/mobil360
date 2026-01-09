@@ -15,12 +15,12 @@ export async function GET(req: Request) {
   const testimonials = await prisma.testimonial.findMany({
     where: session.user.role === "admin" ? {} : { salesId: session.user.salesId || -1 },
     orderBy: { createdAt: "desc" },
-    select: { id: true, customerName: true, rating: true, message: true }
+    select: { id: true, customerName: true, rating: true, message: true, token: true, isUsed: true, isVisible: true }
   });
 
   return api.json(testimonials, {
     status: 200,
-    headers: { "Cache-Control": "private, max-age=120, stale-while-revalidate=300" }
+    headers: { "Cache-Control": "no-store, max-age=0" }
   });
 }
 

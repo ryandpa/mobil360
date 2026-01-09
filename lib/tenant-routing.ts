@@ -18,7 +18,9 @@ const INTERNAL_PATH_PREFIXES = [
   "/sales",
   "/car",
   "/brand",
-  "/area"
+  "/brand",
+  "/area",
+  "/review"
 ];
 
 const INTERNAL_PATHS = new Set([

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
 import { prisma } from "../../../../lib/prisma";
@@ -62,13 +64,25 @@ export async function PATCH(
   if (!(await requireCsrfFromRequest(req, body?.csrfToken))) {
     return api.json({ error: "Invalid CSRF token" }, { status: 400 });
   }
-  const parsed = testimonialSchema.safeParse(body);
+  // Extended schema for updates (allow toggling visibility, partial updates)
+  const updateSchema = testimonialSchema.extend({
+    isVisible: z.boolean().optional()
+  }).partial();
+
+  const parsed = updateSchema.safeParse(body);
   if (!parsed.success) return api.json({ error: parsed.error.flatten() }, { status: 400 });
 
   const testimonial = await prisma.testimonial.update({
     where: { id: numericId },
-    data: parsed.data
+    data: parsed.data,
+    include: { sales: { select: { slug: true } } }
   });
+
+  // Revalidate the sales profile page
+  if (testimonial.sales?.slug) {
+    revalidatePath(`/sales/${testimonial.sales.slug}`);
+    revalidatePath(`/${testimonial.sales.slug}`); // Try both for safety regarding rewrites
+  }
 
   return api.json(testimonial);
 }
@@ -93,6 +107,15 @@ export async function DELETE(
   const allowed = await ownsTestimonial(numericId, session.user.salesId, session.user.role === "admin");
   if (!allowed) return api.json({ error: "Forbidden" }, { status: 403 });
 
-  await prisma.testimonial.delete({ where: { id: numericId } });
+  const testimonial = await prisma.testimonial.delete({
+    where: { id: numericId },
+    include: { sales: { select: { slug: true } } }
+  });
+
+  // Revalidate the sales profile page
+  if (testimonial.sales?.slug) {
+    revalidatePath(`/sales/${testimonial.sales.slug}`);
+    revalidatePath(`/${testimonial.sales.slug}`);
+  }
   return api.json({ success: true });
 }

@@ -46,7 +46,7 @@ export const getPublicSalesTestimonials = unstable_cache(
   async (salesId: number) => {
     if (!Number.isInteger(salesId) || salesId <= 0) return [];
     return prisma.testimonial.findMany({
-      where: { salesId },
+      where: { salesId, isUsed: true, isVisible: true },
       orderBy: { createdAt: "desc" },
       select: { id: true, photoUrl: true, customerName: true, rating: true, message: true, createdAt: true }
     });

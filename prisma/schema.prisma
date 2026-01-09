@@ -116,6 +116,10 @@ model Testimonial {
   rating       Int
   photoUrl     String?
   createdAt    DateTime @default(now())
+  token        String?   @unique
+  expiresAt    DateTime?
+  isUsed       Boolean?  @default(false)
+  isVisible    Boolean?  @default(false)
 
   @@index([salesId, createdAt])
 }

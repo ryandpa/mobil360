@@ -185,6 +185,9 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   const promoPrice = typeof (car as any).promoPrice === "number" ? (car as any).promoPrice : null;
   const showPromoPrice = promoActive && typeof promoPrice === "number" && promoPrice > 0;
 
+  const sourceUrl = "MobilHub";
+  const carWaMessage = `Halo ${car.sales?.name ?? "Sales"}, saya dapat info dari web ${sourceUrl} dan tertarik dengan ${carInterest}.`;
+
   return (
     <>
       <SEOHead
@@ -205,7 +208,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 <img src="/img/logo-white-mobilhub-new.png" alt="MobilHub" className="h-5 w-auto" />
               </a>
               <span className="hidden h-6 w-px bg-white/20 sm:inline-block" />
-              <span className="hidden text-[11px] text-white/70 sm:inline">Profil sales resmi MobilHub</span>
+              <span className="hidden text-[11px] text-white/70 sm:inline">Digital Showroom Resmi - {car.sales?.name ?? "Sales"}</span>
             </div>
 
             <nav className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex">
@@ -334,7 +337,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                           salesId={car.salesId}
                           carId={car.id}
                           entrypoint="CAR_DETAIL"
-                          waUrl={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Halo ${car.sales.name}, saya tertarik dengan ${carInterest}.`)}`}
+                          waUrl={`https://wa.me/${waDigits}?text=${encodeURIComponent(carWaMessage)}`}
                           className="flex-1 rounded-lg bg-[#25D366] px-4 py-2 text-center text-sm font-semibold text-white shadow hover:bg-[#1EBE5D]"
                         >
                           Chat WhatsApp
@@ -447,7 +450,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
             salesId={car.salesId}
             carId={car.id}
             entrypoint="FLOATING_WA"
-            waUrl={`https://wa.me/${waDigits}?text=${encodeURIComponent(`Halo ${car.sales.name}, saya tertarik dengan ${carInterest}.`)}`}
+            waUrl={`https://wa.me/${waDigits}?text=${encodeURIComponent(carWaMessage)}`}
             className="fixed bottom-6 right-6 z-40 hidden h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:bg-[#1EBE5D] motion-safe:animate-bounce lg:inline-flex"
           >
             <span className="sr-only">WhatsApp</span>
