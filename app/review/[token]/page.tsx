@@ -19,7 +19,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
     });
 
     // Invalid conditions
-    const isExpired = testimonial && new Date() > testimonial.expiresAt;
+    const isExpired = testimonial && testimonial.expiresAt && new Date() > testimonial.expiresAt;
     const isUsed = testimonial?.isUsed;
 
     if (!testimonial) {

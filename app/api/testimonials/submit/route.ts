@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Link ini sudah digunakan" }, { status: 400 });
         }
 
-        if (new Date() > testimonial.expiresAt) {
+        if (testimonial.expiresAt && new Date() > testimonial.expiresAt) {
             return NextResponse.json({ error: "Link sudah kadaluarsa" }, { status: 400 });
         }
 
