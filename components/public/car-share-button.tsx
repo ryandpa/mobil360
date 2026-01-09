@@ -3,8 +3,15 @@
 import { useEffect, useState } from "react";
 import Button from "../ui/button";
 
-export default function CarShareButton({ title, url }: { title: string; url: string }) {
+export default function CarShareButton({ title, url }: { title: string; url?: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
+  const [shareUrl, setShareUrl] = useState(url || "");
+
+  useEffect(() => {
+    if (!url && typeof window !== "undefined") {
+      setShareUrl(window.location.href);
+    }
+  }, [url]);
 
   useEffect(() => {
     if (status === "idle") return;
@@ -13,10 +20,11 @@ export default function CarShareButton({ title, url }: { title: string; url: str
   }, [status]);
 
   const onShare = async () => {
+    if (!shareUrl) return;
     try {
       if (typeof navigator !== "undefined" && "share" in navigator && typeof navigator.share === "function") {
         try {
-          await navigator.share({ title, url });
+          await navigator.share({ title, url: shareUrl });
           return;
         } catch (e: any) {
           if (e?.name === "AbortError") return;
@@ -24,12 +32,12 @@ export default function CarShareButton({ title, url }: { title: string; url: str
       }
 
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(shareUrl);
         setStatus("copied");
         return;
       }
 
-      window.prompt("Copy link:", url);
+      window.prompt("Copy link:", shareUrl);
       setStatus("copied");
     } catch {
       setStatus("error");
