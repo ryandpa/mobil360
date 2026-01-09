@@ -366,7 +366,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                     {otherCars.length ? (
                       <div className="mt-3 space-y-2">
                         {otherCars.map((other) => {
-                          const otherSlug = toSlug(`${other.brand} ${other.model} ${other.year} ${car.sales?.city ?? ""}`);
+                          const otherSlug = toSlug(`${other.brand} ${other.name} ${other.model} ${other.year} ${car.sales?.city ?? ""}`);
                           const href = `/car/${other.id}-${otherSlug}`;
                           const thumbUrl =
                             other.images?.[0]?.url || other.imageUrl || "https://placehold.co/96x96?text=Mobil";

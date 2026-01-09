@@ -97,7 +97,7 @@ function CarCard({
     (img, index, self) => self.findIndex((x) => x.url === img.url) === index
   );
   const primaryImage = sliderImages.slice(0, 1);
-  const carSlug = toSlug(`${car.brand} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
+  const carSlug = toSlug(`${car.brand} ${car.name} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
   const detailHref = `/car/${car.id}-${carSlug}`;
 
   const effectivePlanId = getEffectivePlanId(salesPlan, car.sales);
@@ -116,7 +116,7 @@ function CarCard({
     try {
       sessionStorage.setItem(`${listingStateKey}:scrollY`, String(window.scrollY));
       sessionStorage.setItem(`${listingStateKey}:restore`, "1");
-    } catch {}
+    } catch { }
   }, [listingStateKey]);
 
   return (

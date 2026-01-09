@@ -18,12 +18,12 @@ function xmlResponse(xml: string) {
 
 export async function GET() {
   const cars = await prisma.car.findMany({
-    select: { id: true, brand: true, model: true, year: true, updatedAt: true, createdAt: true }
+    select: { id: true, name: true, brand: true, model: true, year: true, updatedAt: true, createdAt: true, sales: { select: { city: true } } }
   });
 
   const entries: string[] = cars.map((car) => {
     const lastmod = (car.updatedAt || car.createdAt)?.toISOString() || new Date().toISOString();
-    const slug = toSlug(`${car.brand ?? ""} ${car.model ?? ""} ${car.year ?? ""}`);
+    const slug = toSlug(`${car.brand ?? ""} ${car.name ?? ""} ${car.model ?? ""} ${car.year ?? ""} ${car.sales?.city ?? ""}`);
     const loc = absoluteUrl(`/car/${car.id}-${slug}`);
     return `<url>
   <loc>${loc}</loc>
