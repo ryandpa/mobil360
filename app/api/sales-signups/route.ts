@@ -6,6 +6,7 @@ import { stripTags } from "../../../lib/sanitize";
 import { checkRateLimit, getClientIp } from "../../../lib/rate-limit";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
+import { sendTelegramNotification } from "../../../lib/telegram";
 
 const signupSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -79,6 +80,16 @@ export async function POST(req: Request) {
         paymentStatus: "unpaid"
       }
     });
+
+    // Send notification asynchronously
+    void sendTelegramNotification(
+      `<b>Pendaftaran Sales Baru</b>\n\n` +
+      `Nama: ${signup.name}\n` +
+      `Kota: ${signup.city}\n` +
+      `WA: ${signup.whatsapp}\n` +
+      `Plan: ${signup.plan}\n\n` +
+      `Segera cek dashboard admin.`
+    );
 
     return api.json(
       {

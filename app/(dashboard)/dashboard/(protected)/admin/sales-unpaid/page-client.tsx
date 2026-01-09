@@ -25,8 +25,8 @@ export default function SalesUnpaidPageClient() {
     "dash:sales:unpaid",
     "/api/sales?paymentStatus=unpaid",
     {
-    staleTimeMs: 30_000,
-    enabled: canAccess
+      staleTimeMs: 30_000,
+      enabled: canAccess
     }
   );
 
@@ -82,7 +82,16 @@ export default function SalesUnpaidPageClient() {
                   <td className="px-3 py-2 text-slate-700">{s.whatsapp ?? "-"}</td>
                   <td className="px-3 py-2 text-slate-700">{s.city ?? "-"}</td>
                   <td className="px-3 py-2 text-slate-700 capitalize">{s.plan ?? "-"}</td>
-                  <td className="px-3 py-2 text-slate-500">{new Date(s.createdAt).toLocaleDateString("id-ID")}</td>
+                  <td className="px-3 py-2 text-slate-500">
+                    {new Date(s.createdAt).toLocaleString("id-ID", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit"
+                    })}
+                  </td>
                   <td className="px-3 py-2 text-blue-600 hover:text-blue-700">
                     <Link href={`/dashboard/admin/sales-unpaid/${s.id}`}>Review</Link>
                   </td>
