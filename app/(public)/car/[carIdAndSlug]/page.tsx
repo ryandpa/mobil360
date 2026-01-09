@@ -249,7 +249,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                         {car.year} {car.brand} {car.name} {car.model}
                       </h1>
                       <div className="hidden sm:block">
-                        <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} url={canonicalUrl} />
+                        <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} />
                       </div>
                     </div>
                     {promoActive && ((car as any).promoLabel || (car as any).promoText) ? (
