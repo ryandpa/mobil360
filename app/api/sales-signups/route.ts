@@ -81,8 +81,8 @@ export async function POST(req: Request) {
       }
     });
 
-    // Send notification asynchronously
-    void sendTelegramNotification(
+    // Send notification (await ensures it runs before serverless function freezes)
+    await sendTelegramNotification(
       `<b>Pendaftaran Sales Baru</b>\n\n` +
       `Nama: ${signup.name}\n` +
       `Kota: ${signup.city}\n` +
