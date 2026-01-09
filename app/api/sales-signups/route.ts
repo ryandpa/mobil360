@@ -16,7 +16,7 @@ const signupSchema = z.object({
   city: z.string().trim().min(2).max(100),
   dealership: z.string().trim().max(140).optional().nullable(),
   plan: z.enum(["growth", "business", "enterprise"]).default("growth"),
-  bio: z.string().trim().max(800).optional().nullable(),
+  bio: z.string().trim().max(200).optional().nullable(),
   photoUrl: z.string().url().optional().nullable(),
   hp: z.string().optional().nullable(),
   csrfToken: z.string().optional().nullable()

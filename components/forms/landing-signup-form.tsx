@@ -67,8 +67,8 @@ export default function LandingSignupForm() {
 
   const update =
     (key: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-      setForm({ ...form, [key]: e.target.value });
+      (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+        setForm({ ...form, [key]: e.target.value });
 
   const updatePhoneCombined = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -94,7 +94,11 @@ export default function LandingSignupForm() {
           "Content-Type": "application/json",
           "x-csrf-token": tokenToSend
         },
-        body: JSON.stringify({ ...form, hp: "" })
+        body: JSON.stringify({
+          ...form,
+          bio: form.bio.slice(0, 200), // Auto-truncate untuk pendaftaran cepat
+          hp: ""
+        })
       });
 
       const data = await safeJson(res);
@@ -204,7 +208,7 @@ export default function LandingSignupForm() {
 
       <form className="grid gap-3 md:grid-cols-2" onSubmit={submit}>
         {/* honeypot */}
-        <input type="text" name="hp" value="" onChange={() => {}} className="hidden" aria-hidden="true" />
+        <input type="text" name="hp" value="" onChange={() => { }} className="hidden" aria-hidden="true" />
 
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Nama</label>
@@ -245,7 +249,10 @@ export default function LandingSignupForm() {
 
         <div className="space-y-2 md:col-span-2">
           <label className="text-sm font-medium text-slate-700">Bio (opsional)</label>
-          <Textarea rows={3} value={form.bio} onChange={update("bio")} placeholder="Ceritakan layanan Anda" />
+          <Textarea rows={3} value={form.bio} onChange={update("bio")} placeholder="Ceritakan layanan Anda" maxLength={200} />
+          <p className="text-xs text-slate-500 text-right">
+            {form.bio.length}/200 karakter
+          </p>
         </div>
 
         {error && <p className="text-sm text-red-600 md:col-span-2">{error}</p>}

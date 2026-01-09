@@ -123,7 +123,7 @@ export const profileSchema = z.object({
   city: safeString(100).min(2),
   dealership: safeString(140).optional().nullable(),
   photoUrl: z.string().url().optional().nullable(),
-  bio: safeString(800).optional().nullable()
+  bio: safeString(200).optional().nullable()
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

@@ -721,20 +721,22 @@ export default function SalesDealerPage({
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
         {/* Desktop header card */}
         <section id="profil" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={sales.photoUrl || "https://placehold.co/96x96?text=Sales"}
-                alt={sales.name}
-                className="h-14 w-14 rounded-2xl object-cover ring-1 ring-slate-200"
-              />
-              <div className="min-w-0">
-                <h1 className="truncate text-lg font-semibold text-slate-900">{sales.name}</h1>
-                <p className="truncate text-sm text-slate-600">
-                  {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
-                </p>
-                {sales.bio && <p className="mt-1 line-clamp-1 text-sm text-slate-600">{sales.bio}</p>}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={sales.photoUrl || "https://placehold.co/96x96?text=Sales"}
+                  alt={sales.name}
+                  className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-slate-200"
+                />
+                <div className="min-w-0">
+                  <h1 className="truncate text-lg font-semibold text-slate-900">{sales.name}</h1>
+                  <p className="truncate text-sm text-slate-600">
+                    {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
+                  </p>
+                  {sales.bio && <p className="mt-1 text-sm text-slate-600">{sales.bio}</p>}
+                </div>
               </div>
             </div>
 
@@ -777,7 +779,7 @@ export default function SalesDealerPage({
               )}
             </div>
             <div className="rounded-2xl bg-[var(--m360-bg-soft)] p-3 ring-1 ring-slate-100">
-              <p className="text-[11px] text-slate-500">Promo aktif</p>
+              <p className="text-[11px] text-slate-500">Promo Aktif</p>
               {typeof promoCarsCount === "number" ? (
                 <p className="text-lg font-semibold text-slate-900">{promoCarsCount}</p>
               ) : (
@@ -816,7 +818,7 @@ export default function SalesDealerPage({
                 </div>
               </div>
 
-              {sales.bio && <p className="mt-3 line-clamp-2 text-sm text-slate-600">{sales.bio}</p>}
+              {sales.bio && <p className="mt-3 text-sm text-slate-600">{sales.bio}</p>}
 
               <div className="mt-4 grid gap-2">
                 {waHref && (
@@ -857,7 +859,7 @@ export default function SalesDealerPage({
                 )}
               </div>
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
-                <p className="text-[11px] text-slate-500">Promo aktif</p>
+                <p className="text-[11px] text-slate-500">Promo Aktif</p>
                 {typeof promoCarsCount === "number" ? (
                   <p className="text-lg font-semibold text-slate-900">{promoCarsCount}</p>
                 ) : (
@@ -880,25 +882,27 @@ export default function SalesDealerPage({
         <div className="mt-6 hidden space-y-6 lg:block">
           {listing}
         </div>
-      </div>
+      </div >
 
       {/* Floating WhatsApp (desktop) */}
-      {waHref && (
-        <WhatsAppTrackedLink
-          salesId={sales.id}
-          entrypoint="FLOATING_WA"
-          waUrl={waHref}
-          className="fixed bottom-6 right-6 z-40 hidden h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:bg-[#1EBE5D] motion-safe:animate-bounce lg:inline-flex"
-        >
-          <span className="sr-only">WhatsApp</span>
-          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M20.52 3.49A11.89 11.89 0 0012.06 0C5.5.03.18 5.37.2 11.93c0 2.1.56 4.15 1.62 5.95L0 24l6.28-1.65a11.88 11.88 0 005.73 1.46h.01c6.56 0 11.9-5.34 11.92-11.9a11.85 11.85 0 00-3.42-8.42zM12.01 21.8h-.01a9.9 9.9 0 01-5.05-1.39l-.36-.21-3.73.98.99-3.64-.23-.37a9.88 9.88 0 01-1.52-5.25c-.02-5.46 4.4-9.91 9.86-9.93a9.88 9.88 0 017.01 2.91 9.86 9.86 0 012.91 7.01c-.02 5.46-4.48 9.89-9.87 9.89zm5.73-7.83c-.31-.16-1.84-.91-2.13-1.02-.29-.11-.5-.16-.71.16-.21.31-.82 1.02-1 1.23-.19.21-.37.23-.68.08-.31-.16-1.32-.49-2.51-1.56-.93-.83-1.56-1.86-1.74-2.17-.18-.31-.02-.48.14-.64.14-.14.31-.37.47-.55.16-.18.21-.31.31-.52.11-.21.06-.39-.03-.55-.08-.16-.71-1.7-.97-2.33-.26-.63-.52-.54-.71-.55-.18-.01-.39-.01-.6-.01-.21 0-.55.08-.84.39-.29.31-1.1 1.07-1.1 2.61 0 1.54 1.13 3.03 1.29 3.24.16.21 2.22 3.39 5.37 4.75.75.32 1.33.51 1.78.65.75.24 1.44.21 1.98.13.6-.09 1.84-.75 2.1-1.47.26-.71.26-1.31.18-1.47-.08-.16-.29-.26-.6-.42z"
-            />
-          </svg>
-        </WhatsAppTrackedLink>
-      )}
+      {
+        waHref && (
+          <WhatsAppTrackedLink
+            salesId={sales.id}
+            entrypoint="FLOATING_WA"
+            waUrl={waHref}
+            className="fixed bottom-6 right-6 z-40 hidden h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:bg-[#1EBE5D] motion-safe:animate-bounce lg:inline-flex"
+          >
+            <span className="sr-only">WhatsApp</span>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M20.52 3.49A11.89 11.89 0 0012.06 0C5.5.03.18 5.37.2 11.93c0 2.1.56 4.15 1.62 5.95L0 24l6.28-1.65a11.88 11.88 0 005.73 1.46h.01c6.56 0 11.9-5.34 11.92-11.9a11.85 11.85 0 00-3.42-8.42zM12.01 21.8h-.01a9.9 9.9 0 01-5.05-1.39l-.36-.21-3.73.98.99-3.64-.23-.37a9.88 9.88 0 01-1.52-5.25c-.02-5.46 4.4-9.91 9.86-9.93a9.88 9.88 0 017.01 2.91 9.86 9.86 0 012.91 7.01c-.02 5.46-4.48 9.89-9.87 9.89zm5.73-7.83c-.31-.16-1.84-.91-2.13-1.02-.29-.11-.5-.16-.71.16-.21.31-.82 1.02-1 1.23-.19.21-.37.23-.68.08-.31-.16-1.32-.49-2.51-1.56-.93-.83-1.56-1.86-1.74-2.17-.18-.31-.02-.48.14-.64.14-.14.31-.37.47-.55.16-.18.21-.31.31-.52.11-.21.06-.39-.03-.55-.08-.16-.71-1.7-.97-2.33-.26-.63-.52-.54-.71-.55-.18-.01-.39-.01-.6-.01-.21 0-.55.08-.84.39-.29.31-1.1 1.07-1.1 2.61 0 1.54 1.13 3.03 1.29 3.24.16.21 2.22 3.39 5.37 4.75.75.32 1.33.51 1.78.65.75.24 1.44.21 1.98.13.6-.09 1.84-.75 2.1-1.47.26-.71.26-1.31.18-1.47-.08-.16-.29-.26-.6-.42z"
+              />
+            </svg>
+          </WhatsAppTrackedLink>
+        )
+      }
 
       {/* Mobile sticky bottom bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
@@ -932,35 +936,37 @@ export default function SalesDealerPage({
       </div>
 
       {/* Popup form (mobile bottom sheet, desktop modal) */}
-      {messageOpen && (
-        <div className="fixed inset-0 z-50">
-          <button
-            type="button"
-            aria-label="Tutup"
-            className="absolute inset-0 bg-slate-950/50"
-            onClick={() => setMessageOpen(false)}
-          />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:left-1/2 lg:top-1/2 lg:bottom-auto lg:max-h-[80vh] lg:w-[520px] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-3xl lg:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">Kirim pesan ke {sales.name}</p>
-                <p className="text-xs text-slate-500">Sales akan menghubungi Anda secepatnya.</p>
+      {
+        messageOpen && (
+          <div className="fixed inset-0 z-50">
+            <button
+              type="button"
+              aria-label="Tutup"
+              className="absolute inset-0 bg-slate-950/50"
+              onClick={() => setMessageOpen(false)}
+            />
+            <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:left-1/2 lg:top-1/2 lg:bottom-auto lg:max-h-[80vh] lg:w-[520px] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-3xl lg:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Kirim pesan ke {sales.name}</p>
+                  <p className="text-xs text-slate-500">Sales akan menghubungi Anda secepatnya.</p>
+                </div>
+                <button
+                  type="button"
+                  className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  onClick={() => setMessageOpen(false)}
+                >
+                  Tutup
+                </button>
               </div>
-              <button
-                type="button"
-                className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                onClick={() => setMessageOpen(false)}
-              >
-                Tutup
-              </button>
-            </div>
 
-            <div className="mt-4">
-              <LeadForm salesId={sales.id} source="lead-popup" prefill={prefill} prefillNonce={prefillNonce} />
+              <div className="mt-4">
+                <LeadForm salesId={sales.id} source="lead-popup" prefill={prefill} prefillNonce={prefillNonce} />
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )
+      }
+    </div >
   );
 }

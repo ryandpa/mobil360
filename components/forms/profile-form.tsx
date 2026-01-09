@@ -133,10 +133,19 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
             onChange={(e) => setForm({ ...form, bio: e.target.value })}
             placeholder="Ceritakan pengalaman dan layanan Anda."
           />
+          <p className="text-xs text-right mt-1">
+            {form.bio.length > 200 ? (
+              <span className="text-red-600 font-medium">
+                Kelebihan {form.bio.length - 200} karakter (maksimal 200)
+              </span>
+            ) : (
+              <span className="text-slate-500">{form.bio.length}/200 karakter</span>
+            )}
+          </p>
         </div>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <Button type="submit" disabled={loading}>
+      <Button type="submit" disabled={loading || form.bio.length > 200}>
         {loading ? "Menyimpan..." : "Simpan Profil"}
       </Button>
     </form>
