@@ -42,18 +42,24 @@ export const getPublicSalesPromos = unstable_cache(
   { revalidate: 300 }
 );
 
-export const getPublicSalesTestimonials = unstable_cache(
-  async (salesId: number) => {
-    if (!Number.isInteger(salesId) || salesId <= 0) return [];
-    return prisma.testimonial.findMany({
-      where: { salesId, isUsed: true, isVisible: true },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, photoUrl: true, customerName: true, rating: true, message: true, createdAt: true }
-    });
-  },
-  ["public-sales-testimonials"],
-  { revalidate: 300 }
-);
+export async function getPublicSalesTestimonials(salesId: number) {
+  if (!Number.isInteger(salesId) || salesId <= 0) return [];
+
+  return unstable_cache(
+    async () => {
+      return prisma.testimonial.findMany({
+        where: { salesId, isUsed: true, isVisible: true },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, photoUrl: true, customerName: true, rating: true, message: true, createdAt: true }
+      });
+    },
+    [`sales-${salesId}-testimonials-data`],
+    {
+      revalidate: 1,
+      tags: [`sales-${salesId}-testimonials`]
+    }
+  )();
+}
 
 export const getPublicCarsCount = unstable_cache(
   async (salesId: number) => {

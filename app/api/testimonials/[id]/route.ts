@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
@@ -80,8 +80,9 @@ export async function PATCH(
 
   // Revalidate the sales profile page
   if (testimonial.sales?.slug) {
+    // revalidateTag(`sales-${testimonial.salesId}-testimonials`);
     revalidatePath(`/sales/${testimonial.sales.slug}`);
-    revalidatePath(`/${testimonial.sales.slug}`); // Try both for safety regarding rewrites
+    revalidatePath(`/${testimonial.sales.slug}`);
   }
 
   return api.json(testimonial);
@@ -114,6 +115,7 @@ export async function DELETE(
 
   // Revalidate the sales profile page
   if (testimonial.sales?.slug) {
+    // revalidateTag(`sales-${testimonial.salesId}-testimonials`);
     revalidatePath(`/sales/${testimonial.sales.slug}`);
     revalidatePath(`/${testimonial.sales.slug}`);
   }
