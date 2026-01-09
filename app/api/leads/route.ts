@@ -6,6 +6,7 @@ import { stripTags } from "../../../lib/sanitize";
 import { checkRateLimit, getClientIp } from "../../../lib/rate-limit";
 import { requireCsrfFromRequest } from "../../../lib/csrf";
 import { createApiResponder } from "../../../lib/observability";
+import { sendTelegramNotification } from "../../../lib/telegram";
 import { z } from "zod";
 import { LeadStatus, Prisma } from "@prisma/client";
 
@@ -112,8 +113,25 @@ export async function POST(req: Request) {
         carInterest: parsed.data.carInterest ? stripTags(parsed.data.carInterest) : null,
         message: parsed.data.message ? stripTags(parsed.data.message) : null,
         source: stripTags(parsed.data.source)
+      },
+      include: {
+        sales: { select: { name: true } }
       }
     });
+
+    // Send notification to Admin via Telegram
+    const salesInfo = lead.sales ? lead.sales.name : "Admin / General";
+
+    await sendTelegramNotification(
+      `<b>Leads Baru Masuk!</b>\n\n` +
+      `👤 <b>Nama:</b> ${lead.name}\n` +
+      `📱 <b>WA:</b> ${lead.phone}\n` +
+      `🚗 <b>Minat:</b> ${lead.carInterest || "-"}\n` +
+      `🏙️ <b>Kota:</b> ${lead.city || "-"}\n` +
+      `👨‍💼 <b>Sales:</b> ${salesInfo}\n` +
+      `📝 <b>Pesan:</b> ${lead.message || "-"}\n\n` +
+      `Cek dashboard leads segera.`
+    );
 
     return api.json(
       {
