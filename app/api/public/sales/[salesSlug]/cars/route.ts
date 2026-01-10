@@ -12,21 +12,17 @@ function clampLimit(limitParam: string | null) {
   return Math.min(Math.floor(n), MAX_LIMIT);
 }
 
-type Cursor = { createdAtMs: number; id: number };
+type Cursor = { id: number };
 
 function parseCursor(raw: string | null): Cursor | null {
   if (!raw) return null;
-  const parts = raw.split("_");
-  if (parts.length !== 2) return null;
-  const createdAtMs = Number(parts[0]);
-  const id = Number(parts[1]);
-  if (!Number.isInteger(createdAtMs) || createdAtMs <= 0) return null;
+  const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) return null;
-  return { createdAtMs, id };
+  return { id };
 }
 
 function makeCursor(createdAt: Date, id: number) {
-  return `${createdAt.getTime()}_${id}`;
+  return String(id);
 }
 
 export async function GET(req: NextRequest, context: { params: Promise<{ salesSlug: string }> }) {
@@ -59,17 +55,15 @@ export async function GET(req: NextRequest, context: { params: Promise<{ salesSl
       salesId: sales.id,
       isAvailable: true,
       ...(condition ? { vehicleCondition: condition } : {}),
-      ...(powertrain ? { powertrain } : {}),
-      ...(cursor
-        ? {
-            OR: [
-              { createdAt: { lt: new Date(cursor.createdAtMs) } },
-              { createdAt: new Date(cursor.createdAtMs), id: { lt: cursor.id } }
-            ]
-          }
-        : {})
+      ...(powertrain ? { powertrain } : {})
     },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy: [
+      { promoEnabled: "desc" },
+      { createdAt: "desc" },
+      { id: "desc" }
+    ],
+    cursor: cursor ? { id: cursor.id } : undefined,
+    skip: cursor ? 1 : 0,
     take: limit + 1,
     select: {
       id: true,

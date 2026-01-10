@@ -99,7 +99,7 @@ export default function LeadsPageClient() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Leads</h1>
-          <p className="text-sm text-slate-600">Daftar prospek masuk dari formulir atau WhatsApp.</p>
+          <p className="text-sm text-slate-600">Daftar prospek masuk dari form atau WhatsApp.</p>
         </div>
         <div className="flex justify-end">
           {!readOnly ? <ExportDropdown from={fromQuery} to={toQuery} /> : null}

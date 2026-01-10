@@ -102,7 +102,7 @@ function CarCard({
 
   const effectivePlanId = getEffectivePlanId(salesPlan, car.sales);
   const promoPrice = typeof car.promoPrice === "number" ? car.promoPrice : null;
-  const showPromo = effectivePlanId !== "growth" && isPromoActive(car) && typeof promoPrice === "number" && promoPrice > 0;
+  const showPromo = effectivePlanId !== "growth" && isPromoActive(car);
   const promoBadgeLabel = car.promoLabel?.trim() || "PROMO";
 
   const prefetch = useCallback(() => {
@@ -215,7 +215,7 @@ function CarTitle({ car, salesPlan }: { car: CarWithImages; salesPlan?: string |
   const planId = normalizePlanId(salesPlan);
   const promoActive = planId !== "growth" && isPromoActive(car);
   const promoPrice = typeof car.promoPrice === "number" ? car.promoPrice : null;
-  const showPromo = promoActive && typeof promoPrice === "number" && promoPrice > 0;
+  const showPromo = promoActive;
 
   return (
     <div className="space-y-0.5 px-3 pt-2 pb-1.5">

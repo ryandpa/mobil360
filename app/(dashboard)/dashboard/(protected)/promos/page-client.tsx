@@ -50,7 +50,7 @@ export default function PromosPageClient() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Promo</h1>
-          <p className="text-sm text-slate-600">Tambahkan deskripsi promo menarik tanpa simulasi kredit.</p>
+          <p className="text-sm text-slate-600">Tambahkan deskripsi promo menarik.</p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           {promos ? (

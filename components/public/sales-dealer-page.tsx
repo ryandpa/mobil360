@@ -6,6 +6,7 @@ import CarCard, { type CarWithImages } from "../sales/car-card";
 import LeadForm from "../forms/lead-form";
 import { SkeletonListingGrid } from "../ui/skeletons";
 import { Powertrain, VehicleCondition } from "@prisma/client";
+import CustomFilterDropdown from "../ui/custom-filter-dropdown";
 import { parsePowertrain, parseVehicleCondition } from "../../lib/car-enums";
 import WhatsAppTrackedLink from "./whatsapp-tracked-link";
 import { normalizePhoneToWaDigits } from "../../lib/phone";
@@ -518,86 +519,82 @@ export default function SalesDealerPage({
     <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
       <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))] lg:flex lg:flex-row lg:items-end">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))] lg:flex lg:flex-row lg:items-end z-10 relative">
             <div className="min-w-0 lg:min-w-[170px]">
-              <label className="text-[11px] font-semibold text-slate-600">Merek</label>
-              <select
+              <CustomFilterDropdown
+                label="Merek"
                 value={filters.brand}
-                onChange={(e) => {
-                  updateFilters({ brand: e.target.value });
-                }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              >
-                <option value="all">Semua</option>
-                {allBrands.map((b) => {
-                  const count = brandCounts.get(b) ?? 0;
-                  return (
-                    <option key={b} value={b} disabled={count === 0}>
-                      {b} ({count})
-                    </option>
-                  );
-                })}
-              </select>
+                onChange={(val) => updateFilters({ brand: val })}
+                options={[
+                  // "all" option is handled by the component's placeholder/default logic if mapped correctly, 
+                  // but let's pass all brands as options and let component handle "Semua" or include it?
+                  // The component logic: `value === "all"` shows placeholder. And it renders a "Semua" button.
+                  // So we just need to pass the real options.
+                  ...allBrands.map((b) => ({
+                    value: b,
+                    label: b,
+                    count: brandCounts.get(b) ?? 0,
+                    disabled: (brandCounts.get(b) ?? 0) === 0
+                  }))
+                ]}
+              />
             </div>
 
             <div className="min-w-0 lg:min-w-[170px]">
-              <label className="text-[11px] font-semibold text-slate-600">Transmisi</label>
-              <select
+              <CustomFilterDropdown
+                label="Transmisi"
                 value={filters.transmission}
-                onChange={(e) => {
-                  updateFilters({ transmission: e.target.value });
-                }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              >
-                <option value="all">Semua</option>
-                {allTransmissions.map((t) => {
-                  const count = transmissionCounts.get(t) ?? 0;
-                  return (
-                    <option key={t} value={t} disabled={count === 0}>
-                      {transmissionLabel(t)} ({count})
-                    </option>
-                  );
-                })}
-              </select>
+                onChange={(val) => updateFilters({ transmission: val })}
+                options={allTransmissions.map((t) => ({
+                  value: t,
+                  label: transmissionLabel(t),
+                  count: transmissionCounts.get(t) ?? 0,
+                  disabled: (transmissionCounts.get(t) ?? 0) === 0
+                }))}
+              />
             </div>
             <div className="min-w-0 lg:min-w-[170px]">
-              <label className="text-[11px] font-semibold text-slate-600">Kondisi</label>
-              <select
+              <CustomFilterDropdown
+                label="Kondisi"
                 value={filters.condition}
-                onChange={(e) => {
-                  const v = (e.target.value as ConditionFilter) || "all";
-                  updateFilters({ condition: v });
-                }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              >
-                <option value="all">Semua</option>
-                <option value={VehicleCondition.BARU} disabled={(conditionCounts.get(VehicleCondition.BARU) ?? 0) === 0}>
-                  Baru ({conditionCounts.get(VehicleCondition.BARU) ?? 0})
-                </option>
-                <option value={VehicleCondition.BEKAS} disabled={(conditionCounts.get(VehicleCondition.BEKAS) ?? 0) === 0}>
-                  Bekas ({conditionCounts.get(VehicleCondition.BEKAS) ?? 0})
-                </option>
-              </select>
+                onChange={(val) => updateFilters({ condition: val as ConditionFilter })}
+                options={[
+                  {
+                    value: VehicleCondition.BARU,
+                    label: "Baru",
+                    count: conditionCounts.get(VehicleCondition.BARU) ?? 0,
+                    disabled: (conditionCounts.get(VehicleCondition.BARU) ?? 0) === 0
+                  },
+                  {
+                    value: VehicleCondition.BEKAS,
+                    label: "Bekas",
+                    count: conditionCounts.get(VehicleCondition.BEKAS) ?? 0,
+                    disabled: (conditionCounts.get(VehicleCondition.BEKAS) ?? 0) === 0
+                  }
+                ]}
+              />
             </div>
 
             <div className="min-w-0 lg:min-w-[170px]">
-              <label className="text-[11px] font-semibold text-slate-600">Tipe Bahan Bakar</label>
-              <select
+              <CustomFilterDropdown
+                label="Tipe Bahan Bakar"
                 value={filters.powertrain}
-                onChange={(e) => {
-                  const v = (e.target.value as PowertrainFilter) || "all";
-                  updateFilters({ powertrain: v });
-                }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              >
-                <option value="all">Semua</option>
-                <option value={Powertrain.BENSIN} disabled={(powertrainCounts.get(Powertrain.BENSIN) ?? 0) === 0}>
-                  Bensin ({powertrainCounts.get(Powertrain.BENSIN) ?? 0})
-                </option>
-                <option value={Powertrain.LISTRIK} disabled={(powertrainCounts.get(Powertrain.LISTRIK) ?? 0) === 0}>
-                  Listrik ({powertrainCounts.get(Powertrain.LISTRIK) ?? 0})
-                </option>
-              </select>
+                onChange={(val) => updateFilters({ powertrain: val as PowertrainFilter })}
+                options={[
+                  {
+                    value: Powertrain.BENSIN,
+                    label: "Bensin",
+                    count: powertrainCounts.get(Powertrain.BENSIN) ?? 0,
+                    disabled: (powertrainCounts.get(Powertrain.BENSIN) ?? 0) === 0
+                  },
+                  {
+                    value: Powertrain.LISTRIK,
+                    label: "Listrik",
+                    count: powertrainCounts.get(Powertrain.LISTRIK) ?? 0,
+                    disabled: (powertrainCounts.get(Powertrain.LISTRIK) ?? 0) === 0
+                  }
+                ]}
+              />
             </div>
           </div>
 
@@ -722,7 +719,7 @@ export default function SalesDealerPage({
     <div className="bg-[linear-gradient(180deg,var(--m360-dark-purple)_0%,rgba(232,75,95,0.14)_36%,var(--m360-bg-soft)_100%)] pb-5 lg:pb-0">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
         {/* Desktop header card */}
-        <section id="profil" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
+        <section id="home" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-3">
@@ -808,7 +805,7 @@ export default function SalesDealerPage({
         <div className="mt-4 grid gap-5 lg:hidden">
           {listing}
 
-          <section id="profil" className="scroll-mt-24 space-y-4">
+          <section id="home" className="scroll-mt-24 space-y-4">
             <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

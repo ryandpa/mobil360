@@ -8,8 +8,8 @@ import SalesPromoTestimoniSkeleton from "../../../components/public/sales-promo-
 import { headers } from "next/headers";
 import { buildSalesJsonLd } from "../../../lib/seo";
 import { Suspense } from "react";
-import { getPublicActivePromoCarsCount, getPublicCarsCount, getPublicSalesBase, getPublicSalesTestimonialsCount } from "../../../lib/public-sales-cache";
-import { getEffectivePlan } from "../../../lib/planConfig";
+// Remove unused imports and add getPublicSalesInitial
+import { getPublicSalesInitial } from "../../../lib/public-sales-initial";
 
 export const revalidate = 60;
 
@@ -33,21 +33,21 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
   const { salesSlug } = await params;
 
   const started = performance.now();
-  const sales = await getPublicSalesBase(salesSlug);
 
-  if (!sales) notFound();
+  // Use getPublicSalesInitial to fetch sales data + initial cars batch in one go (or via its internal transaction)
+  // This ensures the page has "initialCars" populated server-side.
+  const initialData = await getPublicSalesInitial({ salesSlug });
 
-  const planId = getEffectivePlan(sales as any);
-  const [carsCount, promoCarsCount, testimonialsCount] = await Promise.all([
-    getPublicCarsCount(sales.id),
-    getPublicActivePromoCarsCount(sales.id, planId),
-    getPublicSalesTestimonialsCount(sales.id)
-  ]);
+  if (!initialData || !initialData.sales) notFound();
+
+  // Map returned data to variable names expected by the rest of the file
+  const { sales, cars, nextCursor, totalCars, promoCarsCount } = initialData;
+  const carsCount = totalCars;
 
   if (process.env.PERF_LOG === "1") {
     const ms = performance.now() - started;
     // eslint-disable-next-line no-console
-    console.log("[perf] public sales page (server) sales+counts", { ms: Math.round(ms), salesSlug });
+    console.log("[perf] public sales page (server) initial load", { ms: Math.round(ms), salesSlug, carCount: cars.length });
   }
 
   const cityLabel = sales.city ? ` ${sales.city}` : "";
@@ -71,9 +71,11 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
 
   const h = await headers();
   const hostname = hostnameFromHost(h.get("host") || "");
-  const isRootDomainRequest = hostname === ROOT_DOMAIN || hostname === `www.${ROOT_DOMAIN}`;
-  const isSubdomainRequest = hostname.endsWith(`.${ROOT_DOMAIN}`) && !isRootDomainRequest;
+  // const isRootDomainRequest = hostname === ROOT_DOMAIN || hostname === `www.${ROOT_DOMAIN}`;
+  // const isSubdomainRequest = hostname.endsWith(`.${ROOT_DOMAIN}`) && !isRootDomainRequest;
 
+  // For public sales profile, we usually display source as "MobilHub" or specific if needed.
+  // The layout/logic allows passing sourceUrl.
   const sourceUrl = "MobilHub";
 
   const whatsappMessage = encodeURIComponent(
@@ -109,7 +111,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex"
               linkClassName="!text-white hover:!text-[var(--m360-primary)] transition"
               items={[
-                { href: "#profil", label: "Home" },
+                { href: "#home", label: "Home" },
                 { href: "#lihat-mobil", label: "Lihat Mobil" },
                 { href: "#promo-testimoni", label: "Testimoni" },
                 { href: "#kontak", label: "Kontak" }
@@ -141,15 +143,17 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               photoUrl: sales.photoUrl,
               whatsapp: sales.whatsapp,
               phone: sales.phone,
-              plan: planId,
-              promosCount: sales._count.promos,
-              testimonialsCount: testimonialsCount,
+              plan: sales.plan,
+              promosCount: sales.promosCount,
+              testimonialsCount: sales.testimonialsCount,
               carsCount,
               promoCarsCount
             }}
             salesSlug={sales.slug}
             whatsappMessage={whatsappMessage}
             sourceUrl={sourceUrl}
+            initialCars={cars}
+            initialNextCursor={nextCursor}
           />
 
           <Suspense fallback={<SalesPromoTestimoniSkeleton />}>

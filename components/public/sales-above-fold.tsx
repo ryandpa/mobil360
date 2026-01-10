@@ -85,9 +85,9 @@ export default function SalesAboveFold({
     setPrefill(
       carInterest
         ? {
-            carInterest,
-            message: `Halo ${sales.name}, saya tertarik dengan ${carInterest}. Bisa info lebih lanjut?`
-          }
+          carInterest,
+          message: `Halo ${sales.name}, saya tertarik dengan ${carInterest}. Bisa info lebih lanjut?`
+        }
         : { message: `Halo ${sales.name}, saya dapat info dari mobilhub.id dan ingin bertanya.` }
     );
     setDrawerOpen(true);
@@ -100,7 +100,7 @@ export default function SalesAboveFold({
   return (
     <div className="space-y-4 pb-24 lg:pb-0">
       {/* PROFILE (compact, mobile-first) */}
-      <section id="profil" className="px-4 pt-5 sm:px-6 lg:px-8">
+      <section id="home" className="px-4 pt-5 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="rounded-3xl bg-white/95 p-4 shadow-[0_18px_45px_-26px_rgba(37,15,70,0.25)] ring-1 ring-[var(--m360-soft-silver)] lg:col-span-8 lg:p-6">

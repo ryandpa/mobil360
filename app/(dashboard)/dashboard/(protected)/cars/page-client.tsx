@@ -30,10 +30,10 @@ type CarRow = {
 
 type StatsResponse = {
   plan:
-    | {
-        maxCars: number;
-      }
-    | null;
+  | {
+    maxCars: number;
+  }
+  | null;
 };
 
 type DashboardInitialCarsResponse = {
@@ -110,6 +110,7 @@ function CarsPageClientLegacy() {
           <table className="min-w-full text-sm">
             <thead>
               <tr className="text-left text-slate-600">
+                <th className="px-3 py-2 w-10">No</th>
                 <th className="px-3 py-2">Nama</th>
                 <th className="px-3 py-2">Brand</th>
                 <th className="px-3 py-2">Tahun</th>
@@ -120,8 +121,9 @@ function CarsPageClientLegacy() {
               </tr>
             </thead>
             <tbody>
-              {cars.map((car) => (
+              {cars.map((car, index) => (
                 <tr key={car.id} className="border-t border-slate-100">
+                  <td className="px-3 py-2 text-slate-500 w-10">{index + 1}</td>
                   <td className="px-3 py-2 font-medium text-slate-900">{car.name}</td>
                   <td className="px-3 py-2 text-slate-700">
                     {car.brand} / {car.model}
@@ -238,6 +240,7 @@ export default function CarsPageClient() {
           <table className="min-w-full text-sm">
             <thead>
               <tr className="text-left text-slate-600">
+                <th className="px-3 py-2 w-10">No</th>
                 <th className="px-3 py-2">Nama</th>
                 <th className="px-3 py-2">Brand</th>
                 <th className="px-3 py-2">Tahun</th>
@@ -248,8 +251,9 @@ export default function CarsPageClient() {
               </tr>
             </thead>
             <tbody>
-              {cars.map((car) => (
+              {cars.map((car, index) => (
                 <tr key={car.id} className="border-t border-slate-100">
+                  <td className="px-3 py-2 text-slate-500 w-10">{index + 1}</td>
                   <td className="px-3 py-2 font-medium text-slate-900">{car.name}</td>
                   <td className="px-3 py-2 text-slate-700">
                     {car.brand} / {car.model}

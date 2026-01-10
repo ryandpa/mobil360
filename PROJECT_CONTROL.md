@@ -2006,14 +2006,14 @@ Menu items: "Profil" and "Lihat Mobil" must scroll to correct sections.
 
 Tasks:
 1) Ensure target sections exist with stable ids:
-- Profile section wrapper must have id="profil"
+- Profile section wrapper must have id="home"
 - Cars/listing section wrapper must have id="lihat-mobil" (or id="mobil")
 Pick ONE naming and make header links match exactly.
 
 2) Update header links to use hash anchors that work on both:
 - mobilhub.id/slug and slug.mobilhub.id
 Implementation:
-- Use href={`#profil`} and href={`#lihat-mobil`} (NO absolute path, NO /slug prefix)
+- Use href={`#home`} and href={`#lihat-mobil`} (NO absolute path, NO /slug prefix)
 - On click, prevent default and run smooth scroll:
   const el = document.getElementById(id); el?.scrollIntoView({behavior:'smooth', block:'start'})
 

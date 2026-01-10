@@ -28,7 +28,7 @@ export default function Loading() {
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
             <div className="animate-pulse space-y-6">
               {/* Desktop: profile section is #1 */}
-              <section id="profil" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
+              <section id="home" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex items-center gap-3">
                     <Skeleton className="h-14 w-14 rounded-2xl" />
@@ -85,7 +85,7 @@ export default function Loading() {
                   </div>
                 </section>
 
-                <section id="profil" className="scroll-mt-24 space-y-4">
+                <section id="home" className="scroll-mt-24 space-y-4">
                   <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
                     <div className="flex items-center gap-3">
                       <Skeleton className="h-12 w-12 rounded-2xl" />

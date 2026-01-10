@@ -21,7 +21,9 @@ function toDateOrNull(value: unknown): Date | null {
 
 export function isPromoActive(input: PromoLike, now: Date = new Date()): boolean {
   if (!input?.promoEnabled) return false;
-  if (typeof input.promoPrice !== "number" || !(input.promoPrice > 0)) return false;
+  // Previously: if (typeof input.promoPrice !== "number" || !(input.promoPrice > 0)) return false;
+  // Now: allow 0 or null price, as long as enabled.
+
   const start = toDateOrNull(input.promoStartAt);
   const end = toDateOrNull(input.promoEndAt);
 

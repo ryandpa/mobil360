@@ -177,7 +177,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   const specs = normalizeSpecs((car as any).specs);
   const equipments = normalizeEquipments((car as any).equipments);
   const sellerNotes = typeof (car as any).sellerNotes === "string" ? (car as any).sellerNotes : null;
-  const aboutText = car.description || sellerNotes || null;
+  const aboutText = car.description || null;
   const updatedDate = formatIndonesianDate(car.updatedAt);
   const carInterest = `${car.brand} ${car.model} ${car.year}`;
   const planId = getEffectivePlan(car.sales as any);
@@ -208,12 +208,12 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 <img src="/img/logo-white-mobilhub-new.png" alt="MobilHub" className="h-5 w-auto" />
               </a>
               <span className="hidden h-6 w-px bg-white/20 sm:inline-block" />
-              <span className="hidden text-[11px] text-white/70 sm:inline">Digital Showroom Resmi - {car.sales?.name ?? "Sales"}</span>
+              <span className="hidden text-[11px] text-white/70 sm:inline">Digital Showroom Resmi</span>
             </div>
 
             <nav className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex">
               {[
-                { href: `${salesNavBase}#profil`, label: "Profil" },
+                { href: `${salesNavBase}#home`, label: "Home" },
                 { href: `${salesNavBase}#lihat-mobil`, label: "Lihat Mobil" },
                 { href: `${salesNavBase}#promo-testimoni`, label: "Testimoni" },
                 { href: `${salesNavBase}#kontak`, label: "Kontak" }
@@ -251,7 +251,10 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                       <h1 className="text-3xl font-bold text-slate-900">
                         {car.year} {car.brand} {car.name} {car.model}
                       </h1>
-                      <div className="hidden sm:block">
+                      <div className="hidden sm:flex sm:flex-col sm:items-end sm:gap-1">
+                        <Link href={backToSalesHref} className="mb-1 text-sm font-semibold text-blue-700 hover:underline">
+                          ← Kembali ke Home
+                        </Link>
                         <CarShareButton title={`${car.year} ${car.brand} ${car.name} ${car.model}`} />
                       </div>
                     </div>
@@ -269,7 +272,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                     {showPromoPrice ? (
                       <div className="mt-2 space-y-0.5">
                         <p className="text-sm font-semibold text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</p>
-                        <p className="text-lg font-semibold text-red-600">{formatCurrencyIDR(promoPrice!)} (harga promo)</p>
+                        <p className="text-lg font-semibold text-red-600">{formatCurrencyIDR(promoPrice!)}</p>
                       </div>
                     ) : (
                       <p className="mt-2 text-lg font-semibold text-slate-600">{formatCurrencyIDR(car.priceOtr)}</p>
@@ -358,7 +361,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                         href={backToSalesHref}
                         className="text-sm font-semibold text-blue-700 hover:underline"
                       >
-                        ← Kembali ke profil sales
+                        ← Kembali ke Home
                       </Link>
                     )}
                   </div>

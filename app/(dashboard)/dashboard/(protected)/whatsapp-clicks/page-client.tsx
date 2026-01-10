@@ -194,6 +194,7 @@ export default function WhatsAppClicksPageClient() {
                 <table className="min-w-[980px] w-full text-sm">
                   <thead>
                     <tr className="text-left text-slate-600">
+                      <th className="px-3 py-2 w-10">No</th>
                       <th className="px-3 py-2">Entrypoint</th>
                       <th className="px-3 py-2">Unit</th>
                       <th className="px-3 py-2">Clicks</th>
@@ -204,12 +205,13 @@ export default function WhatsAppClicksPageClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {waStats.grouped.map((g) => {
+                    {waStats.grouped.map((g, index) => {
                       const parsedCarId = typeof g.carId === "string" ? Number(g.carId) : null;
                       const car = typeof parsedCarId === "number" && Number.isInteger(parsedCarId) ? carById.get(parsedCarId) : null;
                       const key = `${g.entrypoint}::${g.carId ?? "null"}`;
                       return (
                         <tr key={key} className="border-t border-slate-100">
+                          <td className="px-3 py-2 text-slate-500 w-10">{index + 1}</td>
                           <td className="px-3 py-2 font-medium text-slate-900">{g.entrypoint}</td>
                           <td className="px-3 py-2 text-slate-700">{car ? carTitle(car) : "-"}</td>
                           <td className="px-3 py-2 text-slate-700">{g.clicks}</td>

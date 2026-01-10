@@ -262,6 +262,7 @@ export default function LeadsTable({
             <table className="min-w-[980px] w-full text-sm">
               <thead>
                 <tr className="text-left text-slate-600">
+                  <th className="px-3 py-2 w-10">No</th>
                   <th className="px-3 py-2">Nama</th>
                   <th className="px-3 py-2">Kontak</th>
                   <th className="px-3 py-2">Minat</th>
@@ -274,7 +275,7 @@ export default function LeadsTable({
                 </tr>
               </thead>
               <tbody>
-                {leads.map((lead) => (
+                {leads.map((lead, index) => (
                   <tr
                     key={lead.id}
                     id={`lead-${lead.id}`}
@@ -283,6 +284,7 @@ export default function LeadsTable({
                       flashId === lead.id ? "bg-amber-50 ring-1 ring-amber-200" : ""
                     ].join(" ")}
                   >
+                    <td className="px-3 py-2 align-middle text-slate-500 w-10">{index + 1}</td>
                     <td className="px-3 py-2 align-middle font-medium text-slate-900">{lead.name}</td>
                     <td className="px-3 py-2 align-middle text-slate-700">
                       {lead.phone}

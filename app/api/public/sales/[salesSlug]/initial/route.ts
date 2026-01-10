@@ -37,7 +37,7 @@ async function computePromoAwareSMaxageSeconds(salesId: number, planId: PlanId, 
         salesId,
         isAvailable: true,
         promoEnabled: true,
-        promoPrice: { gt: 0 },
+        // promoPrice: { gt: 0 },
         promoStartAt: { gt: now }
       },
       _min: { promoStartAt: true }
@@ -47,7 +47,7 @@ async function computePromoAwareSMaxageSeconds(salesId: number, planId: PlanId, 
         salesId,
         isAvailable: true,
         promoEnabled: true,
-        promoPrice: { gt: 0 },
+        // promoPrice: { gt: 0 },
         promoEndAt: { gt: now },
         OR: [{ promoStartAt: null }, { promoStartAt: { lte: now } }]
       },

@@ -2,7 +2,7 @@ import { prisma } from "./prisma";
 import { parsePowertrain, parseVehicleCondition } from "./car-enums";
 import { getEffectivePlan } from "./planConfig";
 
-type Cursor = { createdAtMs: number; id: number };
+type Cursor = { id: number };
 
 function clampLimit(limitParam: string | null, defaultLimit = 24, maxLimit = 24) {
   const n = Number(limitParam);
@@ -12,17 +12,13 @@ function clampLimit(limitParam: string | null, defaultLimit = 24, maxLimit = 24)
 
 function parseCursor(raw: string | null): Cursor | null {
   if (!raw) return null;
-  const parts = raw.split("_");
-  if (parts.length !== 2) return null;
-  const createdAtMs = Number(parts[0]);
-  const id = Number(parts[1]);
-  if (!Number.isInteger(createdAtMs) || createdAtMs <= 0) return null;
+  const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) return null;
-  return { createdAtMs, id };
+  return { id };
 }
 
 function makeCursor(createdAt: Date, id: number) {
-  return `${createdAt.getTime()}_${id}`;
+  return String(id);
 }
 
 export async function getPublicSalesInitial(params: {
@@ -62,40 +58,39 @@ export async function getPublicSalesInitial(params: {
 
   const promoActiveWhere = (now: Date) => ({
     promoEnabled: true,
-    promoPrice: { gt: 0 },
+    // promoPrice: { gt: 0 },
     OR: [{ promoStartAt: null }, { promoStartAt: { lte: now } }],
     AND: [{ OR: [{ promoEndAt: null }, { promoEndAt: { gt: now } }] }]
   });
 
-  const whereCars: any = {
-    salesId: sales.id,
-    isAvailable: true,
-    ...(condition ? { vehicleCondition: condition } : {}),
-    ...(powertrain ? { powertrain } : {}),
-    ...(cursor
-      ? {
-          OR: [
-            { createdAt: { lt: new Date(cursor.createdAtMs) } },
-            { createdAt: new Date(cursor.createdAtMs), id: { lt: cursor.id } }
-          ]
-        }
-      : {})
-  };
-
   const { totalCars, promoCarsCount, itemsPlusOne } = await prisma.$transaction(async (tx) => {
+    const baseWhere = {
+      salesId: sales.id,
+      isAvailable: true,
+      ...(condition ? { vehicleCondition: condition } : {}),
+      ...(powertrain ? { powertrain } : {})
+    };
+
     const totalCars = await tx.car.count({ where: { salesId: sales.id, isAvailable: true } });
     const promoCarsCount = canUsePromos
       ? await (tx.car as any).count({
-          where: {
-            salesId: sales.id,
-            isAvailable: true,
-            ...(promoActiveWhere(new Date()) as any)
-          }
-        })
+        where: {
+          salesId: sales.id,
+          isAvailable: true,
+          ...(promoActiveWhere(new Date()) as any)
+        }
+      })
       : 0;
+
     const itemsPlusOne = (await (tx.car as any).findMany({
-      where: whereCars,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      where: baseWhere,
+      orderBy: [
+        { promoEnabled: "desc" },
+        { createdAt: "desc" },
+        { id: "desc" }
+      ],
+      cursor: cursor ? { id: cursor.id } : undefined,
+      skip: cursor ? 1 : 0,
       take: limit + 1,
       select: {
         id: true,

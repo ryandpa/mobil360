@@ -31,7 +31,7 @@ export async function getOtherCarsBySales(salesId: number, excludeCarId: number)
           isAvailable: true,
           id: { not: excludeCarId }
         },
-        orderBy: { updatedAt: "desc" },
+        orderBy: [{ promoEnabled: "desc" }, { updatedAt: "desc" }],
         take: 6,
         select: {
           id: true,

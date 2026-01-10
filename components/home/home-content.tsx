@@ -140,7 +140,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
 
   const [isManualScroll, setIsManualScroll] = useState(false);
 
-   const scrollToSection = (id: string) => {
+  const scrollToSection = (id: string) => {
     const section = document.getElementById(id);
     if (!section) return;
 
@@ -152,20 +152,20 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
     const offsetPosition = elementPosition - headerOffset;
 
     window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth"
+      top: offsetPosition,
+      behavior: "smooth"
     });
 
     // Lepas lock setelah animasi scroll selesai
     window.setTimeout(() => {
-        setIsManualScroll(false);
+      setIsManualScroll(false);
     }, 900); // 0.9s cukup aman untuk smooth scroll
-    };
+  };
 
   const handleSelectPlan = (plan: PlanKey) => {
-  setSelectedPlan(plan);
+    setSelectedPlan(plan);
 
-  if (typeof window !== "undefined") {
+    if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.set("plan", plan);
       // update URL + hash #daftar tanpa reload
@@ -201,31 +201,31 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
   }, [contactOpen]);
 
   useEffect(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (isManualScroll) return; // lagi scroll manual, jangan ubah activeId
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (isManualScroll) return; // lagi scroll manual, jangan ubah activeId
 
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
 
-      if (visible?.target?.id) {
-        setActiveId(visible.target.id);
+        if (visible?.target?.id) {
+          setActiveId(visible.target.id);
+        }
+      },
+      {
+        rootMargin: "-45% 0px -45% 0px",
+        threshold: [0.1, 0.3, 0.6]
       }
-    },
-    {
-      rootMargin: "-45% 0px -45% 0px",
-      threshold: [0.1, 0.3, 0.6]
-    }
-  );
+    );
 
-  NAV_ITEMS.forEach((item) => {
-    const el = document.getElementById(item.id);
-    if (el) observer.observe(el);
-  });
+    NAV_ITEMS.forEach((item) => {
+      const el = document.getElementById(item.id);
+      if (el) observer.observe(el);
+    });
 
-  return () => observer.disconnect();
-}, [isManualScroll]);
+    return () => observer.disconnect();
+  }, [isManualScroll]);
 
   const fadeIn = {
     initial: { opacity: 1, y: 20 },
@@ -240,19 +240,19 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
     viewport: { once: true, amount: 0.3 }
   };
 
-    const stepVariant = {
+  const stepVariant = {
     hidden: { opacity: 1, x: 80 },
     visible: {
-        opacity: 1,
-        x: 0,
-        transition: {
+      opacity: 1,
+      x: 0,
+      transition: {
         type: "spring",
         stiffness: 160,
         damping: 20,
         bounce: 0.35,
-        },
+      },
     },
-    };
+  };
 
   const steps = [
     {
@@ -308,10 +308,10 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
             transition-all duration-300 relative overflow-hidden
             ${isScrolled ? "shadow-lg" : "shadow-sm"}
         `}
-        >
+      >
         {/* Background gradient ungu */}
         <div
-            className={`
+          className={`
             pointer-events-none absolute inset-0 -z-10
             bg-gradient-to-r
             from-[var(--m360-dark-purple)]
@@ -324,44 +324,44 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
 
         {/* Animated gradient border bawah header */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden">
-            <div
+          <div
             className="h-full w-[200%] bg-gradient-to-r from-[#0b2a4a] via-[#123a63] via-[#e84b5f] to-[#3bb0ff]
                         animate-[m360GradientBorder_6s_linear_infinite]"
-            />
+          />
         </div>
 
         <div
-            className={`
+          className={`
             container flex items-center justify-between
             transition-all duration-300
             ${isScrolled ? "py-2.5" : "py-4"}
             `}
         >
-            {/* Logo */}
+          {/* Logo */}
           <Link href="/" className="hover:opacity-90 transition flex items-center">
             <Image
-                src="/img/logo-white-mobilhub-new.png"
-                alt="MobilHub Logo"
-                width={150}       // sesuaikan
-                height={18}       // sesuaikan
-                priority
+              src="/img/logo-white-mobilhub-new.png"
+              alt="MobilHub Logo"
+              width={150}       // sesuaikan
+              height={18}       // sesuaikan
+              priority
             />
-            </Link>
+          </Link>
 
-            {/* Desktop nav */}
-            <nav className="hidden items-center gap-6 text-sm font-medium sm:flex">
+          {/* Desktop nav */}
+          <nav className="hidden items-center gap-6 text-sm font-medium sm:flex">
             {NAV_ITEMS.map((item) => {
-                const isActive = activeId === item.id;
-                return (
+              const isActive = activeId === item.id;
+              return (
                 <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    onClick={(e) => {
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => {
                     e.preventDefault();
                     setActiveId(item.id);
                     scrollToSection(item.id);
-                    }}
-                    className={`
+                  }}
+                  className={`
                     relative transition-colors
                     text-white
                     ${isActive ? "opacity-100 text-[var(--m360-electric-violet)]" : "opacity-80 hover:opacity-100"}
@@ -372,104 +372,104 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                     ${isActive ? "after:w-full" : ""}
                     `}
                 >
-                    {item.label}
+                  {item.label}
                 </a>
-                );
+              );
             })}
-            </nav>
+          </nav>
 
-            {/* CTA desktop */}
-            <button
+          {/* CTA desktop */}
+          <button
             type="button"
             onClick={() => handleSelectPlan(selectedPlan)}
             className="hidden sm:inline-flex items-center justify-center rounded-full
                         bg-[var(--m360-electric-violet)] px-5 py-2 text-xs font-semibold text-white shadow-sm
                         hover:bg-[var(--m360-royal-purple)] hover:shadow-[0_4px_14px_rgba(140,80,255,0.4)]
                         transition-all"
-            >
+          >
             Daftar sekarang
-            </button>
+          </button>
 
-            {/* Hamburger mobile */}
-            <button
+          {/* Hamburger mobile */}
+          <button
             type="button"
             className="sm:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white/90 hover:bg-white/10 transition"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Toggle menu"
-            >
+          >
             <span className="relative flex h-3.5 w-4 flex-col justify-between">
-                <span
+              <span
                 className={`
                     h-[2px] w-full rounded-full bg-white transition-transform duration-200
                     ${menuOpen ? "translate-y-[5px] rotate-45" : ""}
                 `}
-                />
-                <span
+              />
+              <span
                 className={`
                     h-[2px] w-full rounded-full bg-white transition-opacity duration-150
                     ${menuOpen ? "opacity-0" : "opacity-80"}
                 `}
-                />
-                <span
+              />
+              <span
                 className={`
                     h-[2px] w-full rounded-full bg-white transition-transform duration-200
                     ${menuOpen ? "-translate-y-[5px] -rotate-45" : ""}
                 `}
-                />
+              />
             </span>
-            </button>
+          </button>
         </div>
 
         {/* Mobile menu */}
         {menuOpen && (
-            <div className="sm:hidden border-t border-white/10 bg-[var(--m360-dark-purple)]/95">
+          <div className="sm:hidden border-t border-white/10 bg-[var(--m360-dark-purple)]/95">
             <div className="container flex flex-col gap-2 py-3">
-                {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.map((item) => {
                 const isActive = activeId === item.id;
                 return (
-                    <a
+                  <a
                     key={item.id}
                     href={`#${item.id}`}
                     onClick={(e) => {
-                        e.preventDefault();
-                        setMenuOpen(false);
-                        setActiveId(item.id);
-                        scrollToSection(item.id);
+                      e.preventDefault();
+                      setMenuOpen(false);
+                      setActiveId(item.id);
+                      scrollToSection(item.id);
                     }}
                     className={`
                         text-sm py-1.5
                         text-white
                         ${isActive ? "opacity-100 text-[var(--m360-electric-violet)]" : "opacity-80 hover:opacity-100"}
                     `}
-                    >
+                  >
                     {item.label}
-                    </a>
+                  </a>
                 );
-                })}
+              })}
 
-                <button
+              <button
                 type="button"
                 onClick={() => {
-                    setMenuOpen(false);
-                    handleSelectPlan(selectedPlan);
+                  setMenuOpen(false);
+                  handleSelectPlan(selectedPlan);
                 }}
                 className="mt-2 inline-flex items-center justify-center rounded-full
                             bg-[var(--m360-electric-violet)] px-4 py-2 text-xs font-semibold text-white
                             hover:bg-[var(--m360-royal-purple)] transition"
-                >
+              >
                 Daftar sekarang
-                </button>
+              </button>
             </div>
-            </div>
+          </div>
         )}
-        </motion.header>
+      </motion.header>
 
 
       {/* MAIN */}
       <main className="flex flex-col">
         {/* Hero */}
         <section className="section order-1 bg-gradient-to-b from-[var(--m360-lavender-grey)]/80 to-[var(--m360-bg)]">
-        <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
+          <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
             <motion.div {...fadeIn} className="space-y-4">
               <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold leading-tight text-[var(--m360-deep-black)]">
                 Closing <span className="text-[var(--m360-royal-purple)]">Lebih</span> <span className="text-[var(--m360-royal-purple)]">Banyak</span>
@@ -480,11 +480,11 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
-                type="button"
-                onClick={() => handleSelectPlan(selectedPlan)}
-                className="rounded-lg bg-[var(--m360-electric-violet)] px-5 py-3 text-sm font-semibold text-white shadow hover:bg-[var(--m360-royal-purple)] transition"
+                  type="button"
+                  onClick={() => handleSelectPlan(selectedPlan)}
+                  className="rounded-lg bg-[var(--m360-electric-violet)] px-5 py-3 text-sm font-semibold text-white shadow hover:bg-[var(--m360-royal-purple)] transition"
                 >
-                Daftar Sekarang
+                  Daftar Sekarang
                 </button>
                 <a
                   href="#sales"
@@ -506,169 +506,169 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                 ))}
               </div>
             </motion.div>
-        {/* Kanan hero: step tanpa card, animasi dari kanan */}
-        <motion.div
-          className="relative z-10 w-full max-w-md ml-auto"
-          initial="hidden"
-          animate="visible"
-          variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }}
-        >
-          {/* Glow lembut di belakang area step */}
-          <div className="pointer-events-none absolute inset-0 rounded-[40px] bg-[var(--m360-electric-violet)]/14 blur-3xl" />
+            {/* Kanan hero: step tanpa card, animasi dari kanan */}
+            <motion.div
+              className="relative z-10 w-full max-w-md ml-auto"
+              initial="hidden"
+              animate="visible"
+              variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }}
+            >
+              {/* Glow lembut di belakang area step */}
+              <div className="pointer-events-none absolute inset-0 rounded-[40px] bg-[var(--m360-electric-violet)]/14 blur-3xl" />
 
-          <div className="relative z-10 space-y-4 rounded-[32px] px-6 py-5">
-            <p className="text-sm font-semibold text-[var(--m360-royal-purple)] mb-0.5">
-                Dashboard MobilHub
-            </p>
-            <h3 className="text-xl font-bold text-[var(--m360-royal-purple)]">
-              Kelola peluang &amp; follow-up Leads dalam satu tempat
-            </h3>
+              <div className="relative z-10 space-y-4 rounded-[32px] px-6 py-5">
+                <p className="text-sm font-semibold text-[var(--m360-royal-purple)] mb-0.5">
+                  Dashboard MobilHub
+                </p>
+                <h3 className="text-xl font-bold text-[var(--m360-royal-purple)]">
+                  Kelola peluang &amp; follow-up Leads dalam satu tempat
+                </h3>
 
-            <div className="space-y-3 pt-2">
-              {steps.map((step) => (
-                <motion.div
-                    key={step.number}
-                    variants={stepVariant}
-                    whileHover={{
+                <div className="space-y-3 pt-2">
+                  {steps.map((step) => (
+                    <motion.div
+                      key={step.number}
+                      variants={stepVariant}
+                      whileHover={{
                         scale: 1.02,
                         y: -2,
                         transition: { type: "spring", stiffness: 260, damping: 18 },
-                    }}
-                    className="flex items-start gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-sm
+                      }}
+                      className="flex items-start gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-sm
                                 hover:shadow-[0_8px_22px_-6px_rgba(120,60,200,0.25)]
                                 hover:bg-white/95
                                 transition-all duration-300"
                     >
-                  <div className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--m360-royal-purple)] text-xs font-semibold text-white">
-                    {step.number}
-                  </div>
-                  <div className="text-sm">
-                    <p className="font-semibold text-[var(--m360-deep-black)]">
-                      {step.title}
-                    </p>
-                    <p className="text-[13px] text-[var(--m360-cool-grey)]">
-                      {step.desc}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
+                      <div className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--m360-royal-purple)] text-xs font-semibold text-white">
+                        {step.number}
+                      </div>
+                      <div className="text-sm">
+                        <p className="font-semibold text-[var(--m360-deep-black)]">
+                          {step.title}
+                        </p>
+                        <p className="text-[13px] text-[var(--m360-cool-grey)]">
+                          {step.desc}
+                        </p>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
 
           </div>
         </section>
 
         {/* Sales list */}
         <motion.section id="sales" className="section order-4" {...sectionFade}>
-        <div className="container space-y-8">
+          <div className="container space-y-8">
             {/* Heading */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
+              <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">
-                Sales pilihan
+                  Sales pilihan
                 </p>
                 <h2 className="mt-1 text-2xl font-bold text-[var(--m360-deep-black)]">
-                Contoh profil MobilHub
+                  Contoh profil MobilHub
                 </h2>
                 <p className="mt-1 text-sm text-[var(--m360-cool-grey)]">
-                Contoh profil MobilHub untuk menampilkan stok mobil dan menangkap peluang closing.
+                  Contoh profil MobilHub untuk menampilkan stok mobil dan menangkap peluang closing.
                 </p>
-            </div>
-            <button
-            type="button"
-            onClick={() => handleSelectPlan(selectedPlan)}
-            className="text-sm font-semibold text-[var(--m360-electric-violet)] hover:text-[var(--m360-royal-purple)]"
-            >
-            Buat profil Anda
-            </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectPlan(selectedPlan)}
+                className="text-sm font-semibold text-[var(--m360-electric-violet)] hover:text-[var(--m360-royal-purple)]"
+              >
+                Buat profil Anda
+              </button>
             </div>
 
             {/* Cards */}
             <div className="grid gap-6 md:grid-cols-3">
-            {salesList.map((sales, idx) => (
+              {salesList.map((sales, idx) => (
                 <motion.div
-                key={sales.id}
-                initial={{ opacity: 1, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.4, delay: idx * 0.05 }}
-                whileHover={{ y: -6 }}
-                className="group flex h-full flex-col rounded-3xl border border-[var(--m360-soft-silver)] bg-white/80 p-5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_45px_-24px_rgba(55,18,90,0.6)]"
+                  key={sales.id}
+                  initial={{ opacity: 1, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.4, delay: idx * 0.05 }}
+                  whileHover={{ y: -6 }}
+                  className="group flex h-full flex-col rounded-3xl border border-[var(--m360-soft-silver)] bg-white/80 p-5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_45px_-24px_rgba(55,18,90,0.6)]"
                 >
-                <div className="flex h-full flex-col">
+                  <div className="flex h-full flex-col">
                     {/* Header sales */}
                     <div className="flex items-center gap-3">
-                    <div className="relative">
+                      <div className="relative">
                         <img
-                        src={sales.photoUrl || "https://placehold.co/80x80?text=Sales"}
-                        alt={sales.name}
-                        className="h-14 w-14 rounded-full object-cover ring-2 ring-[var(--m360-lavender-grey)]"
+                          src={sales.photoUrl || "https://placehold.co/80x80?text=Sales"}
+                          alt={sales.name}
+                          className="h-14 w-14 rounded-full object-cover ring-2 ring-[var(--m360-lavender-grey)]"
                         />
                         <span className="absolute -bottom-1 -right-1 rounded-full bg-[var(--m360-electric-violet)] px-2 py-[2px] text-[10px] font-semibold text-white shadow-sm">
-                        Sales
+                          Sales
                         </span>
-                    </div>
-                    <div>
+                      </div>
+                      <div>
                         <p className="text-base font-semibold text-[var(--m360-deep-black)]">
-                        {sales.name}
+                          {sales.name}
                         </p>
                         <p className="text-xs text-[var(--m360-cool-grey)]">{sales.city}</p>
-                    </div>
+                      </div>
                     </div>
 
                     {/* Bio */}
-                    <p className="mt-4 line-clamp-1 overflow-hidden text-sm text-[var(--m360-cool-grey)]">
-                    {sales.bio || "Sales terpercaya siap membantu Anda menemukan mobil terbaik."}
+                    <p className="mt-4 line-clamp-2 overflow-hidden text-sm text-[var(--m360-cool-grey)]">
+                      {sales.bio || "Sales terpercaya siap membantu Anda menemukan mobil terbaik."}
                     </p>
 
                     {/* Cars */}
                     <div className="mt-4 space-y-2 pt-1 min-h-[152px]">
-                    {sales.cars.map((car) => {
-                      const promoActive = isPromoActive(car, serverNow);
-                      const showPromoPrice = promoActive && typeof car.promoPrice === "number" && car.promoPrice > 0;
-                      return (
-                        <a
-                          key={car.id}
-                          href={`https://${sales.slug}.mobilhub.id/car/${car.id}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block cursor-pointer rounded-2xl border border-sky-100 bg-sky-50 px-3 py-3 text-sm transition-all duration-300 hover:border-sky-200 hover:bg-sky-100/60 hover:shadow-[0_6px_18px_-10px_rgba(2,132,199,0.22)]"
-                        >
-                          <div className="flex items-start gap-3">
-                            <img
-                              src={car.imageUrl || "https://placehold.co/96x96?text=Mobil"}
-                              alt={car.name}
-                              className="h-12 w-12 flex-none rounded-xl object-cover ring-1 ring-sky-200/70"
-                              loading="lazy"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-start justify-between gap-2">
-                                <p className="truncate font-semibold text-[var(--m360-deep-black)]">
-                                  {car.brand} {car.model} {car.year}
-                                </p>
-                                {promoActive ? (
-                                  <span className="flex-none rounded-full bg-rose-100 px-2 py-[2px] text-[10px] font-semibold text-rose-700">
-                                    {car.promoLabel || "Promo"}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <p className="mt-0.5 truncate text-[11px] text-[var(--m360-cool-grey)]">{car.name}</p>
-                              <div className="mt-1 flex items-baseline gap-2">
-                                {showPromoPrice ? (
-                                  <>
-                                    <span className="text-xs text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</span>
-                                    <span className="text-sm font-semibold text-sky-700">{formatCurrencyIDR(car.promoPrice!)}</span>
-                                  </>
-                                ) : (
-                                  <span className="text-sm font-semibold text-sky-700">{formatCurrencyIDR(car.priceOtr)}</span>
-                                )}
+                      {sales.cars.map((car) => {
+                        const promoActive = isPromoActive(car, serverNow);
+                        const showPromoPrice = promoActive && typeof car.promoPrice === "number" && car.promoPrice > 0;
+                        return (
+                          <a
+                            key={car.id}
+                            href={`https://${sales.slug}.mobilhub.id/car/${car.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block cursor-pointer rounded-2xl border border-sky-100 bg-sky-50 px-3 py-3 text-sm transition-all duration-300 hover:border-sky-200 hover:bg-sky-100/60 hover:shadow-[0_6px_18px_-10px_rgba(2,132,199,0.22)]"
+                          >
+                            <div className="flex items-start gap-3">
+                              <img
+                                src={car.imageUrl || "https://placehold.co/96x96?text=Mobil"}
+                                alt={car.name}
+                                className="h-12 w-12 flex-none rounded-xl object-cover ring-1 ring-sky-200/70"
+                                loading="lazy"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="truncate font-semibold text-[var(--m360-deep-black)]">
+                                    {car.brand} {car.name} {car.model} {car.year}
+                                  </p>
+                                  {promoActive ? (
+                                    <span className="flex-none rounded-full bg-rose-100 px-2 py-[2px] text-[10px] font-semibold text-rose-700">
+                                      {car.promoLabel || "Promo"}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="mt-0.5 truncate text-[11px] text-[var(--m360-cool-grey)]">{car.name}</p>
+                                <div className="mt-1 flex items-baseline gap-2">
+                                  {showPromoPrice ? (
+                                    <>
+                                      <span className="text-xs text-slate-500 line-through">{formatCurrencyIDR(car.priceOtr)}</span>
+                                      <span className="text-sm font-semibold text-sky-700">{formatCurrencyIDR(car.promoPrice!)}</span>
+                                    </>
+                                  ) : (
+                                    <span className="text-sm font-semibold text-sky-700">{formatCurrencyIDR(car.priceOtr)}</span>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </a>
-                      );
-                    })}
+                          </a>
+                        );
+                      })}
                     </div>
 
                     <div className="mt-auto grid gap-2 pt-4 sm:grid-cols-2">
@@ -689,11 +689,11 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                       </button>
                     </div>
 
-                </div>
+                  </div>
                 </motion.div>
-            ))}
+              ))}
             </div>
-        </div>
+          </div>
         </motion.section>
 
 
@@ -735,39 +735,39 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
 
         {/* Harga */}
         <motion.section
-        id="harga"
-        className="section order-3 bg-[var(--m360-bg)]"
-        {...sectionFade}
+          id="harga"
+          className="section order-3 bg-[var(--m360-bg)]"
+          {...sectionFade}
         >
-        <div className="container max-w-6xl mx-auto space-y-10">
+          <div className="container max-w-6xl mx-auto space-y-10">
 
             {/* Heading */}
             <div className="text-center space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">
                 Paket berlangganan
-            </p>
-            <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">
+              </p>
+              <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">
                 Pilih paket sesuai kebutuhan closing Anda
-            </h2>
-            <p className="text-sm text-[var(--m360-cool-grey)] max-w-2xl mx-auto">
+              </h2>
+              <p className="text-sm text-[var(--m360-cool-grey)] max-w-2xl mx-auto">
                 Semua paket membantu mengumpulkan lead dan mengatur follow-up agar peluang tetap terjaga.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowPackageInfo(true)}
-              className="text-xs font-semibold text-[var(--m360-royal-purple)] underline underline-offset-4 hover:text-[var(--m360-electric-violet)]"
-            >
-              Apa arti nama paket (Growth/Business/Enterprise)?
-            </button>
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowPackageInfo(true)}
+                className="text-xs font-semibold text-[var(--m360-royal-purple)] underline underline-offset-4 hover:text-[var(--m360-electric-violet)]"
+              >
+                Apa arti nama paket (Growth/Business/Enterprise)?
+              </button>
             </div>
 
             {/* Cards */}
             <div className="grid gap-6 md:grid-cols-3 md:items-end">
-            {PACKAGES.map((pkg, idx) => {
+              {PACKAGES.map((pkg, idx) => {
                 const isPopular = pkg.recommended;
 
                 return (
-                <motion.div
+                  <motion.div
                     key={pkg.id}
                     initial={{ opacity: 1, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -780,31 +780,31 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                         ? "scale-[1.05] border-[var(--m360-electric-violet)] shadow-[0_20px_45px_-20px_rgba(88,28,135,0.55)] z-10"
                         : "border-[var(--m360-soft-silver)] hover:shadow-[0_18px_40px_-22px_rgba(55,18,90,0.35)]"}
                     `}
-                >
+                  >
                     {/* Popular Badge */}
                     {isPopular && (
-                    <div className="absolute -top-3 right-4 rounded-full bg-[var(--m360-electric-violet)] px-3 py-1 text-[10px] font-semibold text-white shadow-lg">
+                      <div className="absolute -top-3 right-4 rounded-full bg-[var(--m360-electric-violet)] px-3 py-1 text-[10px] font-semibold text-white shadow-lg">
                         ⭐ Paling Populer
-                    </div>
+                      </div>
                     )}
 
                     {/* Modern Icon */}
                     <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--m360-lavender-grey)]/50">
-                    {pkg.id === "growth" && (
+                      {pkg.id === "growth" && (
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-[var(--m360-electric-violet)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeWidth="2" d="M3 17l6-6 4 4 8-8" />
+                          <path strokeWidth="2" d="M3 17l6-6 4 4 8-8" />
                         </svg>
-                    )}
-                    {pkg.id === "business" && (
+                      )}
+                      {pkg.id === "business" && (
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-[var(--m360-electric-violet)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeWidth="2" d="M3 21V8a2 2 0 012-2h3V3h8v3h3a2 2 0 012 2v13" />
+                          <path strokeWidth="2" d="M3 21V8a2 2 0 012-2h3V3h8v3h3a2 2 0 012 2v13" />
                         </svg>
-                    )}
-                    {pkg.id === "enterprise" && (
+                      )}
+                      {pkg.id === "enterprise" && (
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-[var(--m360-electric-violet)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeWidth="2" d="M3 19h18M4 19V9a1 1 0 011-1h3v11m5 0V4h3v15m5 0V12h-3v7" />
+                          <path strokeWidth="2" d="M3 19h18M4 19V9a1 1 0 011-1h3v11m5 0V4h3v15m5 0V12h-3v7" />
                         </svg>
-                    )}
+                      )}
                     </div>
 
                     {/* Title */}
@@ -814,39 +814,39 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                     {/* Price */}
                     <p className="mt-4 mb-1 text-sm text-[var(--m360-cool-grey)] line-through">{pkg.originalPrice}</p>
                     <p className="text-base font-semibold text-[var(--m360-electric-violet)]">
-                    {pkg.price}
+                      {pkg.price}
                     </p>
                     <p className="text-xs text-[var(--m360-cool-grey)]">{pkg.priceNote}</p>
 
                     {/* Features */}
                     <ul className="mt-4 flex-1 space-y-2 text-sm text-[var(--m360-cool-grey)]">
-                    {pkg.features.map((f) => (
+                      {pkg.features.map((f) => (
                         <li key={f} className="flex items-start gap-2">
-                        <span className="mt-[6px] h-1.5 w-1.5 rounded-full bg-[var(--m360-electric-violet)]" />
-                        <span>{f}</span>
+                          <span className="mt-[6px] h-1.5 w-1.5 rounded-full bg-[var(--m360-electric-violet)]" />
+                          <span>{f}</span>
                         </li>
-                    ))}
+                      ))}
                     </ul>
 
                     {/* CTA */}
                     <button
-                    type="button"
-                    onClick={() => handleSelectPlan(pkg.planKey as PlanKey)}
-                    className={`
+                      type="button"
+                      onClick={() => handleSelectPlan(pkg.planKey as PlanKey)}
+                      className={`
                         mt-6 inline-flex items-center justify-center rounded-full px-4 py-2 text-xs font-semibold transition-all
                         ${isPopular
-                        ? "bg-[var(--m360-electric-violet)] text-white hover:bg-[var(--m360-royal-purple)] shadow-lg"
-                        : "border border-[var(--m360-soft-silver)] text-[var(--m360-royal-purple)] hover:border-[var(--m360-electric-violet)] hover:text-[var(--m360-electric-violet)]"}
+                          ? "bg-[var(--m360-electric-violet)] text-white hover:bg-[var(--m360-royal-purple)] shadow-lg"
+                          : "border border-[var(--m360-soft-silver)] text-[var(--m360-royal-purple)] hover:border-[var(--m360-electric-violet)] hover:text-[var(--m360-electric-violet)]"}
                     `}
                     >
-                    Pilih paket {pkg.name}
+                      Pilih paket {pkg.name}
                     </button>
-                </motion.div>
+                  </motion.div>
                 );
-            })}
+              })}
             </div>
 
-        </div>
+          </div>
         </motion.section>
 
         {/* Signup */}
@@ -954,12 +954,12 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
       )}
 
       <footer className="bg-[var(--m360-dark-purple)] py-8 text-white">
-        <div className="container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-white/85">
-          <div>
+        <div className="container flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between text-white/85">
+          <div className="space-y-1">
             <p className="text-lg font-semibold text-white">MobilHub</p>
             <p className="text-sm">Platform profil sales mobil dengan katalog, promo, dan leads terintegrasi.</p>
           </div>
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <a href="#keunggulan" className="hover:text-[var(--m360-electric-violet)]">
               Keunggulan
             </a>
@@ -990,3 +990,4 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
     </div>
   );
 }
+
