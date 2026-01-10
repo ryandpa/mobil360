@@ -8,7 +8,7 @@ import SalesPromoTestimoniSkeleton from "../../../components/public/sales-promo-
 import { headers } from "next/headers";
 import { buildSalesJsonLd } from "../../../lib/seo";
 import { Suspense } from "react";
-import { getPublicActivePromoCarsCount, getPublicCarsCount, getPublicSalesBase } from "../../../lib/public-sales-cache";
+import { getPublicActivePromoCarsCount, getPublicCarsCount, getPublicSalesBase, getPublicSalesTestimonialsCount } from "../../../lib/public-sales-cache";
 import { getEffectivePlan } from "../../../lib/planConfig";
 
 export const revalidate = 60;
@@ -38,9 +38,10 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
   if (!sales) notFound();
 
   const planId = getEffectivePlan(sales as any);
-  const [carsCount, promoCarsCount] = await Promise.all([
+  const [carsCount, promoCarsCount, testimonialsCount] = await Promise.all([
     getPublicCarsCount(sales.id),
-    getPublicActivePromoCarsCount(sales.id, planId)
+    getPublicActivePromoCarsCount(sales.id, planId),
+    getPublicSalesTestimonialsCount(sales.id)
   ]);
 
   if (process.env.PERF_LOG === "1") {
@@ -108,9 +109,9 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               className="hidden items-center gap-4 text-[11px] font-medium text-white sm:flex"
               linkClassName="!text-white hover:!text-[var(--m360-primary)] transition"
               items={[
-                { href: "#profil", label: "Profil" },
+                { href: "#profil", label: "Home" },
                 { href: "#lihat-mobil", label: "Lihat Mobil" },
-                { href: "#promo-testimoni", label: "Promo & Testimoni" },
+                { href: "#promo-testimoni", label: "Testimoni" },
                 { href: "#kontak", label: "Kontak" }
               ]}
             />
@@ -118,9 +119,9 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
             <div className="sm:hidden">
               <SalesMobileMenu
                 items={[
-                  { href: "#profil", label: "Profil" },
+                  { href: "#profil", label: "Home" },
                   { href: "#lihat-mobil", label: "Lihat Mobil" },
-                  { href: "#promo-testimoni", label: "Promo & Testimoni" },
+                  { href: "#promo-testimoni", label: "Testimoni" },
                   { href: "#kontak", label: "Kontak" }
                 ]}
               />
@@ -142,7 +143,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
               phone: sales.phone,
               plan: planId,
               promosCount: sales._count.promos,
-              testimonialsCount: sales._count.testimonials,
+              testimonialsCount: testimonialsCount,
               carsCount,
               promoCarsCount
             }}

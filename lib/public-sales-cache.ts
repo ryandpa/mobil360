@@ -61,6 +61,23 @@ export async function getPublicSalesTestimonials(salesId: number) {
   )();
 }
 
+export async function getPublicSalesTestimonialsCount(salesId: number) {
+  if (!Number.isInteger(salesId) || salesId <= 0) return 0;
+
+  return unstable_cache(
+    async () => {
+      return prisma.testimonial.count({
+        where: { salesId, isUsed: true, isVisible: true }
+      });
+    },
+    [`sales-${salesId}-testimonials-count`],
+    {
+      revalidate: 1,
+      tags: [`sales-${salesId}-testimonials`]
+    }
+  )();
+}
+
 export const getPublicCarsCount = unstable_cache(
   async (salesId: number) => {
     if (!Number.isInteger(salesId) || salesId <= 0) return 0;

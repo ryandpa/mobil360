@@ -215,7 +215,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
               {[
                 { href: `${salesNavBase}#profil`, label: "Profil" },
                 { href: `${salesNavBase}#lihat-mobil`, label: "Lihat Mobil" },
-                { href: `${salesNavBase}#promo-testimoni`, label: "Promo & Testimoni" },
+                { href: `${salesNavBase}#promo-testimoni`, label: "Testimoni" },
                 { href: `${salesNavBase}#kontak`, label: "Kontak" }
               ].map((item) => (
                 <a key={item.href} href={item.href} className="!text-white hover:!text-[var(--m360-primary)] transition">
@@ -229,7 +229,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                 items={[
                   { href: `${salesNavBase}#profil`, label: "Profil" },
                   { href: `${salesNavBase}#lihat-mobil`, label: "Lihat Mobil" },
-                  { href: `${salesNavBase}#promo-testimoni`, label: "Promo & Testimoni" },
+                  { href: `${salesNavBase}#promo-testimoni`, label: "Testimoni" },
                   { href: `${salesNavBase}#kontak`, label: "Kontak" }
                 ]}
               />

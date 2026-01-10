@@ -68,17 +68,13 @@ export default function CarDetailTabs({
             <div className="space-y-4">
               {specs.map((sec) => (
                 <Accordion key={sec.title} title={sec.title}>
-                  <div className="overflow-hidden rounded-xl ring-1 ring-slate-100">
-                    <table className="min-w-full text-sm">
-                      <tbody>
-                        {sec.items.map((row, idx) => (
-                          <tr key={`${row.label}-${idx}`} className="border-t border-slate-100 first:border-t-0">
-                            <td className="w-1/2 px-3 py-2 font-medium text-slate-700">{row.label}</td>
-                            <td className="px-3 py-2 text-slate-900">{row.value}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-100">
+                    {sec.items.map((row, idx) => (
+                      <div key={`${row.label}-${idx}`} className="p-3 sm:flex sm:gap-4">
+                        <div className="text-sm font-medium text-slate-700 sm:w-1/2 sm:shrink-0">{row.label}</div>
+                        <div className="mt-1 pl-3 text-sm text-slate-900 sm:mt-0 sm:pl-0 sm:w-1/2">{row.value}</div>
+                      </div>
+                    ))}
                   </div>
                 </Accordion>
               ))}
@@ -93,17 +89,13 @@ export default function CarDetailTabs({
             <div className="space-y-4">
               {equipments.map((sec) => (
                 <Accordion key={sec.title} title={sec.title}>
-                  <div className="overflow-hidden rounded-xl ring-1 ring-slate-100">
-                    <table className="min-w-full text-sm">
-                      <tbody>
-                        {sec.items.map((row, idx) => (
-                          <tr key={`${row.label}-${idx}`} className="border-t border-slate-100 first:border-t-0">
-                            <td className="w-1/2 px-3 py-2 font-medium text-slate-700">{row.label}</td>
-                            <td className="px-3 py-2 text-slate-900">{row.value}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-100">
+                    {sec.items.map((row, idx) => (
+                      <div key={`${row.label}-${idx}`} className="p-3 sm:flex sm:gap-4">
+                        <div className="text-sm font-medium text-slate-700 sm:w-1/2 sm:shrink-0">{row.label}</div>
+                        <div className="mt-1 pl-3 text-sm text-slate-900 sm:mt-0 sm:pl-0 sm:w-1/2">{row.value}</div>
+                      </div>
+                    ))}
                   </div>
                 </Accordion>
               ))}
