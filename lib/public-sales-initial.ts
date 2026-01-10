@@ -21,7 +21,10 @@ function makeCursor(createdAt: Date, id: number) {
   return String(id);
 }
 
-export async function getPublicSalesInitial(params: {
+import { unstable_cache } from "next/cache";
+
+// Internal function doing the actual DB work (renamed from original export)
+async function getPublicSalesInitialDb(params: {
   salesSlug: string;
   limitParam?: string | null;
   cursorParam?: string | null;
@@ -159,4 +162,28 @@ export async function getPublicSalesInitial(params: {
     totalCars,
     promoCarsCount
   };
+}
+
+// Exported cached version
+export async function getPublicSalesInitial(params: {
+  salesSlug: string;
+  limitParam?: string | null;
+  cursorParam?: string | null;
+  conditionParam?: string | null;
+  powertrainParam?: string | null;
+}) {
+  const cacheKey = [
+    "public-sales-initial",
+    params.salesSlug,
+    params.limitParam ?? "default",
+    params.cursorParam ?? "start",
+    params.conditionParam ?? "all",
+    params.powertrainParam ?? "all"
+  ];
+
+  return unstable_cache(
+    async () => getPublicSalesInitialDb(params),
+    cacheKey,
+    { revalidate: 60, tags: [`sales:${params.salesSlug}`] }
+  )();
 }

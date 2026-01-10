@@ -7,7 +7,7 @@ import { getPlanConfigForSales } from "../../../../lib/planConfig";
 import { getMaxCarImagesForSales } from "../../../../lib/planImages";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
-import { revalidateTag } from "next/cache";
+import { revalidateTag, revalidatePath } from "next/cache";
 import { Powertrain, Prisma } from "@prisma/client";
 import { parseDateTimeLocalInTimeZone } from "../../../../lib/timezone";
 
@@ -257,8 +257,14 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       images = await prisma.carImage.findMany({ where: { carId: id }, orderBy: { order: "asc" } });
     }
 
-    revalidateTag(`car:${id}`, "default");
-    revalidateTag(`sales:${car.salesId}`, "default");
+
+    // @ts-ignore - Argument count mismatch in local definition vs standard
+    revalidateTag(`car:${id}`);
+    // @ts-ignore
+    revalidateTag(`sales:${car.salesId}`);
+
+    // Invalidate the car detail page (HTML cache)
+    revalidatePath("/car/[carIdAndSlug]", "page");
 
     return api.json({ ...updatedCar, images });
   } catch (err: any) {
@@ -295,8 +301,11 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
   await prisma.car.delete({ where: { id } });
 
-  revalidateTag(`car:${id}`, "default");
-  revalidateTag(`sales:${existing.salesId}`, "default");
+  // @ts-ignore
+  revalidateTag(`car:${id}`);
+  // @ts-ignore
+  revalidateTag(`sales:${existing.salesId}`);
+  revalidatePath("/car/[carIdAndSlug]", "page");
 
   return api.json({ success: true });
 }

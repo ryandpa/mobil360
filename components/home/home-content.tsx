@@ -594,7 +594,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.4, delay: idx * 0.05 }}
                   whileHover={{ y: -6 }}
-                  className="group flex h-full flex-col rounded-3xl border border-[var(--m360-soft-silver)] bg-white/80 p-5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_45px_-24px_rgba(55,18,90,0.6)]"
+                  className="group flex h-full flex-col rounded-3xl border border-[var(--m360-soft-silver)] bg-white/80 p-3 sm:p-5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_45px_-24px_rgba(55,18,90,0.6)]"
                 >
                   <div className="flex h-full flex-col">
                     {/* Header sales */}
