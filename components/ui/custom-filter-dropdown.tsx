@@ -54,7 +54,7 @@ export default function CustomFilterDropdown({
     };
 
     return (
-        <div className={cn("relative w-full", className)} ref={containerRef}>
+        <div className={cn("relative min-w-[170px]", className)} ref={containerRef}>
             <label className="text-[11px] font-semibold text-slate-600 block mb-1">{label}</label>
             <button
                 type="button"
