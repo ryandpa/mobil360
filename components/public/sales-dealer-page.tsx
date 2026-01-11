@@ -519,7 +519,7 @@ export default function SalesDealerPage({
     <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
       <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))] lg:flex lg:flex-row lg:items-end z-10 relative">
+          <div className="grid gap-3 grid-cols-2 lg:flex lg:flex-row lg:items-end z-10 relative">
             <div className="min-w-0 lg:min-w-[170px]">
               <CustomFilterDropdown
                 label="Merek"

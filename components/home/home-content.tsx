@@ -643,8 +643,8 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                                 loading="lazy"
                               />
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-start justify-between gap-2">
-                                  <p className="truncate font-semibold text-[var(--m360-deep-black)]">
+                                <div className="flex w-full min-w-0 items-start justify-between gap-2">
+                                  <p className="flex-1 min-w-0 truncate font-semibold text-[var(--m360-deep-black)]">
                                     {car.brand} {car.name} {car.model} {car.year}
                                   </p>
                                   {promoActive ? (
