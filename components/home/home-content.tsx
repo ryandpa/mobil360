@@ -332,7 +332,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
 
         <div
           className={`
-            container flex items-center justify-between
+            mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 flex items-center justify-between
             transition-all duration-300
             ${isScrolled ? "py-2.5" : "py-4"}
             `}
@@ -423,7 +423,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
         {/* Mobile menu */}
         {menuOpen && (
           <div className="sm:hidden border-t border-white/10 bg-[var(--m360-dark-purple)]/95">
-            <div className="container flex flex-col gap-2 py-3">
+            <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 flex flex-col gap-2 py-3">
               {NAV_ITEMS.map((item) => {
                 const isActive = activeId === item.id;
                 return (
@@ -469,7 +469,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
       <main className="flex flex-col">
         {/* Hero */}
         <section className="section order-1 bg-gradient-to-b from-[var(--m360-lavender-grey)]/80 to-[var(--m360-bg)] overflow-hidden">
-          <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
+          <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-2 lg:items-center">
             <motion.div {...fadeIn} className="space-y-4">
               <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold leading-tight text-[var(--m360-deep-black)]">
                 Closing <span className="text-[var(--m360-royal-purple)]">Lebih</span> <span className="text-[var(--m360-royal-purple)]">Banyak</span>
@@ -561,7 +561,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
 
         {/* Sales list */}
         <motion.section id="sales" className="section order-4" {...sectionFade}>
-          <div className="container space-y-8">
+          <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 space-y-8">
             {/* Heading */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -699,7 +699,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
 
         {/* Feature highlights */}
         <motion.section id="keunggulan" className="section order-2 bg-[var(--m360-bg)]" {...sectionFade}>
-          <div className="container space-y-6">
+          <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 space-y-6">
             <div className="text-center space-y-2">
               <p className="text-sm font-semibold uppercase tracking-wide text-[var(--m360-royal-purple)]">Keunggulan</p>
               <h2 className="text-2xl font-bold text-[var(--m360-deep-black)]">Kenapa MobilHub bantu closing lebih banyak?</h2>
@@ -739,7 +739,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
           className="section order-3 bg-[var(--m360-bg)]"
           {...sectionFade}
         >
-          <div className="container max-w-6xl mx-auto space-y-10">
+          <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-10">
 
             {/* Heading */}
             <div className="text-center space-y-3">
@@ -858,7 +858,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5 }}
         >
-          <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
+          <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-2 lg:items-center">
             <motion.div
               initial={{ opacity: 1, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -954,7 +954,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
       )}
 
       <footer className="bg-[var(--m360-dark-purple)] py-8 text-white">
-        <div className="container flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between text-white/85">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between text-white/85">
           <div className="space-y-1">
             <p className="text-lg font-semibold text-white">MobilHub</p>
             <p className="text-sm">Platform profil sales mobil dengan katalog, promo, dan leads terintegrasi.</p>
