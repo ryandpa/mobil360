@@ -851,7 +851,7 @@ export default function SalesDealerPage({
                 <button
                   type="button"
                   onClick={() => openMessage()}
-                  className="flex w-full items-center justify-center rounded-2xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-200"
+                  className="inline-flex items-center justify-center rounded-2xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-200"
                 >
                   Kirim pesan
                 </button>
