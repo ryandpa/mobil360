@@ -716,7 +716,7 @@ export default function SalesDealerPage({
   );
 
   return (
-    <div className="bg-[linear-gradient(180deg,var(--m360-dark-purple)_0%,rgba(232,75,95,0.14)_36%,var(--m360-bg-soft)_100%)] pb-5 lg:pb-0">
+    <div className="bg-[linear-gradient(180deg,var(--m360-dark-purple)_0%,rgba(232,75,95,0.14)_36%,var(--m360-bg-soft)_100%)] pb-5 lg:pb-0 w-full overflow-x-hidden">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
         {/* Desktop header card */}
         <section id="home" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
