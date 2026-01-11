@@ -124,7 +124,7 @@ function CarCard({
       <Link
         href={detailHref}
         prefetch={false}
-        className="block space-y-2 py-1 sm:px-1"
+        className="block space-y-2 px-0 py-0 sm:px-1 sm:py-1"
         onMouseEnter={prefetch}
         onTouchStart={prefetch}
         onFocus={prefetch}

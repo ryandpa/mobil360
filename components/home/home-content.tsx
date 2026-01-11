@@ -273,7 +273,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
   ];
 
   return (
-    <div className="bg-[var(--m360-bg)] text-[var(--m360-deep-black)] w-full overflow-x-hidden">
+    <div className="bg-[var(--m360-bg)] text-[var(--m360-deep-black)]">
       {showPackageInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
@@ -468,7 +468,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
       {/* MAIN */}
       <main className="flex flex-col">
         {/* Hero */}
-        <section className="section order-1 bg-gradient-to-b from-[var(--m360-lavender-grey)]/80 to-[var(--m360-bg)] overflow-hidden">
+        <section className="section order-1 bg-gradient-to-b from-[var(--m360-lavender-grey)]/80 to-[var(--m360-bg)]">
           <div className="container grid gap-8 lg:grid-cols-2 lg:items-center">
             <motion.div {...fadeIn} className="space-y-4">
               <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold leading-tight text-[var(--m360-deep-black)]">
@@ -777,7 +777,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                     relative flex h-full flex-col rounded-3xl border bg-white/80 p-6 backdrop-blur-md
                     transition-all duration-300
                     ${isPopular
-                        ? "md:scale-[1.05] border-[var(--m360-electric-violet)] shadow-[0_20px_45px_-20px_rgba(88,28,135,0.55)] z-10"
+                        ? "scale-[1.05] border-[var(--m360-electric-violet)] shadow-[0_20px_45px_-20px_rgba(88,28,135,0.55)] z-10"
                         : "border-[var(--m360-soft-silver)] hover:shadow-[0_18px_40px_-22px_rgba(55,18,90,0.35)]"}
                     `}
                   >
