@@ -281,7 +281,7 @@ export default function CarsGridClient({
         const y = Number(sessionStorage.getItem(listingScrollKey) ?? "NaN");
         if (!Number.isFinite(y) || y < 0) return;
         requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "auto" }));
-      } catch {}
+      } catch { }
     };
 
     const hasCached = hydrateFromCache();
@@ -366,7 +366,7 @@ export default function CarsGridClient({
           nextCursor
         })
       );
-    } catch {}
+    } catch { }
   }, [cars, listingCacheKey, nextCursor]);
 
   const loadMore = async () => {

@@ -29,6 +29,14 @@ export default function CarImageModal({
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const swipeRef = useRef<{ startX: number; startY: number; dx: number; dy: number; active: boolean } | null>(null);
+  const itemsRef = useRef<Map<number, HTMLButtonElement> | null>(null);
+
+  function getMap() {
+    if (!itemsRef.current) {
+      itemsRef.current = new Map();
+    }
+    return itemsRef.current;
+  }
 
   const safeIndex = useMemo(() => {
     if (!images.length) return 0;
@@ -47,6 +55,15 @@ export default function CarImageModal({
     const t = setTimeout(() => setVisible(true), 10);
     return () => clearTimeout(t);
   }, [open]);
+
+  useEffect(() => {
+    if (!rendered) return;
+    const map = getMap();
+    const node = map.get(safeIndex);
+    if (node) {
+      node.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [safeIndex, rendered]);
 
   useEffect(() => {
     if (!rendered) return;
@@ -253,6 +270,14 @@ export default function CarImageModal({
             {images.map((img, idx) => (
               <button
                 key={`${img.url}-${idx}`}
+                ref={(node) => {
+                  const map = getMap();
+                  if (node) {
+                    map.set(idx, node);
+                  } else {
+                    map.delete(idx);
+                  }
+                }}
                 type="button"
                 onClick={() => onSelect(idx)}
                 className={cn(

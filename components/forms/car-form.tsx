@@ -159,6 +159,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
   const { csrfToken, refresh } = useCsrfToken();
   const toast = useToast();
   const isSavingRef = useRef(false);
+  const [pendingImageCount, setPendingImageCount] = useState(0);
 
   const initialImages: CarImageItem[] =
     car?.images && car.images.length > 0
@@ -257,6 +258,16 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSavingRef.current) return;
+
+    if (pendingImageCount > 0) {
+      toast.error("Harap upload semua foto sebelum menyimpan.");
+      const btn = document.getElementById("btn-upload-all");
+      if (btn) {
+        btn.scrollIntoView({ behavior: "smooth", block: "center" });
+        btn.focus();
+      }
+      return;
+    }
 
     const rawPriceOtr = digitsOnly(form.priceOtr);
     const rawPromoPrice = digitsOnly(form.promoPrice);
@@ -955,6 +966,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
             imageUrl: imgs[0]?.url || ""
           })
         }
+        onPendingChange={setPendingImageCount}
       />
       <div className="flex items-center gap-2">
         <input

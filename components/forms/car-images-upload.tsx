@@ -20,9 +20,10 @@ type Props = {
   initialImages?: CarImageItem[];
   maxImages: number;
   onChange: (images: CarImageItem[]) => void;
+  onPendingChange?: (count: number) => void;
 };
 
-export default function CarImagesUpload({ initialImages = [], maxImages, onChange }: Props) {
+export default function CarImagesUpload({ initialImages = [], maxImages, onChange, onPendingChange }: Props) {
   const [images, setImages] = useState<CarImageItem[]>([...initialImages].sort((a, b) => a.order - b.order));
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [cropTarget, setCropTarget] = useState<QueueItem | null>(null);
@@ -37,6 +38,11 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
       setImages([...initialImages].sort((a, b) => a.order - b.order));
     }
   }, [initialImages]);
+
+  // Notify parent about pending queue size
+  useEffect(() => {
+    onPendingChange?.(queue.length);
+  }, [queue.length, onPendingChange]);
 
   const updateImages = (next: CarImageItem[]) => {
     setImages(next);
@@ -194,9 +200,18 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
         <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
           <div className="flex items-center justify-between mb-3">
             <p className="text-sm font-semibold text-slate-800">Preview ({queue.length})</p>
-            <Button type="button" onClick={uploadQueue} disabled={uploading}>
-              {uploading ? "Mengunggah..." : "Upload Semua"}
-            </Button>
+            <div className="relative">
+              <span className="absolute -inset-1 rounded-lg bg-blue-600/50 animate-pulse"></span>
+              <Button
+                type="button"
+                id="btn-upload-all"
+                onClick={uploadQueue}
+                disabled={uploading}
+                className="relative ring-1 ring-blue-600 ring-offset-1"
+              >
+                {uploading ? "Mengunggah..." : "Upload Semua"}
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -42,7 +42,13 @@
     background: var(--m360-bg);
     color: var(--m360-grey-900);
     font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    @apply min-h-screen;
+    background: var(--m360-bg);
+    color: var(--m360-grey-900);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
   }
 
   a {

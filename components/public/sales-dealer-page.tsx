@@ -517,9 +517,9 @@ export default function SalesDealerPage({
 
   const listing = (
     <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
-      <div className="rounded-3xl bg-white p-4 sm:p-5 ring-1 ring-slate-100">
+      <div className="rounded-3xl bg-white/95 p-5 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] sm:p-4 md:p-7">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))] lg:flex lg:flex-row lg:items-end z-10 relative">
+          <div className="grid gap-3 grid-cols-2 lg:flex lg:flex-row lg:items-end z-10 relative">
             <div className="min-w-0 lg:min-w-[170px]">
               <CustomFilterDropdown
                 label="Merek"
@@ -599,21 +599,20 @@ export default function SalesDealerPage({
           </div>
 
           <div className="min-w-0 lg:min-w-[190px]">
-            <label className="text-[11px] font-semibold text-slate-600">Urutkan</label>
-            <select
+            <CustomFilterDropdown
+              label="Urutkan"
               value={filters.sort}
-              onChange={(e) => {
-                const v = e.target.value as SortKey;
-                updateFilters({ sort: v });
-              }}
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-            >
-              <option value="newest">Terbaru</option>
-              <option value="price_low">Harga terendah</option>
-              <option value="price_high">Harga tertinggi</option>
-              <option value="year_new">Tahun terbaru</option>
-              <option value="year_old">Tahun terlama</option>
-            </select>
+              onChange={(val) => updateFilters({ sort: val as SortKey })}
+              options={[
+                { value: "newest", label: "Terbaru" },
+                { value: "price_low", label: "Harga terendah" },
+                { value: "price_high", label: "Harga tertinggi" },
+                { value: "year_new", label: "Tahun terbaru" },
+                { value: "year_old", label: "Tahun terlama" }
+              ]}
+              placeholder="Terbaru"
+              showAllOption={false}
+            />
           </div>
         </div>
         <p className="mt-2 text-xs text-slate-500">
@@ -644,7 +643,7 @@ export default function SalesDealerPage({
               {loadingInitial && cars.length > 0 ? (
                 <p className="mb-3 text-xs font-medium text-slate-500">Memfilter hasil...</p>
               ) : null}
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-3">
                 {filteredCars.map((car, idx) => {
                   const carInterest = carInterestLabel(car);
                   const waCarHref =
@@ -664,11 +663,11 @@ export default function SalesDealerPage({
                       listingStateKey={listingStateKey}
                       priorityImage={idx === 0}
                       actions={
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="flex flex-col gap-2 min-[400px]:grid min-[400px]:grid-cols-2">
                           <button
                             type="button"
                             onClick={() => openMessage(carInterest)}
-                            className="rounded-xl bg-[var(--m360-primary)] px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--m360-magenta-glow)] sm:px-3 sm:text-sm"
+                            className="w-full rounded-xl bg-[var(--m360-primary)] px-2 py-2 text-xs font-semibold text-white transition hover:bg-[var(--m360-magenta-glow)] sm:px-3 sm:text-sm"
                           >
                             Kontak
                           </button>
@@ -678,15 +677,15 @@ export default function SalesDealerPage({
                               carId={car.id}
                               entrypoint="CARD_CTA"
                               waUrl={waCarHref}
-                              className="rounded-xl bg-[#25D366] px-2.5 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#1EBE5D] sm:px-3 sm:text-sm"
+                              className="w-full rounded-xl bg-[#25D366] px-2 py-2 text-center text-xs font-semibold text-white transition hover:bg-[#1EBE5D] sm:px-3 sm:text-sm"
                             >
-                              <span className="sm:hidden">WA</span>
-                              <span className="hidden sm:inline">WhatsApp</span>
+                              <span className="min-[400px]:hidden">WA</span>
+                              <span className="hidden min-[400px]:inline">WhatsApp</span>
                             </WhatsAppTrackedLink>
                           ) : (
-                            <span className="rounded-xl bg-slate-100 px-2.5 py-2 text-center text-xs font-semibold text-slate-400 sm:px-3 sm:text-sm">
-                              <span className="sm:hidden">WA</span>
-                              <span className="hidden sm:inline">WhatsApp</span>
+                            <span className="w-full rounded-xl bg-slate-100 px-2 py-2 text-center text-xs font-semibold text-slate-400 sm:px-3 sm:text-sm">
+                              <span className="min-[400px]:hidden">WA</span>
+                              <span className="hidden min-[400px]:inline">WhatsApp</span>
                             </span>
                           )}
                         </div>
@@ -717,9 +716,9 @@ export default function SalesDealerPage({
 
   return (
     <div className="bg-[linear-gradient(180deg,var(--m360-dark-purple)_0%,rgba(232,75,95,0.14)_36%,var(--m360-bg-soft)_100%)] pb-5 lg:pb-0">
-      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-7xl px-4 py-5">
         {/* Desktop header card */}
-        <section id="home" className="hidden scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 lg:block">
+        <section id="home" className="hidden scroll-mt-24 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100 lg:block">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-3">
@@ -802,17 +801,17 @@ export default function SalesDealerPage({
         </section>
 
         {/* Mobile: listing first, then profile card */}
-        <div className="mt-4 grid gap-5 lg:hidden">
+        <div className="mt-4 flex flex-col gap-5 w-full min-w-0 lg:hidden">
           {listing}
 
           <section id="home" className="scroll-mt-24 space-y-4">
-            <div className="rounded-3xl bg-white p-4 sm:p-5 shadow-sm ring-1 ring-slate-100">
+            <div className="rounded-3xl bg-white/95 p-5 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] sm:p-4 md:p-7">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={sales.photoUrl || "https://placehold.co/96x96?text=Sales"}
                   alt={sales.name}
-                  className="h-12 w-12 rounded-2xl object-cover ring-1 ring-slate-200"
+                  className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-slate-200"
                 />
                 <div className="min-w-0">
                   <h2 className="flex items-center gap-1.5 truncate text-base font-semibold text-slate-900">
@@ -829,7 +828,7 @@ export default function SalesDealerPage({
 
               {sales.bio && <p className="mt-3 text-sm text-slate-600 text-justify">{sales.bio}</p>}
 
-              <div className="mt-4 grid gap-2">
+              <div className="mt-4 flex flex-col gap-2">
                 {waHref && (
                   <WhatsAppTrackedLink
                     salesId={sales.id}
@@ -858,7 +857,7 @@ export default function SalesDealerPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
                 <p className="text-[11px] text-slate-500">Unit tersedia</p>
                 {typeof carsCount === "number" ? (

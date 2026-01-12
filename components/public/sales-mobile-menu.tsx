@@ -61,7 +61,7 @@ export default function SalesMobileMenu({ items }: { items: Item[] }) {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 sm:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label="Tutup menu"

@@ -120,7 +120,7 @@ function CarCard({
   }, [listingStateKey]);
 
   return (
-    <div className="card flex h-full flex-col">
+    <div className="card flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-100">
       <Link
         href={detailHref}
         prefetch={false}

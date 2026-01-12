@@ -12,7 +12,7 @@ export default async function SalesPromoTestimoni({
 
   return (
     <section id="promo-testimoni" className="section scroll-mt-24 bg-[var(--m360-bg)] pt-8 sm:pt-16">
-      <div className="container space-y-6">
+      <div className="mx-auto w-full max-w-7xl px-4 space-y-6">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4 rounded-3xl bg-white/95 p-6 shadow-[0_18px_40px_-24px_rgba(37,15,70,0.35)] ring-1 ring-[var(--m360-soft-silver)] md:p-7">
             <div className="flex items-center justify-between">

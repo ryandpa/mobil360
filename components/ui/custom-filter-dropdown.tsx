@@ -25,8 +25,9 @@ export default function CustomFilterDropdown({
     onChange,
     options,
     className,
-    placeholder = "Semua"
-}: CustomFilterDropdownProps) {
+    placeholder = "Semua",
+    showAllOption = true
+}: CustomFilterDropdownProps & { showAllOption?: boolean }) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -54,7 +55,7 @@ export default function CustomFilterDropdown({
     };
 
     return (
-        <div className={cn("relative min-w-[170px]", className)} ref={containerRef}>
+        <div className={cn("relative", className)} ref={containerRef}>
             <label className="text-[11px] font-semibold text-slate-600 block mb-1">{label}</label>
             <button
                 type="button"
@@ -73,23 +74,26 @@ export default function CustomFilterDropdown({
             </button>
 
             {isOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-[200px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-black/5 max-h-[300px] overflow-y-auto">
+                <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-black/5 max-h-[300px] overflow-y-auto">
                     <div className="py-1">
-                        <button
-                            type="button"
-                            onClick={() => handleSelect("all")}
-                            className={cn(
-                                "w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex items-center justify-between group",
-                                value === "all" ? "bg-slate-50 font-medium text-[var(--m360-primary)]" : "text-slate-700"
-                            )}
-                        >
-                            <span>{placeholder}</span>
-                            {value === "all" && (
-                                <svg className="h-4 w-4 text-[var(--m360-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                </svg>
-                            )}
-                        </button>
+
+                        {showAllOption && (
+                            <button
+                                type="button"
+                                onClick={() => handleSelect("all")}
+                                className={cn(
+                                    "w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex items-center justify-between group",
+                                    value === "all" ? "bg-slate-50 font-medium text-[var(--m360-primary)]" : "text-slate-700"
+                                )}
+                            >
+                                <span>{placeholder}</span>
+                                {value === "all" && (
+                                    <svg className="h-4 w-4 text-[var(--m360-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                )}
+                            </button>
+                        )}
                         {options.map((option) => (
                             <button
                                 key={option.value}
@@ -112,7 +116,8 @@ export default function CustomFilterDropdown({
                         ))}
                     </div>
                 </div>
-            )}
-        </div>
+            )
+            }
+        </div >
     );
 }

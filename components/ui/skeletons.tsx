@@ -65,7 +65,7 @@ export function SkeletonListingGrid({ className }: { className?: string }) {
     );
   });
 
-  return <div className={cn("grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3", className)}>{cards}</div>;
+  return <div className={cn("grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-3", className)}>{cards}</div>;
 }
 
 export function SkeletonKPIWidgets({
