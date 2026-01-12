@@ -113,7 +113,7 @@ export default function SalesAboveFold({
                 />
                 <div className="min-w-0">
                   <h1 className="truncate text-lg font-semibold text-slate-900">{sales.name}</h1>
-                  <p className="truncate text-xs text-slate-600">
+                  <p className="text-xs text-slate-600">
                     {sales.dealership || "Sales Mobil"} • {sales.city || "Indonesia"}
                   </p>
                   <p className="truncate text-xs text-slate-500">

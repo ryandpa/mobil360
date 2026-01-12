@@ -6,6 +6,7 @@ import { hashInviteToken } from "../../../../lib/invites";
 import { requireCsrfFromRequest } from "../../../../lib/csrf";
 import { createApiResponder } from "../../../../lib/observability";
 import type { Prisma } from "@prisma/client";
+import { sendTelegramNotification } from "../../../../lib/telegram";
 
 const acceptSchema = z.object({
   token: z.string().min(20),
@@ -73,6 +74,17 @@ export async function POST(req: Request) {
         data: { usedAt: new Date() }
       });
     });
+
+
+    // Send Telegram Notification
+    await sendTelegramNotification(
+      `<b>User Baru Mengatur Password (Akun Aktif)</b>\n\n` +
+      `Nama: ${sales.name}\n` +
+      `Email: ${sales.email}\n` +
+      `Kota: ${sales.city}\n` +
+      `WA: ${sales.whatsapp || "-"}\n\n` +
+      `Akun sales telah resmi aktif dan siap login.`
+    );
 
     return api.json({ success: true });
   } catch (err: any) {

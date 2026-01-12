@@ -20,7 +20,6 @@ export default async function SalesPromoTestimoni({
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--m360-royal-purple)]">Testimoni</p>
                 <h2 className="text-xl font-semibold text-[var(--m360-deep-black)]">Testimoni pelanggan</h2>
               </div>
-              <span className="text-sm text-[var(--m360-cool-grey)]">{testimonials.length} testimoni</span>
             </div>
             {testimonials.length === 0 ? (
               <p className="text-sm text-[var(--m360-cool-grey)]">Belum ada testimoni.</p>
