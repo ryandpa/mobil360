@@ -517,7 +517,7 @@ export default function SalesDealerPage({
 
   const listing = (
     <section id="lihat-mobil" className="scroll-mt-24 space-y-4">
-      <div className="rounded-3xl bg-white p-4 ring-1 ring-slate-100">
+      <div className="rounded-3xl bg-white p-4 sm:p-5 ring-1 ring-slate-100">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))] lg:flex lg:flex-row lg:items-end z-10 relative">
             <div className="min-w-0 lg:min-w-[170px]">
@@ -806,7 +806,7 @@ export default function SalesDealerPage({
           {listing}
 
           <section id="home" className="scroll-mt-24 space-y-4">
-            <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+            <div className="rounded-3xl bg-white p-4 sm:p-5 shadow-sm ring-1 ring-slate-100">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -827,7 +827,7 @@ export default function SalesDealerPage({
                 </div>
               </div>
 
-              {sales.bio && <p className="mt-3 text-sm text-slate-600">{sales.bio}</p>}
+              {sales.bio && <p className="mt-3 text-sm text-slate-600 text-justify">{sales.bio}</p>}
 
               <div className="mt-4 grid gap-2">
                 {waHref && (

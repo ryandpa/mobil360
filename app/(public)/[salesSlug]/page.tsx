@@ -98,7 +98,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
       <div className="min-h-screen bg-[var(--m360-bg)] text-[var(--m360-deep-black)] flex flex-col">
         {/* HEADER + NAV */}
         <header className="border-b border-white/10 bg-[var(--m360-dark-purple)] text-white sticky top-0 z-30 backdrop-blur">
-          <div className="container flex items-center justify-between gap-4 py-3">
+          <div className="container mx-auto px-4 flex items-center justify-between gap-4 py-3">
             <div className="flex items-center gap-3">
               <a href="/" className="hover:opacity-90 transition">
                 <img src="/img/logo-white-mobilhub-new.png" alt="MobilHub" className="h-5 w-auto" />
@@ -166,7 +166,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
 
         {/* FOOTER */}
         <footer className="border-t border-[var(--m360-soft-silver)] bg-[var(--m360-bg)] py-4">
-          <div className="container flex flex-col items-center justify-between gap-2 text-[11px] text-[var(--m360-cool-grey)] sm:flex-row">
+          <div className="container mx-auto px-4 flex flex-col items-center justify-between gap-2 text-[11px] text-[var(--m360-cool-grey)] sm:flex-row">
             <span>© {new Date().getFullYear()} MobilHub. Semua hak cipta dilindungi.</span>
             <a
               href="https://mobilhub.id"

@@ -1,5 +1,5 @@
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Button from "../ui/button";
 import { useCsrfToken } from "../lib/use-csrf-token";
 import { useToast } from "../ui/toast";
@@ -32,6 +32,12 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
   const { csrfToken, refresh } = useCsrfToken();
   const toast = useToast();
 
+  useEffect(() => {
+    if (initialImages && initialImages.length > 0) {
+      setImages([...initialImages].sort((a, b) => a.order - b.order));
+    }
+  }, [initialImages]);
+
   const updateImages = (next: CarImageItem[]) => {
     setImages(next);
     onChange(next);
@@ -49,14 +55,16 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
     }
 
     const newItems: QueueItem[] = [];
-    for (const file of files) {
+    const now = performance.now();
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
       if (!file.type.startsWith("image/")) continue;
       if (file.size > 10 * 1024 * 1024) {
         toast.error(`File ${file.name} terlalu besar (>10MB)`);
         continue;
       }
       newItems.push({
-        id: Math.random().toString(36).slice(2),
+        id: `q-${now}-${i}-${Math.random().toString(36).slice(2)}`,
         file,
         previewUrl: URL.createObjectURL(file)
       });
@@ -195,7 +203,7 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
             {queue.map((item) => (
               <div key={item.id} className="relative overflow-hidden rounded-lg border border-slate-200 bg-white group">
                 <img src={item.previewUrl} alt="Preview" className="h-32 w-full object-cover" />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2">
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-2 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
                   <button
                     type="button"
                     onClick={() => setCropTarget(item)}
