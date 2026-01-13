@@ -95,7 +95,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
         preconnect={preconnectOrigins}
       />
 
-      <div className="min-h-screen bg-[var(--m360-bg)] text-[var(--m360-deep-black)] flex flex-col overflow-x-hidden">
+      <div className="min-h-screen bg-[var(--m360-bg)] text-[var(--m360-deep-black)] flex flex-col">
         {/* HEADER + NAV */}
         <header className="border-b border-white/10 bg-[var(--m360-dark-purple)] text-white sticky top-0 z-30 backdrop-blur">
           <div className="mx-auto w-full max-w-7xl px-4 flex items-center justify-between gap-4 py-3">

@@ -52,11 +52,11 @@ const PACKAGES = [
     priceNote: "Limit 10 mobil • 6 foto/mobil",
     recommended: false,
     features: [
-      "1 website sales aktif",
+      "1 website aktif",
       "Maksimal 10 listing mobil",
       "Maksimal 6 foto per mobil",
       "Dashboard leads (lihat lead masuk)",
-      "Bagikan profil sales ke calon pembeli",
+      "Bagikan link website ke calon pembeli",
       "Tanpa promo permobil",
       "Tanpa custom subdomain"
     ]
@@ -75,14 +75,14 @@ const PACKAGES = [
       "1 website sales aktif",
       "Maksimal 50 listing mobil",
       "Maksimal 10 foto per mobil",
-      "Bisa menambahkan promo permobil",
+      "Dapat menambah promo permobil",
       "Dapat subdomain (namasales.mobilhub)",
       "Dashboard Leads lengkap",
       "Update status lead",
       "Follow-up lead langsung dari dashboard",
       "Filter & sortir leads",
       "Export leads",
-      "Bagikan profil sales ke calon pembeli"
+      "Bagikan link website ke calon pembeli"
     ]
   },
   {
@@ -99,14 +99,14 @@ const PACKAGES = [
       "1 website sales aktif",
       "Maksimal 300 listing mobil",
       "Maksimal 20 foto per mobil",
-      "Bisa menambahkan promo permobil",
+      "Dapat menambah promo permobil",
       "Dapat subdomain (namasales.mobilhub)",
       "Dashboard Leads lengkap",
       "Update status lead",
       "Follow-up lead langsung dari dashboard",
       "Filter & sortir leads",
       "Export leads",
-      "Bagikan profil sales ke calon pembeli"
+      "Bagikan link website ke calon pembeli"
     ]
   }
 ];
@@ -267,7 +267,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
     },
     {
       number: "3",
-      title: "Bagikan tautan profil sales untuk kumpulkan lead",
+      title: "Bagikan link digital showroom kamu untuk kumpulkan lead",
       desc: "Semua calon pembeli masuk ke satu dashboard untuk dikelola"
     }
   ];
@@ -283,7 +283,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
             </p>
             <div className="mt-4 space-y-2 text-sm text-slate-700">
               <p><span className="font-semibold">Growth</span>: Cocok untuk sales yang mulai mengumpulkan dan mengelola lead.</p>
-              <p><span className="font-semibold">Business</span>: cocok untuk sales aktif &amp; kebutuhan promo/subdomain.</p>
+              <p><span className="font-semibold">Business</span>: cocok untuk sales aktif yang ingin menjaga setiap peluang.</p>
               <p><span className="font-semibold">Enterprise</span>: untuk showroom besar dengan kapasitas lebih tinggi.</p>
             </div>
             <div className="mt-5 flex justify-end">
@@ -569,10 +569,10 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                   Sales pilihan
                 </p>
                 <h2 className="mt-1 text-2xl font-bold text-[var(--m360-deep-black)]">
-                  Contoh profil MobilHub
+                  Contoh Digital Showroom
                 </h2>
                 <p className="mt-1 text-sm text-[var(--m360-cool-grey)]">
-                  Contoh profil MobilHub untuk menampilkan stok mobil dan menangkap peluang closing.
+                  Contoh Digital Showroom untuk menampilkan stok mobil dan menangkap peluang closing.
                 </p>
               </div>
               <button
@@ -709,9 +709,40 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
             </div>
             <div className="grid gap-6 md:grid-cols-3">
               {[
-                { title: "Stok jelas & siap dijual", desc: "Foto, spesifikasi, dan harga tampil rapi agar calon pembeli cepat paham dan tidak ragu.", icon: "☑" },
-                { title: "Follow-up terkontrol", desc: "Semua lead masuk ke satu dashboard sehingga tidak ada peluang yang terlewat.", icon: "⚡" },
-                { title: "Sales lebih meyakinkan", desc: "Profil rapi dan informasi jelas membantu calon pembeli lebih yakin untuk lanjut.", icon: "★" }
+                {
+                  title: "Stok jelas & siap dijual",
+                  desc: "Foto, spesifikasi, dan harga tampil rapi agar calon pembeli cepat paham dan tidak ragu.",
+                  icon: (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
+                      <circle cx="7" cy="17" r="2" />
+                      <circle cx="17" cy="17" r="2" />
+                    </svg>
+                  )
+                },
+                {
+                  title: "Follow-up terkontrol",
+                  desc: "Semua lead masuk ke satu dashboard sehingga tidak ada peluang yang terlewat.",
+                  icon: (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect width="7" height="9" x="3" y="3" rx="1" />
+                      <rect width="7" height="5" x="14" y="3" rx="1" />
+                      <rect width="7" height="9" x="14" y="12" rx="1" />
+                      <rect width="7" height="5" x="3" y="16" rx="1" />
+                    </svg>
+                  )
+                },
+                {
+                  title: "Sales lebih meyakinkan",
+                  desc: "Mempunyai digital showroom dan informasi jelas, membantu calon pembeli lebih yakin untuk lanjut.",
+                  icon: (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <polyline points="16 11 18 13 22 9" />
+                    </svg>
+                  )
+                }
               ].map((item, idx) => (
                 <motion.div
                   key={item.title}
@@ -822,7 +853,9 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                     <ul className="mt-4 flex-1 space-y-2 text-sm text-[var(--m360-cool-grey)]">
                       {pkg.features.map((f) => (
                         <li key={f} className="flex items-start gap-2">
-                          <span className="mt-[6px] h-1.5 w-1.5 rounded-full bg-[var(--m360-electric-violet)]" />
+                          <div className="flex h-5 items-center shrink-0">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--m360-electric-violet)]" />
+                          </div>
                           <span>{f}</span>
                         </li>
                       ))}
