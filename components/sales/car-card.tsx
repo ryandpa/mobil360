@@ -124,7 +124,7 @@ function CarCard({
       <Link
         href={detailHref}
         prefetch={false}
-        className="block space-y-2 px-0 py-0 sm:px-1 sm:py-1"
+        className="block space-y-2 p-3 sm:p-4"
         onMouseEnter={prefetch}
         onTouchStart={prefetch}
         onFocus={prefetch}
@@ -135,7 +135,6 @@ function CarCard({
             images={primaryImage}
             alt={`${car.brand} ${car.model} ${car.year}`}
             priority={priorityImage}
-            thumbWidth={720}
             sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 50vw"
           />
           {showPromo ? (

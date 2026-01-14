@@ -25,7 +25,7 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
 
   if (!sliderImages.length) {
     return (
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-lg bg-slate-100" aria-label={alt}>
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label={alt}>
         <div className="flex h-full w-full items-center justify-center text-xs text-slate-500">Foto menyusul</div>
       </div>
     );
@@ -96,26 +96,15 @@ export function CarImageSlider({ images, alt, priority = false, sizes, thumbWidt
       <div className="relative">
         <div
           ref={scrollerRef}
-          className="relative flex aspect-[4/3] w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-t-lg bg-slate-100 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative flex aspect-[4/3] w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-lg border border-slate-200 bg-white [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {sliderImages.map((img, i) => (
             <div key={`${img.url}-${i}`} className="relative h-full w-full flex-shrink-0 snap-center">
-              <Image
+              <img
                 src={slideSrcs[i]}
                 alt={alt}
-                fill
-                sizes={sizes ?? "(min-width: 1024px) 720px, 100vw"}
-                className="object-cover"
-                priority={priority && i === 0}
-                fetchPriority={priority && i === 0 ? "high" : "low"}
-                loading={priority && i === 0 ? "eager" : "lazy"}
-                placeholder="blur"
-                blurDataURL={TINY_BLUR}
-                unoptimized
-                onError={() => {
-                  if (!thumbWidth) return;
-                  setThumbFailed((prev) => (prev[img.url] ? prev : { ...prev, [img.url]: true }));
-                }}
+                className="h-full w-full object-cover object-center"
+                loading={i === 0 ? "eager" : "lazy"}
               />
             </div>
           ))}

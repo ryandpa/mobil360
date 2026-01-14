@@ -217,7 +217,7 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {queue.map((item) => (
               <div key={item.id} className="relative overflow-hidden rounded-lg border border-slate-200 bg-white group">
-                <img src={item.previewUrl} alt="Preview" className="h-32 w-full object-cover" />
+                <img src={item.previewUrl} alt="Preview" className="aspect-[4/3] w-full object-cover" />
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-2 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
                   <button
                     type="button"
@@ -254,7 +254,7 @@ export default function CarImagesUpload({ initialImages = [], maxImages, onChang
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {images.map((img, idx) => (
               <div key={`${img.id ?? img.url}-${idx}`} className="relative overflow-hidden rounded-lg border border-slate-200 bg-white">
-                <img src={img.url} alt={`Foto ${idx + 1}`} className="h-32 w-full object-cover" />
+                <img src={img.url} alt={`Foto ${idx + 1}`} className="aspect-[4/3] w-full object-cover" />
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/40 px-2 py-1 text-xs text-white">
                   <span>#{idx + 1}</span>
                   <div className="flex gap-1">

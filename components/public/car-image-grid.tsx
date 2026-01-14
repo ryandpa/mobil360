@@ -60,7 +60,7 @@ export default function CarImageGrid({
     <>
       {/* Mobile: slider */}
       <div className="w-full min-w-0 space-y-2 lg:hidden">
-        <div className="relative w-full overflow-hidden rounded-xl bg-slate-200/70 ring-1 ring-slate-100 aspect-video">
+        <div className="relative w-full overflow-hidden rounded-xl bg-white border border-slate-200 aspect-[4/3]">
           <button
             type="button"
             onClick={(e) => {
@@ -102,18 +102,11 @@ export default function CarImageGrid({
               swipeRef.current = null;
             }}
           >
-            <Image
-              src={toSupabaseThumbUrl(safeImages[clampedIndex].url, 1200) || safeImages[clampedIndex].url}
+            <img
+              src={safeImages[clampedIndex].url}
               alt={alt}
-              fill
-              sizes="(max-width: 1024px) 100vw, 720px"
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              priority={clampedIndex === 0}
-              fetchPriority={clampedIndex === 0 ? "high" : "low"}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
               loading={clampedIndex === 0 ? "eager" : "lazy"}
-              placeholder="blur"
-              blurDataURL={TINY_BLUR}
-              unoptimized
             />
           </button>
 
@@ -175,22 +168,16 @@ export default function CarImageGrid({
               type="button"
               onClick={() => setActiveIndex(idx)}
               className={cn(
-                "shrink-0 overflow-hidden rounded-lg ring-2 transition",
-                idx === clampedIndex ? "ring-[var(--m360-primary)]" : "ring-transparent hover:ring-slate-200"
+                "relative h-14 w-auto aspect-[4/3] shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white transition",
+                idx === clampedIndex ? "ring-2 ring-[var(--m360-primary)] ring-offset-1" : "hover:border-slate-300"
               )}
               aria-label={`Pilih foto ${idx + 1}`}
             >
-              <Image
-                src={toSupabaseThumbUrl(img.url, 160) || img.url}
+              <img
+                src={img.url}
                 alt=""
-                width={64}
-                height={64}
-                className="h-16 w-16 object-cover"
+                className="h-full w-full object-cover"
                 loading="lazy"
-                fetchPriority="low"
-                placeholder="blur"
-                blurDataURL={TINY_BLUR}
-                unoptimized
               />
             </button>
           ))}
@@ -202,20 +189,14 @@ export default function CarImageGrid({
         <button
           type="button"
           onClick={() => openAt(0)}
-          className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-slate-200/70 ring-1 ring-slate-100 aspect-video lg:flex-1"
+          className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-white border border-slate-200 aspect-[4/3] lg:flex-1"
           aria-label="Buka foto utama"
         >
-          <Image
-            src={toSupabaseThumbUrl(visible[0].url, 1600) || visible[0].url}
+          <img
+            src={visible[0].url}
             alt={alt}
-            fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            priority
-            fetchPriority="high"
-            placeholder="blur"
-            blurDataURL={TINY_BLUR}
-            unoptimized
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            loading="eager"
           />
         </button>
 
@@ -231,20 +212,14 @@ export default function CarImageGrid({
                   key={`${thumb.url}-${visibleIndex}`}
                   type="button"
                   onClick={() => openAt(visibleIndex)}
-                  className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-slate-200/70 ring-1 ring-slate-100 aspect-video"
+                  className="relative w-full overflow-hidden rounded-xl lg:rounded-lg bg-white border border-slate-200 aspect-[4/3]"
                   aria-label={`Buka foto ${visibleIndex + 1}`}
                 >
-                  <Image
-                    src={toSupabaseThumbUrl(thumb.url, 800) || thumb.url}
+                  <img
+                    src={thumb.url}
                     alt={alt}
-                    fill
-                    sizes="(min-width: 1024px) 25vw, 50vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     loading="lazy"
-                    fetchPriority="low"
-                    placeholder="blur"
-                    blurDataURL={TINY_BLUR}
-                    unoptimized
                   />
 
                   {showMoreOverlay ? (

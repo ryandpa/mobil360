@@ -281,23 +281,16 @@ export default function CarImageModal({
                 type="button"
                 onClick={() => onSelect(idx)}
                 className={cn(
-                  "shrink-0 overflow-hidden rounded-xl ring-2 transition",
-                  idx === safeIndex ? "ring-[var(--m360-primary)]" : "ring-transparent hover:ring-slate-200"
+                  "relative h-14 w-auto aspect-[4/3] shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white transition",
+                  idx === safeIndex ? "ring-2 ring-[var(--m360-primary)] ring-offset-1" : "hover:border-slate-300"
                 )}
                 aria-label={`Pilih foto ${idx + 1}`}
               >
-                <Image
-                  loader={passthroughLoader}
-                  unoptimized
-                  src={toSupabaseThumbUrl(img.url, 240) || img.url}
+                <img
+                  src={img.url}
                   alt=""
-                  width={96}
-                  height={64}
-                  className="h-16 w-24 object-cover"
+                  className="h-full w-full object-cover"
                   loading="lazy"
-                  fetchPriority="low"
-                  placeholder="blur"
-                  blurDataURL={TINY_BLUR}
                 />
               </button>
             ))}
