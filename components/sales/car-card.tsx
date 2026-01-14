@@ -124,7 +124,7 @@ function CarCard({
       <Link
         href={detailHref}
         prefetch={false}
-        className="block space-y-2 p-3 sm:p-4"
+        className="block space-y-1 p-2"
         onMouseEnter={prefetch}
         onTouchStart={prefetch}
         onFocus={prefetch}
@@ -137,11 +137,8 @@ function CarCard({
             priority={priorityImage}
             sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 50vw"
           />
-          {showPromo ? (
-            <PromoBadge label={promoBadgeLabel} shimmer={shimmerPromoBadge} className="absolute left-3 top-3 z-10" />
-          ) : null}
         </div>
-        <CarTitle car={car} salesPlan={effectivePlanId} />
+        <CarTitle car={car} salesPlan={effectivePlanId} shimmer={shimmerPromoBadge} />
       </Link>
       <CarInfo car={car} showBrandLinks={showBrandLinks} salesPlan={effectivePlanId} />
       {actions && <div className="mt-auto px-3 pb-3 sm:px-4 sm:pb-4">{actions}</div>}
@@ -210,14 +207,19 @@ function CarInfo({ car, showBrandLinks, salesPlan }: { car: CarWithImages; showB
   );
 }
 
-function CarTitle({ car, salesPlan }: { car: CarWithImages; salesPlan?: string | null }) {
+function CarTitle({ car, salesPlan, shimmer }: { car: CarWithImages; salesPlan?: string | null; shimmer?: boolean }) {
   const planId = normalizePlanId(salesPlan);
   const promoActive = planId !== "growth" && isPromoActive(car);
-  const promoPrice = typeof car.promoPrice === "number" ? car.promoPrice : null;
   const showPromo = promoActive;
+  const promoBadgeLabel = car.promoLabel?.trim() || "PROMO";
 
   return (
-    <div className="space-y-0.5 px-3 pt-2 pb-1.5">
+    <div className="space-y-0.5 px-1 pt-1 pb-1.5 sm:px-2">
+      {showPromo ? (
+        <div className="mb-0.5">
+          <PromoBadge label={promoBadgeLabel} shimmer={shimmer} className="scale-75 origin-bottom-left sm:scale-90" />
+        </div>
+      ) : null}
       <p className="line-clamp-2 text-[13px] font-semibold text-slate-900 sm:text-lg">
         {car.year} {car.brand} {car.name} {car.model}
       </p>
