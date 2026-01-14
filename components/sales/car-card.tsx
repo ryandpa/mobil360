@@ -124,7 +124,7 @@ function CarCard({
       <Link
         href={detailHref}
         prefetch={false}
-        className="block space-y-1 p-2"
+        className="block space-y-0.5 p-2 sm:space-y-1"
         onMouseEnter={prefetch}
         onTouchStart={prefetch}
         onFocus={prefetch}
@@ -214,7 +214,7 @@ function CarTitle({ car, salesPlan, shimmer }: { car: CarWithImages; salesPlan?:
   const promoBadgeLabel = car.promoLabel?.trim() || "PROMO";
 
   return (
-    <div className="space-y-0.5 px-1 pt-1 pb-1.5 sm:px-2">
+    <div className="space-y-0.5 px-1 pt-0 pb-1.5 sm:px-2 sm:pt-1">
       {showPromo ? (
         <div className="mb-0.5">
           <PromoBadge label={promoBadgeLabel} shimmer={shimmer} className="scale-75 origin-bottom-left sm:scale-90" />
