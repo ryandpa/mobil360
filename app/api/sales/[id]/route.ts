@@ -22,6 +22,7 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
   const session = await getServerSession(authOptions);
   const { id: idParam } = await context.params;
   const id = Number(idParam);
+
   if (!Number.isInteger(id) || id <= 0) {
     return api.json({ error: "Not found" }, { status: 404 });
   }
@@ -47,6 +48,7 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
         bio: true,
         plan: true,
         planExpiresAt: true,
+        telegramChatId: true,
         paymentStatus: true,
         createdAt: true,
         updatedAt: true

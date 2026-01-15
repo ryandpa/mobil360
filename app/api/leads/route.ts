@@ -115,23 +115,28 @@ export async function POST(req: Request) {
         source: stripTags(parsed.data.source)
       },
       include: {
-        sales: { select: { name: true } }
+        sales: { select: { name: true, telegramChatId: true } }
       }
     });
 
     // Send notification to Admin via Telegram
     const salesInfo = lead.sales ? lead.sales.name : "Admin / General";
-
-    await sendTelegramNotification(
-      `<b>Leads Baru Masuk!</b>\n\n` +
+    const msg = `<b>Leads Baru Masuk!</b>\n\n` +
       `👤 <b>Nama:</b> ${lead.name}\n` +
       `📱 <b>WA:</b> ${lead.phone}\n` +
       `🚗 <b>Minat:</b> ${lead.carInterest || "-"}\n` +
       `🏙️ <b>Kota:</b> ${lead.city || "-"}\n` +
       `👨‍💼 <b>Sales:</b> ${salesInfo}\n` +
       `📝 <b>Pesan:</b> ${lead.message || "-"}\n\n` +
-      `Cek dashboard leads segera.`
-    );
+      `Cek dashboard leads segera.`;
+
+    // 1. Kirim ke Admin (default env)
+    await sendTelegramNotification(msg);
+
+    // 2. Kirim ke Sales (jika punya ID)
+    if (lead.sales && lead.sales.telegramChatId) {
+      await sendTelegramNotification(msg, lead.sales.telegramChatId);
+    }
 
     return api.json(
       {

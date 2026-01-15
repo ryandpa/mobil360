@@ -1,9 +1,9 @@
-export async function sendTelegramNotification(message: string) {
+export async function sendTelegramNotification(message: string, chatId?: string | null) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
+    const targetChatId = chatId || process.env.TELEGRAM_CHAT_ID;
 
-    if (!token || !chatId) {
-        console.warn("Telegram notification skipped: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID");
+    if (!token || !targetChatId) {
+        console.warn("Telegram notification skipped: Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID (targetChatId is empty)");
         return;
     }
 
@@ -13,7 +13,7 @@ export async function sendTelegramNotification(message: string) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                chat_id: chatId,
+                chat_id: targetChatId,
                 text: message,
                 parse_mode: "HTML"
             })

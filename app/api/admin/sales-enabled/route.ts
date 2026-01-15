@@ -35,6 +35,7 @@ export async function GET(req: Request) {
         slug: true,
         paymentStatus: true,
         isEnabled: true,
+        telegramChatId: true,
         createdAt: true
       }
     });

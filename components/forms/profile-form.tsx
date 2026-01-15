@@ -21,7 +21,7 @@ type Sales = {
   city: string;
   dealership: string | null;
   photoUrl: string | null;
-  bio: string | null;
+  telegramChatId: string | null;
 };
 
 const CITIES = [
@@ -45,7 +45,8 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
     city: sales.city,
     dealership: sales.dealership || "",
     photoUrl: sales.photoUrl || "",
-    bio: sales.bio || ""
+    bio: sales.bio || "",
+    telegramChatId: sales.telegramChatId || ""
   });
   const [showCityDropdown, setShowCityDropdown] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +59,8 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
       ...form,
       dealership: form.dealership || null,
       photoUrl: form.photoUrl || null,
-      bio: form.bio || null
+      bio: form.bio || null,
+      telegramChatId: form.telegramChatId || null
     });
     if (!parsed.success) {
       setError("Periksa data profil.");
@@ -150,15 +152,34 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700">Email (diatur oleh admin)</label>
-          <Input value={form.email} type="email" disabled readOnly />
+          <label className="text-sm font-medium text-slate-700">Telegram Chat ID (Notifikasi)</label>
+          <div className="flex gap-2">
+            <Input
+              value={form.telegramChatId || ""}
+              onChange={(e) => setForm({ ...form, telegramChatId: e.target.value })}
+              placeholder="Contoh: 12938120"
+            />
+            <Button type="button" variant="secondary" onClick={() => window.open('https://web.telegram.org/k/#@userinfobot', '_blank')}>
+              Cek ID
+            </Button>
+          </div>
           <p className="text-xs text-slate-500">
-            Hubungi admin jika perlu mengubah email. Sales hanya bisa mengganti password lewat admin.
+            Klik tombol <b>Cek ID</b> untuk membuka Telegram Web & mendapatkan ID.
           </p>
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-700">Dealer (opsional)</label>
           <Input value={form.dealership} onChange={(e) => setForm({ ...form, dealership: e.target.value })} />
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Email (diatur oleh admin)</label>
+          <Input value={form.email} type="email" disabled readOnly />
+          <p className="text-xs text-slate-500">
+            Hubungi admin jika perlu mengubah email. Sales hanya bisa mengganti password lewat admin.
+          </p>
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-2">

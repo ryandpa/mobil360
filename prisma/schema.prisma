@@ -16,6 +16,7 @@ model Sales {
   city         String
   dealership   String?
   photoUrl     String?
+  telegramChatId String?
   slug         String        @unique
   bio          String?
   createdAt    DateTime      @default(now())
