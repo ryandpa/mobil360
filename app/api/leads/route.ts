@@ -133,8 +133,8 @@ export async function POST(req: Request) {
     // 1. Kirim ke Admin (default env)
     await sendTelegramNotification(msg);
 
-    // 2. Kirim ke Sales (jika punya ID)
-    if (lead.sales && lead.sales.telegramChatId) {
+    // 2. Kirim ke Sales (jika punya ID & beda dengan Admin default)
+    if (lead.sales && lead.sales.telegramChatId && lead.sales.telegramChatId !== process.env.TELEGRAM_CHAT_ID) {
       await sendTelegramNotification(msg, lead.sales.telegramChatId);
     }
 
