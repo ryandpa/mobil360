@@ -47,10 +47,11 @@ export default async function HomePage() {
   return (
     <>
       <SEOHead
-        title="Platform Profil Sales Mobil & Katalog"
-        description="Temukan sales mobil terpercaya dan katalog mobil terkini. Profil lengkap dengan promo, testimoni, dan kontak WhatsApp."
+        title="Jual Beli Mobil Harga Cash Terbaik & Dealer Resmi"
+        description="Pusat jual beli mobil baru & bekas terpercaya. Temukan harga cash terbaik, promo dealer resmi terdekat, dan review lengkap. Transaksi aman & transparan."
         canonicalPath="/"
         ogImage="/images/og-default.jpg"
+        keywords={`Jual Mobil, Harga Mobil ${new Date().getFullYear()}, Mobil SUV Terbaik, Dealer Mobil Terdekat, Harga Cash Mobil, Promo Mobil Baru`}
       />
       <Suspense fallback={<div className="min-h-screen bg-[var(--m360-bg)]" />}>
         <HomeContent salesList={salesList} serverNowIso={serverNowIso} />

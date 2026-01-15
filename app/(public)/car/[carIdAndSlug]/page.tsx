@@ -120,8 +120,37 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
   const carSlug = toSlug(`${car.brand} ${car.model} ${car.year} ${car.sales?.city ?? ""}`);
   const canonicalPath = `/car/${car.id}-${carSlug}`;
   const canonicalUrl = absoluteUrl(canonicalPath);
-  const title = `${car.brand} ${car.model} ${car.year} di ${car.sales?.city ?? "Indonesia"} – Info & Harga`;
-  const description = `Lihat detail ${car.brand} ${car.model} ${car.year} di ${car.sales?.city ?? "Indonesia"}. Hubungi ${car.sales?.name ?? "sales"} untuk info harga, stok, dan test drive.`;
+
+  const baseKeywords = [
+    // Spesifikasi & Riset
+    `Spesifikasi ${car.brand} ${car.model}`,
+    `Review ${car.brand} ${car.model}`,
+    `Konsumsi BBM ${car.brand} ${car.model}`,
+    `Kelebihan dan Kekurangan ${car.brand} ${car.model}`,
+
+    // Harga & Penawaran
+    `Harga OTR ${car.sales?.city ?? "Indonesia"}`,
+    `Harga Cash ${car.brand} ${car.model}`,
+    `Promo ${car.brand} ${car.model} Terbaru`,
+    `Harga Murah`,
+    `Diskon ${car.brand} ${car.model}`,
+
+    // Lokasi & Akses
+    `Dealer ${car.brand} Terdekat`,
+    `Test Drive ${car.brand} ${car.model}`,
+    `Ready Stock ${car.brand} ${car.model}`
+  ].join(", ");
+
+  let title = `Jual ${car.year} ${car.brand} ${car.name} ${car.model} Harga Cash & Promo - ${car.sales?.city ?? "Indonesia"}`;
+  let description = `Cek spesifikasi ${car.brand} ${car.model} ${car.year}, review, dan konsumsi BBM. Dapatkan harga OTR ${car.sales?.city ?? "Indonesia"} termurah, ready stock, dan cash kompetitif hanya di MobilHub. Hubungi ${car.sales?.name ?? "Sales"} sekarang.`;
+  let keywords = `Jual ${car.brand} ${car.model}, Harga ${car.brand} ${car.model}, ${baseKeywords}`;
+
+  if (isSubdomainHost) {
+    title = `Promo Spesial ${car.year} ${car.brand} ${car.name} ${car.model} - Hubungi ${car.sales?.name ?? "Sales"}`;
+    description = `Dapatkan promo diskon dan bonus menarik ${car.brand} ${car.model} ${car.year} dari ${car.sales?.name ?? "Sales"} di ${car.sales?.city ?? "Indonesia"}. Ready stock siap test drive, transaksi aman, pelayanan terbaik. Chat WA sekarang!`;
+    keywords = `Promo ${car.brand} ${car.model}, Sales ${car.brand} Terpercaya, ${baseKeywords}`;
+  }
+
   const rawImages = [
     ...(car.imageUrl ? [{ url: car.imageUrl }] : []),
     ...(car.images?.map((img: { url: string }) => ({ url: img.url })) ?? [])
@@ -199,6 +228,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
         dnsPrefetch={preconnectOrigins}
         preconnect={preconnectOrigins}
         preloadImages={sliderImages[0]?.url ? [sliderImages[0].url] : undefined}
+        keywords={keywords}
       />
       <div className="min-h-screen bg-[var(--m360-bg-soft)] text-[var(--m360-deep-black)] flex flex-col">
         <header className="border-b border-white/10 bg-[var(--m360-dark-purple)] text-white sticky top-0 z-30 backdrop-blur">

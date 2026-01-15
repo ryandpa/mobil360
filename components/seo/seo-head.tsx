@@ -14,6 +14,7 @@ export interface SEOHeadProps {
   dnsPrefetch?: string[];
   preconnect?: string[];
   preloadImages?: string[];
+  keywords?: string;
 }
 
 export default function SEOHead({
@@ -26,15 +27,16 @@ export default function SEOHead({
   noIndex,
   dnsPrefetch,
   preconnect,
-  preloadImages
+  preloadImages,
+  keywords
 }: SEOHeadProps) {
   const finalTitle = title ? `${title} | ${siteConfig.name}` : siteConfig.defaultTitle;
   const finalDescription = description || siteConfig.defaultDescription;
   const finalCanonical = canonicalUrl
     ? canonicalUrl
     : canonicalPath
-    ? absoluteUrl(canonicalPath)
-    : siteConfig.baseUrl;
+      ? absoluteUrl(canonicalPath)
+      : siteConfig.baseUrl;
 
   let finalOgImage = ogImage || siteConfig.defaultOgImage;
   if (finalOgImage && !finalOgImage.startsWith("http")) {
@@ -54,6 +56,7 @@ export default function SEOHead({
     <Head>
       <title>{finalTitle}</title>
       <meta name="description" content={finalDescription} />
+      {keywords && <meta name="keywords" content={keywords} />}
       <link rel="canonical" href={finalCanonical} />
 
       {dnsPrefetchList.map((href) => (

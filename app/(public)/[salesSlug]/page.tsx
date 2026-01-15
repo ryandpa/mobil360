@@ -51,8 +51,37 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
   }
 
   const cityLabel = sales.city ? ` ${sales.city}` : "";
-  const title = `Sales Mobil${cityLabel} - ${sales.name}`;
-  const description = `Hubungi ${sales.name}, sales mobil${cityLabel}. Lihat katalog mobil, promo, dan testimoni.`;
+  const title = `Promo & Harga Sales Mobil${cityLabel} - Hubungi ${sales.name} | MobilHub`;
+
+  // SEO 4 Pillars Strategy (Aggregated from Inventory)
+  const uniqueModels = Array.from(new Set(cars.map(c => `${c.brand} ${c.model}`))).slice(0, 3);
+  const modelsString = uniqueModels.join(", ");
+  const brandString = sales.dealership || uniqueModels[0]?.split(" ")[0] || "Mobil";
+
+  const description = `Dapatkan penawaran terbaik ${brandString} di${cityLabel} dari ${sales.name}. Promo diskon spesial ${modelsString}, ready stock, test drive, dan harga cash kompetitif (transparan & aman). Hubungi sekarang!`;
+
+  const baseKeywords = [
+    // 1. Specs & Research
+    `Spesifikasi ${modelsString}`,
+    `Review ${brandString}`,
+
+    // 2. Price & Offers
+    `Harga OTR ${sales.city ?? "Indonesia"}`,
+    `Harga Cash ${brandString}`,
+    `Promo ${brandString} Terbaru`,
+    `Diskon ${brandString}`,
+
+    // 3. Comp / Best
+    `Mobil SUV Terbaik ${new Date().getFullYear()}`,
+
+    // 4. Location
+    `Dealer ${brandString} Terdekat`,
+    `Test Drive ${brandString} ${sales.city ?? ""}`,
+    `Ready Stock ${brandString}`
+  ].join(", ");
+
+  const keywords = `Sales ${brandString} ${sales.city ?? ""}, ${baseKeywords}, ${sales.name}`;
+
   const canonicalUrl = `https://${sales.slug}.${ROOT_DOMAIN}/`;
   const ogImage = sales.photoUrl || "/images/og-default.jpg";
   const jsonLd = buildSalesJsonLd({
@@ -93,6 +122,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
         noIndex={false}
         dnsPrefetch={preconnectOrigins}
         preconnect={preconnectOrigins}
+        keywords={keywords}
       />
 
       <div className="min-h-screen bg-[var(--m360-bg)] text-[var(--m360-deep-black)] flex flex-col">
