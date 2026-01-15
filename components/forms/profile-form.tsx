@@ -89,8 +89,16 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
       toast.error(err.message || "Terjadi kesalahan");
-    } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCheckTelegram = () => {
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    if (isMobile) {
+      window.open('https://t.me/userinfobot', '_blank');
+    } else {
+      window.open('https://web.telegram.org/k/#@userinfobot', '_blank');
     }
   };
 
@@ -157,76 +165,64 @@ export default function ProfileForm({ sales }: { sales: Sales }) {
           <div className="flex gap-2">
             <Input
               value={form.telegramChatId || ""}
-              const handleCheckTelegram= () => {
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-            if (isMobile) {
-              // Mobile: Buka langsung via Link Universal (App / Store)
-              window.open('https://t.me/userinfobot', '_blank');
-    } else {
-              // Desktop: Paksa buka versi Web (ala WhatsApp Web)
-              window.open('https://web.telegram.org/k/#@userinfobot', '_blank');
-    }
-  };
-
-            return (
-            <form className="space-y-4" onSubmit={handleSubmit}>
-              {/* ... (Previous fields preserved in structure, focusing on the Telegram section below) ... */}
-
-              {/* We are replacing the component, but wait, replace_file_content replaces a block. 
-          I need to be careful not to wipe out the whole form if I only target the button. 
-          Let's target specifically the Telegram Input Section or the Button onClick.
-      */}
-
-              {/* RETRYING WITH SAFER TARGETING */}
-
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-700">Dealer (opsional)</label>
-            <Input value={form.dealership} onChange={(e) => setForm({ ...form, dealership: e.target.value })} />
-          </div>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-700">Email (diatur oleh admin)</label>
-            <Input value={form.email} type="email" disabled readOnly />
-            <p className="text-xs text-slate-500">
-              Hubungi admin jika perlu mengubah email. Sales hanya bisa mengganti password lewat admin.
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <ImageUpload
-            label="Foto Profil"
-            name="sales-photo"
-            value={form.photoUrl}
-            folderType="sales"
-            onChange={(url) => setForm({ ...form, photoUrl: url })}
-            helpText="Unggah foto profil sales (otomatis di-kompres)."
-          />
-          <div className="space-y-2 md:col-span-1 col-span-1">
-            <label className="text-sm font-medium text-slate-700">Bio</label>
-            <Textarea
-              rows={3}
-              value={form.bio}
-              onChange={(e) => setForm({ ...form, bio: e.target.value })}
-              placeholder="Ceritakan pengalaman dan layanan Anda."
+              onChange={(e) => setForm({ ...form, telegramChatId: e.target.value })}
+              placeholder="Contoh: 12938120"
             />
-            <p className="text-xs text-right mt-1">
-              {form.bio.length > 200 ? (
-                <span className="text-red-600 font-medium">
-                  Kelebihan {form.bio.length - 200} karakter (maksimal 200)
-                </span>
-              ) : (
-                <span className="text-slate-500">{form.bio.length}/200 karakter</span>
-              )}
-            </p>
+            <Button type="button" variant="secondary" onClick={handleCheckTelegram}>
+              Cek ID
+            </Button>
           </div>
+          <p className="text-xs text-slate-500">
+            Tombol ini otomatis membuka <b>Aplikasi Telegram</b> (di HP) atau <b>Telegram Web</b> (di Laptop).
+          </p>
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <Button type="submit" disabled={loading || form.bio.length > 200}>
-          {loading ? "Menyimpan..." : "Simpan Profil"}
-        </Button>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Dealer (opsional)</label>
+          <Input value={form.dealership} onChange={(e) => setForm({ ...form, dealership: e.target.value })} />
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-slate-700">Email (diatur oleh admin)</label>
+          <Input value={form.email} type="email" disabled readOnly />
+          <p className="text-xs text-slate-500">
+            Hubungi admin jika perlu mengubah email. Sales hanya bisa mengganti password lewat admin.
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <ImageUpload
+          label="Foto Profil"
+          name="sales-photo"
+          value={form.photoUrl}
+          folderType="sales"
+          onChange={(url) => setForm({ ...form, photoUrl: url })}
+          helpText="Unggah foto profil sales (otomatis di-kompres)."
+        />
+        <div className="space-y-2 md:col-span-1 col-span-1">
+          <label className="text-sm font-medium text-slate-700">Bio</label>
+          <Textarea
+            rows={3}
+            value={form.bio}
+            onChange={(e) => setForm({ ...form, bio: e.target.value })}
+            placeholder="Ceritakan pengalaman dan layanan Anda."
+          />
+          <p className="text-xs text-right mt-1">
+            {form.bio.length > 200 ? (
+              <span className="text-red-600 font-medium">
+                Kelebihan {form.bio.length - 200} karakter (maksimal 200)
+              </span>
+            ) : (
+              <span className="text-slate-500">{form.bio.length}/200 karakter</span>
+            )}
+          </p>
+        </div>
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <Button type="submit" disabled={loading || form.bio.length > 200}>
+        {loading ? "Menyimpan..." : "Simpan Profil"}
+      </Button>
     </form>
   );
 }
