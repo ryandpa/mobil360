@@ -356,7 +356,7 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
                       <img
                         src={car.sales?.photoUrl || "https://placehold.co/64x64?text=Sales"}
                         alt={car.sales?.name || "Sales"}
-                        className="h-12 w-12 rounded-full object-cover"
+                        className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-slate-200"
                       />
                       <div>
                         <p className="text-sm font-semibold text-slate-900">{car.sales?.name}</p>
@@ -496,7 +496,9 @@ export default async function CarDetailPage({ params }: { params: Promise<{ carI
           </WhatsAppTrackedLink>
         ) : null}
 
-        <SalesFooter />
+        <div className="pb-[72px] lg:pb-0">
+          <SalesFooter />
+        </div>
       </div>
     </>
   );

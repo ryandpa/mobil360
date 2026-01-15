@@ -31,6 +31,15 @@ async function safeJson(res: Response) {
   }
 }
 
+const CITIES = [
+  "Jakarta Selatan", "Jakarta Pusat", "Jakarta Barat", "Jakarta Utara", "Jakarta Timur",
+  "Tangerang Selatan", "Tangerang", "Bekasi", "Depok", "Bogor",
+  "Bandung", "Surabaya", "Semarang", "Yogyakarta", "Malang", "Bali / Denpasar",
+  "Medan", "Palembang", "Makassar", "Pekanbaru", "Lampung",
+  "Samarinda", "Balikpapan", "Banjarmasin", "Pontianak", "Manado",
+  "Kota Lainnya"
+];
+
 export default function LandingSignupForm() {
   const searchParams = useSearchParams();
   const { csrfToken, loading: csrfLoading, refresh } = useCsrfToken();
@@ -56,6 +65,7 @@ export default function LandingSignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [submittedPlan, setSubmittedPlan] = useState<PlanKey>(getPlanFromUrl());
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
 
   const csrfReady = useMemo(() => !!csrfToken && !csrfLoading, [csrfToken, csrfLoading]);
 
@@ -71,7 +81,7 @@ export default function LandingSignupForm() {
         setForm({ ...form, [key]: e.target.value });
 
   const updatePhoneCombined = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
+    const value = e.target.value.replace(/\D/g, "");
     setForm((prev) => ({ ...prev, phone: value, whatsapp: value }));
   };
 
@@ -211,28 +221,73 @@ export default function LandingSignupForm() {
         <input type="text" name="hp" value="" onChange={() => { }} className="hidden" aria-hidden="true" />
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700">Nama</label>
+          <label className="text-sm font-medium text-slate-700">
+            Nama <span className="text-red-500">*</span>
+          </label>
           <Input required value={form.name} onChange={update("name")} />
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700">Email</label>
+          <label className="text-sm font-medium text-slate-700">
+            Email <span className="text-red-500">*</span>
+          </label>
           <Input required type="email" value={form.email} onChange={update("email")} />
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700">Nomor WhatsApp / Telepon</label>
-          <Input required value={form.whatsapp} onChange={updatePhoneCombined} placeholder="Contoh: 0812xxxxxxx" />
+          <label className="text-sm font-medium text-slate-700">
+            Nomor WhatsApp / Telepon <span className="text-red-500">*</span>
+          </label>
+          <Input required value={form.whatsapp} onChange={updatePhoneCombined} inputMode="numeric" placeholder="Contoh: 0812xxxxxxx" />
           <p className="text-[11px] text-slate-500">Satu nomor ini akan digunakan untuk telepon &amp; WhatsApp.</p>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700">Kota</label>
-          <Input required value={form.city} onChange={update("city")} />
+        <div className="space-y-2 relative">
+          <label className="text-sm font-medium text-slate-700">
+            Kota <span className="text-red-500">*</span>
+          </label>
+          <div className="relative">
+            <Input
+              required
+              value={form.city} // We use the input value direct for search/display
+              onChange={(e) => {
+                setForm({ ...form, city: e.target.value });
+                setShowCityDropdown(true);
+              }}
+              onFocus={() => setShowCityDropdown(true)}
+              onBlur={() => setTimeout(() => setShowCityDropdown(false), 200)} // Delay to allow click
+              placeholder="Ketik atau pilih kota..."
+              autoComplete="off"
+            />
+            {showCityDropdown && (
+              <div className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                {CITIES.filter(c =>
+                  c.toLowerCase().includes(form.city.toLowerCase())
+                ).map((city) => (
+                  <button
+                    key={city}
+                    type="button"
+                    className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 text-slate-700"
+                    onClick={() => {
+                      setForm({ ...form, city: city });
+                      setShowCityDropdown(false);
+                    }}
+                  >
+                    {city}
+                  </button>
+                ))}
+                {CITIES.filter(c => c.toLowerCase().includes(form.city.toLowerCase())).length === 0 && (
+                  <div className="px-4 py-2 text-sm text-slate-500">Kota tidak ditemukan</div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700">Paket</label>
+          <label className="text-sm font-medium text-slate-700">
+            Paket <span className="text-red-500">*</span>
+          </label>
           <select className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" value={form.plan} onChange={update("plan")}>
             {planOptions.map((opt) => (
               <option key={opt.id} value={opt.id}>

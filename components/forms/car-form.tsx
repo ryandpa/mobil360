@@ -381,7 +381,7 @@ export default function CarForm({ car, submitUrl, method = "POST", plan }: Props
     <form className="space-y-4" onSubmit={handleSubmit}>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700">Nama</label>
+          <label className="text-sm font-medium text-slate-700">Nama Mobil</label>
           <Input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}

@@ -195,7 +195,7 @@ export default async function SalesProfilePage({ params }: { params: Promise<{ s
         </main>
 
         {/* FOOTER */}
-        <footer className="border-t border-[var(--m360-soft-silver)] bg-[var(--m360-bg)] py-4">
+        <footer className="border-t border-[var(--m360-soft-silver)] bg-[var(--m360-bg)] py-4 pb-[72px] lg:pb-4">
           <div className="mx-auto w-full max-w-7xl px-4 flex flex-col items-center justify-between gap-2 text-[11px] text-[var(--m360-cool-grey)] sm:flex-row">
             <span>© {new Date().getFullYear()} MobilHub. Semua hak cipta dilindungi.</span>
             <a

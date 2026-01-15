@@ -123,22 +123,26 @@ export default function LeadForm({
         type="text"
         name="hp"
         value=""
-        onChange={() => {}}
+        onChange={() => { }}
         className="hidden"
         aria-hidden="true"
       />
       <input type="hidden" name="csrfToken" value={csrfToken} />
 
       <Input
-        placeholder="Nama lengkap"
+        placeholder="Nama lengkap *"
         value={form.name}
         onChange={(e) => setForm({ ...form, name: e.target.value })}
         required
       />
       <Input
-        placeholder="Nomor telepon"
+        placeholder="Nomor telepon *"
         value={form.phone}
-        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+        onChange={(e) => {
+          const val = e.target.value.replace(/\D/g, "");
+          setForm({ ...form, phone: val });
+        }}
+        inputMode="numeric"
         required
       />
       <Input
@@ -153,9 +157,10 @@ export default function LeadForm({
         onChange={(e) => setForm({ ...form, city: e.target.value })}
       />
       <Input
-        placeholder="Minat mobil"
+        placeholder="Minat mobil *"
         value={form.carInterest}
         onChange={(e) => setForm({ ...form, carInterest: e.target.value })}
+        required
       />
       <Textarea
         placeholder="Pesan singkat"

@@ -36,8 +36,7 @@ export type SalesWithRelations = {
 const NAV_ITEMS = [
   { id: "keunggulan", label: "Keunggulan" },
   { id: "harga", label: "Harga" },
-  { id: "sales", label: "Sales Pilihan" },
-  { id: "daftar", label: "Daftar Sales" }
+  { id: "sales", label: "Sales Pilihan" }
 ];
 
 const PACKAGES = [
@@ -175,7 +174,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
         `${url.pathname}?${url.searchParams.toString()}#daftar`
       );
 
-      const section = document.getElementById("daftar");
+      const section = document.getElementById("form-register");
       if (section) {
         section.scrollIntoView({ behavior: "smooth" });
       }
@@ -451,7 +450,9 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
-                  handleSelectPlan(selectedPlan);
+                  setTimeout(() => {
+                    handleSelectPlan(selectedPlan);
+                  }, 350);
                 }}
                 className="mt-2 inline-flex items-center justify-center rounded-full
                             bg-[var(--m360-electric-violet)] px-4 py-2 text-xs font-semibold text-white
@@ -539,7 +540,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
                                 hover:bg-white/95
                                 transition-all duration-300"
                     >
-                      <div className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--m360-royal-purple)] text-xs font-semibold text-white">
+                      <div className="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--m360-royal-purple)] text-xs font-semibold text-white">
                         {step.number}
                       </div>
                       <div className="text-sm">
@@ -885,7 +886,7 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
         {/* Signup */}
         <motion.section
           id="daftar"
-          className="section order-5 text-white relative overflow-hidden bg-gradient-to-br from-[var(--m360-dark-purple)] via-[var(--m360-royal-purple)] to-[var(--m360-electric-violet)]"
+          className="section scroll-mt-32 order-5 text-white relative overflow-hidden bg-gradient-to-br from-[var(--m360-dark-purple)] via-[var(--m360-royal-purple)] to-[var(--m360-electric-violet)]"
           initial={{ opacity: 0.85, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
@@ -925,11 +926,12 @@ export default function HomeContent({ salesList, serverNowIso }: { salesList: Sa
             </motion.div>
 
             <motion.div
+              id="form-register"
               initial={{ opacity: 1, x: 20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.45 }}
-              className="rounded-2xl bg-[var(--m360-bg)] p-6 text-[var(--m360-grey-900)] shadow-lg ring-1 ring-[var(--m360-grey-300)]"
+              className="scroll-mt-28 rounded-2xl bg-[var(--m360-bg)] p-6 text-[var(--m360-grey-900)] shadow-lg ring-1 ring-[var(--m360-grey-300)]"
             >
               <LandingSignupForm />
             </motion.div>

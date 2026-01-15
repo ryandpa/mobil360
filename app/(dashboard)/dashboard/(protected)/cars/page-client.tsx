@@ -111,7 +111,7 @@ function CarsPageClientLegacy() {
             <thead>
               <tr className="text-left text-slate-600">
                 <th className="px-3 py-2 w-10">No</th>
-                <th className="px-3 py-2">Nama</th>
+                <th className="px-3 py-2">Nama Mobil</th>
                 <th className="px-3 py-2">Brand</th>
                 <th className="px-3 py-2">Tahun</th>
                 <th className="px-3 py-2">Harga OTR</th>
@@ -241,7 +241,7 @@ export default function CarsPageClient() {
             <thead>
               <tr className="text-left text-slate-600">
                 <th className="px-3 py-2 w-10">No</th>
-                <th className="px-3 py-2">Nama</th>
+                <th className="px-3 py-2">Nama Mobil</th>
                 <th className="px-3 py-2">Brand</th>
                 <th className="px-3 py-2">Tahun</th>
                 <th className="px-3 py-2">Harga OTR</th>

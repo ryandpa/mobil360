@@ -80,6 +80,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   const id = Number(idParam);
   const sessionSalesId = session?.user?.salesId ? Number(session.user.salesId) : undefined;
   const isAdmin = session?.user?.role === "admin" || session?.user?.role === "owner";
+
   if (!session?.user || (!isAdmin && sessionSalesId !== id)) {
     return api.json({ error: "Unauthorized" }, { status: 401 });
   }
