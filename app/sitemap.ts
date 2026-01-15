@@ -25,6 +25,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
 
     // 2. Fetch All Active Sales (Dealers)
+    // 2. Fetch All Active Sales (Dealers)
+    /*
     const allSales = await prisma.sales.findMany({
         where: { isEnabled: true },
         select: { slug: true, updatedAt: true }
@@ -36,8 +38,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "weekly",
         priority: 0.7
     }));
+    */
 
     // 3. Fetch All Available Cars
+    /*
     const allCars = await prisma.car.findMany({
         where: { isAvailable: true },
         select: {
@@ -66,6 +70,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 0.9
         };
     });
+    */
 
-    return [...routes, ...salesRoutes, ...carRoutes];
+    return [...routes]; // Temporary fix for build error
+
+
 }
