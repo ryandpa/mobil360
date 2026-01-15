@@ -22,6 +22,7 @@ type Sales = {
   dealership: string | null;
   photoUrl: string | null;
   telegramChatId: string | null;
+  bio: string | null;
 };
 
 const CITIES = [
