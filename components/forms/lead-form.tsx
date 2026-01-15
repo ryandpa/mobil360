@@ -6,6 +6,15 @@ import Textarea from "../ui/textarea";
 import Button from "../ui/button";
 import { leadSchema } from "../../lib/validation";
 
+const CITIES = [
+  "Jakarta Selatan", "Jakarta Pusat", "Jakarta Barat", "Jakarta Utara", "Jakarta Timur",
+  "Tangerang Selatan", "Tangerang", "Bekasi", "Depok", "Bogor",
+  "Bandung", "Surabaya", "Semarang", "Yogyakarta", "Malang", "Bali / Denpasar",
+  "Medan", "Palembang", "Makassar", "Pekanbaru", "Lampung",
+  "Samarinda", "Balikpapan", "Banjarmasin", "Pontianak", "Manado",
+  "Kota Lainnya"
+];
+
 export default function LeadForm({
   salesId,
   source,
@@ -30,6 +39,7 @@ export default function LeadForm({
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [csrfToken, setCsrfToken] = useState<string>("");
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -151,11 +161,42 @@ export default function LeadForm({
         onChange={(e) => setForm({ ...form, email: e.target.value })}
         type="email"
       />
-      <Input
-        placeholder="Kota (opsional)"
-        value={form.city}
-        onChange={(e) => setForm({ ...form, city: e.target.value })}
-      />
+
+      <div className="relative">
+        <Input
+          placeholder="Kota (opsional)"
+          value={form.city}
+          onChange={(e) => {
+            setForm({ ...form, city: e.target.value });
+            setShowCityDropdown(true);
+          }}
+          onFocus={() => setShowCityDropdown(true)}
+          onBlur={() => setTimeout(() => setShowCityDropdown(false), 200)}
+          autoComplete="off"
+        />
+        {showCityDropdown && (
+          <div className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+            {CITIES.filter(c =>
+              c.toLowerCase().includes(form.city.toLowerCase())
+            ).map((city) => (
+              <button
+                key={city}
+                type="button"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 text-slate-700"
+                onClick={() => {
+                  setForm({ ...form, city: city });
+                  setShowCityDropdown(false);
+                }}
+              >
+                {city}
+              </button>
+            ))}
+            {CITIES.filter(c => c.toLowerCase().includes(form.city.toLowerCase())).length === 0 && (
+              <div className="px-4 py-2 text-sm text-slate-500">Kota tidak ditemukan</div>
+            )}
+          </div>
+        )}
+      </div>
       <Input
         placeholder="Minat mobil *"
         value={form.carInterest}
